@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { SlidingWindowContextManager } from '@/libs/history/sliding_window_context_manager.js'
+import { SlidingWindowContextManager } from '@/libs/context/sliding_window_context_manager.js'
 import type { Message } from '@/types/message.js'
 
 describe('SlidingWindowContextManager', () => {

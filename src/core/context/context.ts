@@ -1,5 +1,5 @@
 import type { History } from '@/core/history/history.js'
-import type { ContextManager } from '@/core/history/context_manager.js'
+import type { ContextManager } from '@/core/context/context_manager.js'
 import type { Message } from '@/types/message.js'
 
 export class Context {

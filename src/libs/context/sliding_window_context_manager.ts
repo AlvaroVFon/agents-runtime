@@ -1,5 +1,5 @@
 import type { Message } from '@/types/message.js'
-import type { ContextManager } from '@/core/history/context_manager.js'
+import type { ContextManager } from '@/core/context/context_manager.js'
 
 export class SlidingWindowContextManager implements ContextManager {
   trim(
