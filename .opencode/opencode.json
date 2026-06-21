@@ -5,6 +5,9 @@
   "lsp": false,
   "shell": "/bin/zsh",
   "logLevel": "DEBUG",
+  "skills": {
+    "paths": [".opencode/skills"]
+  },
   "experimental": {
     "primary_tools": ["edit"]
   },
