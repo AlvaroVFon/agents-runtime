@@ -1,0 +1,145 @@
+import type {
+  Ollama,
+  Options as OllamaOptions,
+  Tool as OllamaTool,
+  ChatResponse as OllamaChatResponse,
+} from 'ollama'
+import type { Model } from '@/core/model/model.interface.js'
+import type {
+  ModelCapabilities,
+  ModelInfo,
+  ModelOptions,
+  ModelResponse,
+  StreamChunk,
+} from '@/core/model/types.js'
+import type { Message } from '@/types/message.js'
+import { mapAsyncIterable } from '@/libs/helpers/async_iterable.js'
+import { toolAdapter } from './tool_adapter.js'
+import { messageAdapter } from './message_adapter.js'
+
+export class OllamaModel implements Model {
+  readonly providerId = 'ollama'
+  readonly capabilities: ModelCapabilities
+
+  constructor(
+    readonly modelId: string,
+    private readonly client: Ollama,
+    capabilities: ModelCapabilities,
+  ) {
+    this.capabilities = capabilities
+  }
+
+  private createChatRequest(options?: ModelOptions) {
+    return {
+      tools: this.buildTools(options),
+      options: this.buildOptions(options),
+    }
+  }
+
+  async chat(messages: Message[], options?: ModelOptions): Promise<ModelResponse> {
+    const ollamaMessages = messageAdapter.toOllamaMany(messages)
+    const req = this.createChatRequest(options)
+    const response = await this.client.chat({
+      model: this.modelId,
+      messages: ollamaMessages,
+      ...(req.tools ? { tools: req.tools } : {}),
+      ...(req.options ? { options: req.options } : {}),
+    })
+
+    return this.toModelResponse(response)
+  }
+
+  chatStream(messages: Message[], options?: ModelOptions): AsyncIterable<StreamChunk> {
+    const ollamaMessages = messageAdapter.toOllamaMany(messages)
+    const req = this.createChatRequest(options)
+    const stream = this.client.chat({
+      model: this.modelId,
+      messages: ollamaMessages,
+      stream: true,
+      ...(req.tools ? { tools: req.tools } : {}),
+      ...(req.options ? { options: req.options } : {}),
+    })
+
+    return mapAsyncIterable(stream, (chunk) => this.toStreamChunk(chunk))
+  }
+
+  async countTokens(_text: string): Promise<number> {
+    throw new Error('Token counting is not supported by Ollama')
+  }
+
+  getInfo(): ModelInfo {
+    return {
+      modelId: this.modelId,
+      providerId: this.providerId,
+      capabilities: this.capabilities,
+    }
+  }
+
+  private toModelResponse(response: OllamaChatResponse): ModelResponse {
+    const toolCalls = response.message.tool_calls
+      ? toolAdapter.toDomainMany(response.message.tool_calls)
+      : undefined
+
+    return {
+      content: response.message.content,
+      ...(toolCalls ? { toolCalls } : {}),
+      usage: {
+        promptTokens: response.prompt_eval_count,
+        completionTokens: response.eval_count,
+        totalTokens: response.prompt_eval_count + response.eval_count,
+      },
+      finishReason: this.mapFinishReason(response.done_reason, response.message.tool_calls),
+      modelId: response.model,
+    }
+  }
+
+  private toStreamChunk(chunk: OllamaChatResponse): StreamChunk {
+    const toolCalls = chunk.message.tool_calls
+      ? toolAdapter.toDomainMany(chunk.message.tool_calls)
+      : undefined
+
+    return {
+      content: chunk.message.content,
+      ...(toolCalls ? { toolCalls } : {}),
+      done: chunk.done,
+      ...(chunk.done
+        ? {
+            finishReason: this.mapFinishReason(chunk.done_reason, chunk.message.tool_calls),
+            usage: {
+              promptTokens: chunk.prompt_eval_count,
+              completionTokens: chunk.eval_count,
+              totalTokens: chunk.prompt_eval_count + chunk.eval_count,
+            },
+          }
+        : {}),
+    }
+  }
+
+  private buildOptions(options?: ModelOptions): Partial<OllamaOptions> | undefined {
+    if (!options) return undefined
+    const opts: Record<string, unknown> = {}
+    if (options.temperature !== undefined) opts.temperature = options.temperature
+    if (options.topP !== undefined) opts.top_p = options.topP
+    if (options.maxTokens !== undefined) opts.num_predict = options.maxTokens
+    if (options.stop !== undefined) opts.stop = options.stop
+    if (options.seed !== undefined) opts.seed = options.seed
+    if (options.frequencyPenalty !== undefined) opts.frequency_penalty = options.frequencyPenalty
+    if (options.presencePenalty !== undefined) opts.presence_penalty = options.presencePenalty
+    return opts as Partial<OllamaOptions>
+  }
+
+  private buildTools(options?: ModelOptions): OllamaTool[] | undefined {
+    if (!options?.tools || options.tools.length === 0) return undefined
+    return toolAdapter.toOllama(options.tools)
+  }
+
+  private mapFinishReason(
+    doneReason: string,
+    toolCalls?: unknown[],
+  ): ModelResponse['finishReason'] {
+    if (toolCalls && toolCalls.length > 0) return 'tool_calls'
+    if (doneReason === 'stop') return 'stop'
+    if (doneReason === 'length') return 'length'
+    return 'stop'
+  }
+}

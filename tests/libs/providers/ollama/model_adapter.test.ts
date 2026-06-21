@@ -1,0 +1,173 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert'
+
+import type { Ollama, ChatResponse } from 'ollama'
+import { OllamaModel } from '@/libs/providers/ollama/model_adapter.js'
+function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
+  return {
+    model: 'test-model',
+    created_at: new Date(),
+    message: { role: 'assistant', content: 'Hello!' },
+    done: true,
+    done_reason: 'stop',
+    total_duration: 0,
+    load_duration: 0,
+    prompt_eval_count: 10,
+    prompt_eval_duration: 0,
+    eval_count: 5,
+    eval_duration: 0,
+    ...overrides,
+  }
+}
+
+const testCapabilities = {
+  toolCalling: true,
+  streaming: true,
+  maxTokens: 2048,
+  contextWindow: 4096,
+}
+
+function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
+  return {
+    chat: (overrides.chat as Ollama['chat']) ?? (() => Promise.reject(new Error('not mocked'))),
+    show: (overrides.show as Ollama['show']) ?? (() => Promise.reject(new Error('not mocked'))),
+    list: (overrides.list as Ollama['list']) ?? (() => Promise.reject(new Error('not mocked'))),
+    version:
+      (overrides.version as Ollama['version']) ?? (() => Promise.reject(new Error('not mocked'))),
+  } as unknown as Ollama
+}
+
+describe('OllamaModel', () => {
+  describe('chat()', () => {
+    it('returns ModelResponse for basic chat', async () => {
+      const client = createMockClient({
+        chat: () => Promise.resolve(createChatResponse()),
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities)
+
+      const response = await model.chat([{ role: 'user', content: 'Hello' }])
+
+      assert.strictEqual(response.content, 'Hello!')
+      assert.strictEqual(response.finishReason, 'stop')
+      assert.strictEqual(response.modelId, 'test-model')
+      assert.strictEqual(response.usage.promptTokens, 10)
+      assert.strictEqual(response.usage.completionTokens, 5)
+    })
+
+    it('handles tool calls in response', async () => {
+      const client = createMockClient({
+        chat: () =>
+          Promise.resolve(
+            createChatResponse({
+              message: {
+                role: 'assistant',
+                content: '',
+                tool_calls: [
+                  {
+                    function: {
+                      name: 'get_weather',
+                      arguments: { city: 'London' },
+                    },
+                  },
+                ],
+              },
+              done_reason: 'tool_calls',
+            }),
+          ),
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities)
+
+      const response = await model.chat([{ role: 'user', content: 'Weather in London?' }])
+
+      assert.strictEqual(response.content, '')
+      assert.strictEqual(response.finishReason, 'tool_calls')
+      assert.ok(response.toolCalls)
+      assert.strictEqual(response.toolCalls.length, 1)
+      assert.strictEqual(response.toolCalls[0]!.name, 'get_weather')
+    })
+
+    it('passes options to Ollama', async () => {
+      let capturedOptions: unknown
+      const client = createMockClient({
+        chat: (request: unknown) => {
+          capturedOptions = request
+          return Promise.resolve(createChatResponse())
+        },
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities)
+
+      await model.chat([{ role: 'user', content: 'Hi' }], {
+        temperature: 0.5,
+        maxTokens: 100,
+      })
+
+      const req = capturedOptions as Record<string, unknown>
+      const opts = req.options as Record<string, unknown>
+      assert.strictEqual(opts.temperature, 0.5)
+      assert.strictEqual(opts.num_predict, 100)
+    })
+  })
+
+  describe('chatStream()', () => {
+    it('yields chunks from stream', async () => {
+      const client = createMockClient({
+        chat: (request: unknown) => {
+          const req = request as { stream?: boolean }
+          if (req.stream) {
+            return Promise.resolve(
+              (async function* () {
+                yield createChatResponse({
+                  message: { role: 'assistant', content: 'Hel' },
+                  done: false,
+                })
+                yield createChatResponse({
+                  message: { role: 'assistant', content: 'lo!' },
+                  done: true,
+                  done_reason: 'stop',
+                })
+              })(),
+            )
+          }
+          return Promise.resolve(createChatResponse())
+        },
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities)
+
+      const chunks: string[] = []
+      for await (const chunk of model.chatStream([{ role: 'user', content: 'Hi' }])) {
+        chunks.push(chunk.content)
+        if (chunk.done) {
+          assert.strictEqual(chunk.finishReason, 'stop')
+          assert.ok(chunk.usage)
+        }
+      }
+
+      assert.deepStrictEqual(chunks, ['Hel', 'lo!'])
+    })
+  })
+
+  describe('getInfo()', () => {
+    it('returns model info', () => {
+      const client = createMockClient({})
+      const model = new OllamaModel('test-model', client, testCapabilities)
+
+      const info = model.getInfo()
+
+      assert.strictEqual(info.modelId, 'test-model')
+      assert.strictEqual(info.providerId, 'ollama')
+      assert.ok(info.capabilities.toolCalling)
+      assert.ok(info.capabilities.streaming)
+    })
+  })
+
+  describe('countTokens()', () => {
+    it('throws because Ollama does not support it', async () => {
+      const client = createMockClient({})
+      const model = new OllamaModel('test-model', client, testCapabilities)
+
+      await assert.rejects(() => model.countTokens('hello'), {
+        message: 'Token counting is not supported by Ollama',
+      })
+    })
+  })
+})
