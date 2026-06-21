@@ -24,6 +24,7 @@ describe('JsonlHistory', () => {
     path = tmpPath()
     history = new JsonlHistory(path)
     history.add({ role: 'user', content: 'hello' }, 10)
+    await history.close()
 
     await access(path)
     const content = await import('node:fs/promises').then((fs) => fs.readFile(path, 'utf-8'))

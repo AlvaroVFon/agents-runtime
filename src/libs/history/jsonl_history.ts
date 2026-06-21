@@ -1,6 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
+import { createWriteStream } from 'node:fs'
 import { readFile, unlink } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
+import { existsSync, mkdirSync } from 'node:fs'
 import type { Message } from '@/types/message.js'
 import type { History } from '@/core/history/history.js'
 
@@ -13,6 +14,7 @@ interface JsonlHistoryEntry {
 export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
   private totalTokens_ = 0
+  private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(private readonly filePath: string) {}
 
@@ -38,17 +40,20 @@ export class JsonlHistory implements History {
       msg: message,
     }
 
-    this.ensureDir()
-    appendFileSync(resolve(this.filePath), JSON.stringify(entry) + '\n')
+    const line = JSON.stringify(entry) + '\n'
+    this.getOrCreateStream().write(line)
   }
 
-  clear(): void {
+  async clear(): Promise<void> {
     this.messages_.length = 0
     this.totalTokens_ = 0
+    await this.close()
   }
 
   async close(): Promise<void> {
-    // no-op, no stream to close
+    if (!this.stream) return
+    this.stream.end()
+    this.stream = undefined
   }
 
   async delete(): Promise<void> {
@@ -67,6 +72,17 @@ export class JsonlHistory implements History {
       history.totalTokens_ += entry.tokens
     }
     return history
+  }
+
+  private getOrCreateStream(): ReturnType<typeof createWriteStream> {
+    if (!this.stream) {
+      this.ensureDir()
+      this.stream = createWriteStream(resolve(this.filePath), { flags: 'a' })
+      this.stream.on('error', (err) => {
+        console.error('[JsonlHistory] stream error:', err)
+      })
+    }
+    return this.stream
   }
 
   private ensureDir(): void {
