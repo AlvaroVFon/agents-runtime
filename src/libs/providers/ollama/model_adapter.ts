@@ -1,5 +1,6 @@
 import type { Ollama, Options as OllamaOptions, ChatResponse as OllamaChatResponse } from 'ollama'
 import type { Tool } from '@/core/tool/tool.js'
+import type { ToolCall } from '@/core/tool/types.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type {
   ModelCapabilities,
@@ -89,7 +90,7 @@ export class OllamaModel implements Model {
 
   private toCommonFields(response: OllamaChatResponse): {
     content: string
-    toolCalls?: import('@/core/tool/types.js').ToolCall[]
+    toolCalls?: ToolCall[]
     usage: ModelResponse['usage']
     finishReason: ModelResponse['finishReason']
   } {

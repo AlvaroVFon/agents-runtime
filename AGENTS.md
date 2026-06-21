@@ -8,10 +8,14 @@
 ## Code Style
 
 - always use POO.
-- folders and files use **snake case**
-- functions ans variables use **camel case**
-- classes use **Pascal case**
+- files follow the pattern `name.role.ts`:
+  - `name` is **snake_case** (e.g. `base`, `jsonl_logger`, `provider`)
+  - `role` is the responsibility: `interface`, `adapter`, `exception`, `types`
+  - infrastructure adapters use `name_adapter.ts` (underscore, not dot)
+- functions and variables use **camelCase**
+- classes use **PascalCase**
 - imports use `@/` alias with `.js` extension (`verbatimModuleSyntax`)
+- **NEVER** use inline imports (`import()`)
 
 ## Architecture
 
@@ -23,7 +27,6 @@
 ## Conventions
 
 - providers receive SDK client via constructor (DI)
-- infrastructure files use `_adapter.ts` suffix
 - tests in `tests/` mirror the same path as `src/`
 
 ## Scripts

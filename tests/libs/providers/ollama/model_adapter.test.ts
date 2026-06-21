@@ -2,8 +2,8 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Ollama, ChatResponse } from 'ollama'
-import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { Tool } from '@/core/tool/tool.js'
+import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { OllamaModel } from '@/libs/providers/ollama/model_adapter.js'
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
   return {
@@ -28,7 +28,7 @@ const testCapabilities = {
   maxTokens: 2048,
   contextWindow: 4096,
 }
-const testTools: import('@/core/tool/tool.js').Tool[] = []
+const testTools: Tool[] = []
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
   return {

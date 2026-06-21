@@ -1,6 +1,6 @@
 import { describe, it, afterEach } from 'node:test'
 import assert from 'node:assert'
-import { access, unlink } from 'node:fs/promises'
+import { access, readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -30,7 +30,7 @@ describe('JsonlHistory', () => {
     await history.close()
 
     await access(path)
-    const content = await import('node:fs/promises').then((fs) => fs.readFile(path, 'utf-8'))
+    const content = await readFile(path, 'utf-8')
     assert.ok(content.length > 0)
     assert.ok(content.includes('"role":"user"'))
   })

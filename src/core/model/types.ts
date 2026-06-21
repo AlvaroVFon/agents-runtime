@@ -1,4 +1,4 @@
-import type { ToolCall } from '@/core/tool/types.ts'
+import type { ToolCall } from '@/core/tool/types.js'
 
 export type FinishReason = 'stop' | 'length' | 'tool_calls' | 'error'
 
