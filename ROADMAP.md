@@ -10,32 +10,32 @@ Estado actual: 🟢 Fase 4 completada, Fase 5 en progreso
 
 ## Stack
 
-| Capa     | Tecnología                      |
-| -------- | ------------------------------- |
-| Lenguaje | TypeScript 6.x (strict mode)    |
-| Runtime  | Node.js 26+                     |
-| Modelos  | Ollama                          |
-| Testing  | Node test runner + native assert|
-| Build    | tsc (tsconfig.build.json)       |
-| Linting  | oxlint                          |
-| Format   | oxfmt                           |
+| Capa     | Tecnología                       |
+| -------- | -------------------------------- |
+| Lenguaje | TypeScript 6.x (strict mode)     |
+| Runtime  | Node.js 26+                      |
+| Modelos  | Ollama                           |
+| Testing  | Node test runner + native assert |
+| Build    | tsc (tsconfig.build.json)        |
+| Linting  | oxlint                           |
+| Format   | oxfmt                            |
 
 ## Fases del proyecto
 
-| #  | Fase                               | Sesiones | Dependencias | Estado    |
-| -- | ---------------------------------- | -------- | ------------ | --------- |
-| 0  | Scaffolding y toolchain            | ~1       | —            | ✅        |
-| 1  | Sistema de tipos base              | ~1-2     | 0            | ✅        |
-| 2  | Logger y utilidades                | ~1       | 1            | ✅        |
-| 3  | Model Provider (Ollama)            | ~2       | 1, 2         | ✅        |
-| 4  | Sistema de Tools                   | ~2       | 1, 2         | ✅        |
-| 5  | History y Context Management       | ~1-2     | 1, 2, 3      | 🟡 (~50%) |
-| 6  | EventBus                           | ~1       | 1            | ⬜        |
-| 7  | Agent y Execution Loop             | ~2-3     | 3, 4, 5, 6   | ⬜        |
-| 8  | Runtime y StateManager             | ~2       | 6, 7         | ⬜        |
-| 9  | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜        |
-| 10 | Workflows multi-step               | ~2       | 7, 8         | ⬜        |
-| 11 | Planner simple                     | ~2-3     | 10           | ⬜        |
+| #   | Fase                               | Sesiones | Dependencias | Estado    |
+| --- | ---------------------------------- | -------- | ------------ | --------- |
+| 0   | Scaffolding y toolchain            | ~1       | —            | ✅        |
+| 1   | Sistema de tipos base              | ~1-2     | 0            | ✅        |
+| 2   | Logger y utilidades                | ~1       | 1            | ✅        |
+| 3   | Model Provider (Ollama)            | ~2       | 1, 2         | ✅        |
+| 4   | Sistema de Tools                   | ~2       | 1, 2         | ✅        |
+| 5   | History y Context Management       | ~1-2     | 1, 2, 3      | 🟡 (~50%) |
+| 6   | EventBus                           | ~1       | 1            | ⬜        |
+| 7   | Agent y Execution Loop             | ~2-3     | 3, 4, 5, 6   | ⬜        |
+| 8   | Runtime y StateManager             | ~2       | 6, 7         | ⬜        |
+| 9   | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜        |
+| 10  | Workflows multi-step               | ~2       | 7, 8         | ⬜        |
+| 11  | Planner simple                     | ~2-3     | 10           | ⬜        |
 
 **Total estimado**: ~15-20 sesiones
 
@@ -61,21 +61,21 @@ Estado actual: 🟢 Fase 4 completada, Fase 5 en progreso
 
 ## Componentes del sistema
 
-| Componente       | Fase | Responsabilidad                                  | Estado     |
-| ---------------- | ---- | ------------------------------------------------ | ---------- |
-| Agent            | 7    | Loop agente: pensar, actuar, producir respuesta  | ⬜         |
-| Runtime          | 8    | Orquestar lifecycle, sesiones, pausa/reanudación | ⬜         |
-| Model            | 3    | Abstracción sobre LLM (Ollama)                   | ✅         |
-| Tool             | 4    | Unidad atómica de capacidad                      | ✅         |
-| ToolRegistry     | 4    | Registro y búsqueda de herramientas              | ✅         |
-| History          | 5    | Historial de mensajes (persistente JSONL)        | ✅         |
-| ContextManager   | 5    | Gestión de ventana de contexto                   | ⬜         |
-| StateManager     | 8    | Persistencia de estado operativo                 | ⬜         |
-| EventBus         | 6    | Comunicación desacoplada entre componentes       | ⬜         |
-| ExecutionContext | 8    | Contexto inmutable por ejecución                 | ⬜         |
-| Tracer           | 9    | Creación y exportación de spans                  | ⬜         |
-| WorkflowEngine   | 10   | Composición de tareas multi-step                 | ⬜         |
-| Planner          | 11   | Descomposición de objetivos en pasos             | ⬜         |
+| Componente       | Fase | Responsabilidad                                  | Estado |
+| ---------------- | ---- | ------------------------------------------------ | ------ |
+| Agent            | 7    | Loop agente: pensar, actuar, producir respuesta  | ⬜     |
+| Runtime          | 8    | Orquestar lifecycle, sesiones, pausa/reanudación | ⬜     |
+| Model            | 3    | Abstracción sobre LLM (Ollama)                   | ✅     |
+| Tool             | 4    | Unidad atómica de capacidad                      | ✅     |
+| ToolRegistry     | 4    | Registro y búsqueda de herramientas              | ✅     |
+| History          | 5    | Historial de mensajes (persistente JSONL)        | ✅     |
+| ContextManager   | 5    | Gestión de ventana de contexto                   | ⬜     |
+| StateManager     | 8    | Persistencia de estado operativo                 | ⬜     |
+| EventBus         | 6    | Comunicación desacoplada entre componentes       | ⬜     |
+| ExecutionContext | 8    | Contexto inmutable por ejecución                 | ⬜     |
+| Tracer           | 9    | Creación y exportación de spans                  | ⬜     |
+| WorkflowEngine   | 10   | Composición de tareas multi-step                 | ⬜     |
+| Planner          | 11   | Descomposición de objetivos en pasos             | ⬜     |
 
 ## Dependencias clave
 

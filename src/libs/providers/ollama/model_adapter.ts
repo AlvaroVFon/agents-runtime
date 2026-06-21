@@ -1,8 +1,4 @@
-import type {
-  Ollama,
-  Options as OllamaOptions,
-  ChatResponse as OllamaChatResponse,
-} from 'ollama'
+import type { Ollama, Options as OllamaOptions, ChatResponse as OllamaChatResponse } from 'ollama'
 import type { Tool } from '@/core/tool/tool.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type {

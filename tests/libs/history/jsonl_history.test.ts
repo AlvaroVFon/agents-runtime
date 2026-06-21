@@ -8,7 +8,10 @@ import { JsonlHistory } from '@/libs/history/jsonl_history.js'
 import type { Message } from '@/types/message.js'
 
 function tmpPath(): string {
-  return join(tmpdir(), `jsonl_history_test_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`)
+  return join(
+    tmpdir(),
+    `jsonl_history_test_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`,
+  )
 }
 
 describe('JsonlHistory', () => {

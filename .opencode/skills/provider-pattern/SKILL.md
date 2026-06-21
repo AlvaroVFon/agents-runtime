@@ -33,9 +33,9 @@ export const xxxAdapter = new XxxAdapter()
 
 ## Adapter naming
 
-| File | Class | Singleton |
-|------|-------|-----------|
-| `message_adapter.ts` | `MessageAdapter` | `messageAdapter` |
-| `tool_adapter.ts` | `ToolAdapter` | `toolAdapter` |
-| `model_adapter.ts` | `<Provider>Model` | — |
-| `provider_adapter.ts` | `<Provider>Provider` | — |
+| File                  | Class                | Singleton        |
+| --------------------- | -------------------- | ---------------- |
+| `message_adapter.ts`  | `MessageAdapter`     | `messageAdapter` |
+| `tool_adapter.ts`     | `ToolAdapter`        | `toolAdapter`    |
+| `model_adapter.ts`    | `<Provider>Model`    | —                |
+| `provider_adapter.ts` | `<Provider>Provider` | —                |

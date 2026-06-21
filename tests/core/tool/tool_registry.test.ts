@@ -15,10 +15,7 @@ class StubTool extends Tool {
     this.name = name
   }
 
-  async execute(
-    args: Record<string, unknown>,
-    toolCallId: string,
-  ): Promise<ToolResult> {
+  async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
     return { toolCallId, output: `stub: ${String(args)}` }
   }
 }

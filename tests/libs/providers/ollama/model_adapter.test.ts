@@ -178,10 +178,10 @@ describe('OllamaModel', () => {
         readonly name = 'ping'
         readonly description = 'A ping tool'
         readonly parameters = {}
-        execute = async (
-          args: Record<string, unknown>,
-          toolCallId: string,
-        ) => ({ toolCallId, output: 'pong' })
+        execute = async (args: Record<string, unknown>, toolCallId: string) => ({
+          toolCallId,
+          output: 'pong',
+        })
       })()
       registry.register(stub)
       const model = new OllamaModel('test-model', client, testCapabilities, registry.getAll())
