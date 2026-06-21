@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~15-20 sesiones de desarrollo
-Estado actual: 🟢 Fase 4 completada, Fase 5 en progreso
+Estado actual: 🟢 Fase 5 completada
 ```
 
 ## Stack
@@ -29,7 +29,7 @@ Estado actual: 🟢 Fase 4 completada, Fase 5 en progreso
 | 2   | Logger y utilidades                | ~1       | 1            | ✅        |
 | 3   | Model Provider (Ollama)            | ~2       | 1, 2         | ✅        |
 | 4   | Sistema de Tools                   | ~2       | 1, 2         | ✅        |
-| 5   | History y Context Management       | ~1-2     | 1, 2, 3      | 🟡 (~50%) |
+| 5   | History y Context Management       | ~1-2     | 1, 2, 3      | ✅        |
 | 6   | EventBus                           | ~1       | 1            | ⬜        |
 | 7   | Agent y Execution Loop             | ~2-3     | 3, 4, 5, 6   | ⬜        |
 | 8   | Runtime y StateManager             | ~2       | 6, 7         | ⬜        |
@@ -69,7 +69,7 @@ Estado actual: 🟢 Fase 4 completada, Fase 5 en progreso
 | Tool             | 4    | Unidad atómica de capacidad                      | ✅     |
 | ToolRegistry     | 4    | Registro y búsqueda de herramientas              | ✅     |
 | History          | 5    | Historial de mensajes (persistente JSONL)        | ✅     |
-| ContextManager   | 5    | Gestión de ventana de contexto                   | ⬜     |
+| ContextManager   | 5    | Gestión de ventana de contexto                   | ✅         |
 | StateManager     | 8    | Persistencia de estado operativo                 | ⬜     |
 | EventBus         | 6    | Comunicación desacoplada entre componentes       | ⬜     |
 | ExecutionContext | 8    | Contexto inmutable por ejecución                 | ⬜     |
@@ -125,7 +125,7 @@ Fase 1  [██████████] 100% — Message, Role, ToolCall, ToolR
 Fase 2  [██████████] 100% — ConsoleLogger, JsonlLogger, AppError base
 Fase 3  [██████████] 100% — Provider interface, OllamaProvider, OllamaModel, adapters
 Fase 4  [██████████] 100% — ToolRegistry, Tool abstract class, ollama wire-up
-Fase 5  [█████░░░░░]  50% — History interface + JsonlHistory, falta ContextManager
+Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
 Fase 6  [░░░░░░░░░░]   0%
 Fase 7  [░░░░░░░░░░]   0%
 Fase 8  [░░░░░░░░░░]   0%
@@ -137,4 +137,4 @@ Fase 11 [░░░░░░░░░░]   0%
 ---
 
 _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/phases/`._
-_Próximo paso: Fase 5 — ContextManager._
+_Próximo paso: Fase 6 — EventBus._
