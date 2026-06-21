@@ -3,7 +3,7 @@ import assert from 'node:assert'
 
 import type { Ollama } from 'ollama'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
-import { OllamaProvider } from '@/libs/providers/ollama/provider_adapter.js'
+import { OllamaProvider } from '@/libs/providers/ollama/provider.adapter.js'
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
   return {

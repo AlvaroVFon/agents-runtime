@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { messageAdapter } from '@/libs/providers/ollama/message_adapter.js'
+import { messageAdapter } from '@/libs/providers/ollama/message.adapter.js'
 import type { Message } from '@/types/message.js'
 
 describe('MessageAdapter', () => {

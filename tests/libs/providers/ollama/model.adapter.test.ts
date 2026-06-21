@@ -4,7 +4,7 @@ import assert from 'node:assert'
 import type { Ollama, ChatResponse } from 'ollama'
 import { Tool } from '@/core/tool/tool.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
-import { OllamaModel } from '@/libs/providers/ollama/model_adapter.js'
+import { OllamaModel } from '@/libs/providers/ollama/model.adapter.js'
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
   return {
     model: 'test-model',

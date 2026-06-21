@@ -4,7 +4,7 @@ import type { Model } from '@/core/model/model.interface.js'
 import type { ModelCapabilities, ModelInfo } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import type { ProviderHealth } from '@/core/provider/types.js'
-import { OllamaModel } from './model_adapter.js'
+import { OllamaModel } from './model.adapter.js'
 
 export class OllamaProvider implements Provider {
   readonly toolRegistry: ToolRegistry

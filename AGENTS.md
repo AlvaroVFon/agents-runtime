@@ -11,7 +11,6 @@
 - files follow the pattern `name.role.ts`:
   - `name` is **snake_case** (e.g. `base`, `jsonl_logger`, `provider`)
   - `role` is the responsibility: `interface`, `adapter`, `exception`, `types`
-  - infrastructure adapters use `name_adapter.ts` (underscore, not dot)
 - functions and variables use **camelCase**
 - classes use **PascalCase**
 - imports use `@/` alias with `.js` extension (`verbatimModuleSyntax`)

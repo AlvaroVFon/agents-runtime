@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { Tool } from '@/core/tool/tool.js'
-import { toolAdapter } from '@/libs/providers/ollama/tool_adapter.js'
+import { toolAdapter } from '@/libs/providers/ollama/tool.adapter.js'
 class TestTool extends Tool {
   readonly name = 'test_func'
   readonly description = 'A test function'
