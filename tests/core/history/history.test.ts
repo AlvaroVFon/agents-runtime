@@ -6,6 +6,7 @@ import type { Message } from '@/types/message.js'
 
 class InMemoryHistory implements History {
   readonly messages: Message[] = []
+  readonly messageTokens: number[] = []
   totalTokens = 0
 
   get length(): number {
@@ -13,12 +14,15 @@ class InMemoryHistory implements History {
   }
 
   add(message: Message, tokens?: number): void {
+    const t = tokens ?? 0
     this.messages.push(message)
-    this.totalTokens += tokens ?? 0
+    this.messageTokens.push(t)
+    this.totalTokens += t
   }
 
   clear(): void {
     this.messages.length = 0
+    this.messageTokens.length = 0
     this.totalTokens = 0
   }
 }
@@ -39,6 +43,7 @@ describe('History', () => {
     assert.strictEqual(history.length, 1)
     assert.strictEqual(history.totalTokens, 42)
     assert.strictEqual(history.messages[0], msg)
+    assert.deepStrictEqual(history.messageTokens, [42])
   })
 
   it('adds a message without tokens', () => {

@@ -45,6 +45,7 @@ describe('JsonlHistory', () => {
     assert.strictEqual(history.length, 1)
     assert.strictEqual(history.totalTokens, 42)
     assert.strictEqual(history.messages[0], msg)
+    assert.deepStrictEqual(history.messageTokens, [42])
   })
 
   it('accumulates tokens and messages', () => {
@@ -79,6 +80,7 @@ describe('JsonlHistory', () => {
 
     assert.strictEqual(loaded.length, 2)
     assert.strictEqual(loaded.totalTokens, 30)
+    assert.deepStrictEqual(loaded.messageTokens, [10, 20])
     assert.strictEqual(loaded.messages[0]!.role, 'user')
     assert.strictEqual(loaded.messages[0]!.content, 'hello')
     assert.strictEqual(loaded.messages[1]!.role, 'assistant')

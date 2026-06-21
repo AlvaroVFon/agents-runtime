@@ -2,6 +2,7 @@ import type { Message } from '@/types/message.js'
 
 export interface History {
   readonly messages: readonly Message[]
+  readonly messageTokens: readonly number[]
   readonly totalTokens: number
   readonly length: number
 

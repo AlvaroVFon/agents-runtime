@@ -14,7 +14,7 @@ interface JsonlHistoryEntry {
 
 export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
-  private totalTokens_ = 0
+  private readonly tokens_: number[] = []
   private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(private readonly filePath: string) {}
@@ -23,8 +23,12 @@ export class JsonlHistory implements History {
     return this.messages_
   }
 
+  get messageTokens(): readonly number[] {
+    return this.tokens_
+  }
+
   get totalTokens(): number {
-    return this.totalTokens_
+    return this.tokens_.reduce((sum, t) => sum + t, 0)
   }
 
   get length(): number {
@@ -33,7 +37,7 @@ export class JsonlHistory implements History {
 
   add(message: Message, tokens?: number): void {
     this.messages_.push(message)
-    this.totalTokens_ += tokens ?? 0
+    this.tokens_.push(tokens ?? 0)
 
     const entry: JsonlHistoryEntry = {
       ts: new Date().toISOString(),
@@ -47,7 +51,7 @@ export class JsonlHistory implements History {
 
   async clear(): Promise<void> {
     this.messages_.length = 0
-    this.totalTokens_ = 0
+    this.tokens_.length = 0
     await this.close()
   }
 
@@ -71,7 +75,7 @@ export class JsonlHistory implements History {
     for (const line of content.split('\n').filter(Boolean)) {
       const entry: JsonlHistoryEntry = JSON.parse(line)
       history.messages_.push(entry.msg)
-      history.totalTokens_ += entry.tokens
+      history.tokens_.push(entry.tokens)
     }
     return history
   }

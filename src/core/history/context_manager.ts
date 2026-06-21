@@ -1,0 +1,9 @@
+import type { Message } from '@/types/message.js'
+
+export interface ContextManager {
+  trim(
+    messages: readonly Message[],
+    tokens: readonly number[],
+    maxTokens: number,
+  ): { messages: Message[]; tokens: number[] }
+}
