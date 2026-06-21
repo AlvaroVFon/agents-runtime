@@ -1,0 +1,10 @@
+import type { Message } from '@/types/message.js'
+
+export interface History {
+  readonly messages: readonly Message[]
+  readonly totalTokens: number
+  readonly length: number
+
+  add(message: Message, tokens?: number): void
+  clear(): void
+}

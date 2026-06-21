@@ -1,0 +1,107 @@
+import { describe, it, afterEach } from 'node:test'
+import assert from 'node:assert'
+import { access, unlink } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+
+import { JsonlHistory } from '@/libs/history/jsonl_history.js'
+import type { Message } from '@/types/message.js'
+
+function tmpPath(): string {
+  return join(tmpdir(), `jsonl_history_test_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`)
+}
+
+describe('JsonlHistory', () => {
+  let path: string
+  let history: JsonlHistory
+
+  afterEach(async () => {
+    await history.close().catch(() => {})
+    await unlink(path).catch(() => {})
+  })
+
+  it('creates file on first add', async () => {
+    path = tmpPath()
+    history = new JsonlHistory(path)
+    history.add({ role: 'user', content: 'hello' }, 10)
+
+    await access(path)
+    const content = await import('node:fs/promises').then((fs) => fs.readFile(path, 'utf-8'))
+    assert.ok(content.length > 0)
+    assert.ok(content.includes('"role":"user"'))
+  })
+
+  it('adds and retrieves messages', () => {
+    path = tmpPath()
+    history = new JsonlHistory(path)
+    const msg: Message = { role: 'user', content: 'hi' }
+
+    history.add(msg, 42)
+
+    assert.strictEqual(history.length, 1)
+    assert.strictEqual(history.totalTokens, 42)
+    assert.strictEqual(history.messages[0], msg)
+  })
+
+  it('accumulates tokens and messages', () => {
+    path = tmpPath()
+    history = new JsonlHistory(path)
+
+    history.add({ role: 'user', content: 'a' }, 10)
+    history.add({ role: 'assistant', content: 'b' }, 20)
+
+    assert.strictEqual(history.length, 2)
+    assert.strictEqual(history.totalTokens, 30)
+  })
+
+  it('clear resets state', () => {
+    path = tmpPath()
+    history = new JsonlHistory(path)
+    history.add({ role: 'user', content: 'x' }, 5)
+    history.clear()
+
+    assert.strictEqual(history.length, 0)
+    assert.strictEqual(history.totalTokens, 0)
+  })
+
+  it('loads from existing file', async () => {
+    path = tmpPath()
+    history = new JsonlHistory(path)
+    history.add({ role: 'user', content: 'hello' }, 10)
+    history.add({ role: 'assistant', content: 'world' }, 20)
+    await history.close()
+
+    const loaded = await JsonlHistory.load(path)
+
+    assert.strictEqual(loaded.length, 2)
+    assert.strictEqual(loaded.totalTokens, 30)
+    assert.strictEqual(loaded.messages[0]!.role, 'user')
+    assert.strictEqual(loaded.messages[0]!.content, 'hello')
+    assert.strictEqual(loaded.messages[1]!.role, 'assistant')
+    assert.strictEqual(loaded.messages[1]!.content, 'world')
+
+    await loaded.close()
+  })
+
+  it('load returns empty history for missing file', async () => {
+    path = tmpPath()
+    const loaded = await JsonlHistory.load(path)
+
+    assert.strictEqual(loaded.length, 0)
+    assert.strictEqual(loaded.totalTokens, 0)
+
+    await loaded.close()
+  })
+
+  it('delete removes the file', async () => {
+    path = tmpPath()
+    history = new JsonlHistory(path)
+    history.add({ role: 'user', content: 'x' })
+    await history.close()
+
+    await access(path)
+    await history.delete()
+
+    await assert.rejects(() => access(path))
+  })
+})

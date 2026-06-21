@@ -1,0 +1,78 @@
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readFile, unlink } from 'node:fs/promises'
+import { resolve, dirname } from 'node:path'
+import type { Message } from '@/types/message.js'
+import type { History } from '@/core/history/history.js'
+
+interface JsonlHistoryEntry {
+  ts: string
+  tokens: number
+  msg: Message
+}
+
+export class JsonlHistory implements History {
+  private readonly messages_: Message[] = []
+  private totalTokens_ = 0
+
+  constructor(private readonly filePath: string) {}
+
+  get messages(): readonly Message[] {
+    return this.messages_
+  }
+
+  get totalTokens(): number {
+    return this.totalTokens_
+  }
+
+  get length(): number {
+    return this.messages_.length
+  }
+
+  add(message: Message, tokens?: number): void {
+    this.messages_.push(message)
+    this.totalTokens_ += tokens ?? 0
+
+    const entry: JsonlHistoryEntry = {
+      ts: new Date().toISOString(),
+      tokens: tokens ?? 0,
+      msg: message,
+    }
+
+    this.ensureDir()
+    appendFileSync(resolve(this.filePath), JSON.stringify(entry) + '\n')
+  }
+
+  clear(): void {
+    this.messages_.length = 0
+    this.totalTokens_ = 0
+  }
+
+  async close(): Promise<void> {
+    // no-op, no stream to close
+  }
+
+  async delete(): Promise<void> {
+    this.clear()
+    await unlink(this.filePath)
+  }
+
+  static async load(filePath: string): Promise<JsonlHistory> {
+    const history = new JsonlHistory(filePath)
+    if (!existsSync(filePath)) return history
+
+    const content = await readFile(filePath, 'utf-8')
+    for (const line of content.split('\n').filter(Boolean)) {
+      const entry: JsonlHistoryEntry = JSON.parse(line)
+      history.messages_.push(entry.msg)
+      history.totalTokens_ += entry.tokens
+    }
+    return history
+  }
+
+  private ensureDir(): void {
+    const dir = dirname(this.filePath)
+    if (!existsSync(dir)) {
+      mkdirSync(dir, { recursive: true })
+    }
+  }
+}
