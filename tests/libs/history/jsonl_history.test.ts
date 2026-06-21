@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { JsonlHistory } from '@/libs/history/jsonl_history.js'
-import type { Message } from '@/types/message.js'
+import type { Message } from '@/core/types/message.js'
 
 function tmpPath(): string {
   return join(

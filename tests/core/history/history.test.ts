@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { History } from '@/core/history/history.js'
-import type { Message } from '@/types/message.js'
+import type { Message } from '@/core/types/message.js'
 
 class InMemoryHistory implements History {
   readonly messages: Message[] = []

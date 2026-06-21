@@ -6,7 +6,7 @@ import type {
   ModelResponse,
   StreamChunk,
 } from '@/core/model/types.js'
-import type { Message } from '@/types/message.js'
+import type { Message } from '@/core/types/message.js'
 
 export interface Model {
   readonly modelId: string

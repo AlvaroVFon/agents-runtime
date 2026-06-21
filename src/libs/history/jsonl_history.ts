@@ -3,7 +3,7 @@ import { readFile, unlink } from 'node:fs/promises'
 import { finished } from 'node:stream/promises'
 import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
-import type { Message } from '@/types/message.js'
+import type { Message } from '@/core/types/message.js'
 import type { History } from '@/core/history/history.js'
 
 interface JsonlHistoryEntry {
