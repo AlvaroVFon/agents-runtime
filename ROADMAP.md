@@ -10,31 +10,31 @@ Estado actual: 🟡 No iniciado
 
 ## Stack
 
-| Capa | Tecnología |
-|------|------------|
+| Capa     | Tecnología                   |
+| -------- | ---------------------------- |
 | Lenguaje | TypeScript 5.x (strict mode) |
-| Runtime | Node.js 22+ |
-| Modelos | Ollama |
-| Testing | Vitest |
-| Build | tsup |
-| Linting | Biome |
+| Runtime  | Node.js 22+                  |
+| Modelos  | Ollama                       |
+| Testing  | Vitest                       |
+| Build    | tsup                         |
+| Linting  | Biome                        |
 
 ## Fases del proyecto
 
-| # | Fase | Sesiones | Dependencias | Estado |
-|---|------|----------|--------------|--------|
-| 0 | Scaffolding y toolchain | ~1 | — | ⬜ |
-| 1 | Sistema de tipos base | ~1-2 | 0 | ⬜ |
-| 2 | Logger y utilidades | ~1 | 1 | ⬜ |
-| 3 | Model Provider (Ollama) | ~2 | 1, 2 | ⬜ |
-| 4 | Sistema de Tools | ~2 | 1, 2 | ⬜ |
-| 5 | History y Context Management | ~1-2 | 1, 2, 3 | ⬜ |
-| 6 | EventBus | ~1 | 1 | ⬜ |
-| 7 | Agent y Execution Loop | ~2-3 | 3, 4, 5, 6 | ⬜ |
-| 8 | Runtime y StateManager | ~2 | 6, 7 | ⬜ |
-| 9 | Observabilidad (Tracing + Metrics) | ~1-2 | 6 | ⬜ |
-| 10 | Workflows multi-step | ~2 | 7, 8 | ⬜ |
-| 11 | Planner simple | ~2-3 | 10 | ⬜ |
+| #   | Fase                               | Sesiones | Dependencias | Estado |
+| --- | ---------------------------------- | -------- | ------------ | ------ |
+| 0   | Scaffolding y toolchain            | ~1       | —            | ⬜     |
+| 1   | Sistema de tipos base              | ~1-2     | 0            | ⬜     |
+| 2   | Logger y utilidades                | ~1       | 1            | ⬜     |
+| 3   | Model Provider (Ollama)            | ~2       | 1, 2         | ⬜     |
+| 4   | Sistema de Tools                   | ~2       | 1, 2         | ⬜     |
+| 5   | History y Context Management       | ~1-2     | 1, 2, 3      | ⬜     |
+| 6   | EventBus                           | ~1       | 1            | ⬜     |
+| 7   | Agent y Execution Loop             | ~2-3     | 3, 4, 5, 6   | ⬜     |
+| 8   | Runtime y StateManager             | ~2       | 6, 7         | ⬜     |
+| 9   | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜     |
+| 10  | Workflows multi-step               | ~2       | 7, 8         | ⬜     |
+| 11  | Planner simple                     | ~2-3     | 10           | ⬜     |
 
 **Total estimado**: ~15-20 sesiones
 
@@ -60,21 +60,21 @@ Estado actual: 🟡 No iniciado
 
 ## Componentes del sistema
 
-| Componente | Fase | Responsabilidad |
-|------------|------|-----------------|
-| Agent | 7 | Loop agente: pensar, actuar, producir respuesta |
-| Runtime | 8 | Orquestar lifecycle, sesiones, pausa/reanudación |
-| Model | 3 | Abstracción sobre LLM (Ollama) |
-| Tool | 4 | Unidad atómica de capacidad |
-| ToolRegistry | 4 | Registro y búsqueda de herramientas |
-| History | 5 | Historial inmutable de mensajes |
-| ContextManager | 5 | Gestión de ventana de contexto |
-| StateManager | 8 | Persistencia de estado operativo |
-| EventBus | 6 | Comunicación desacoplada entre componentes |
-| ExecutionContext | 8 | Contexto inmutable por ejecución |
-| Tracer | 9 | Creación y exportación de spans |
-| WorkflowEngine | 10 | Composición de tareas multi-step |
-| Planner | 11 | Descomposición de objetivos en pasos |
+| Componente       | Fase | Responsabilidad                                  |
+| ---------------- | ---- | ------------------------------------------------ |
+| Agent            | 7    | Loop agente: pensar, actuar, producir respuesta  |
+| Runtime          | 8    | Orquestar lifecycle, sesiones, pausa/reanudación |
+| Model            | 3    | Abstracción sobre LLM (Ollama)                   |
+| Tool             | 4    | Unidad atómica de capacidad                      |
+| ToolRegistry     | 4    | Registro y búsqueda de herramientas              |
+| History          | 5    | Historial inmutable de mensajes                  |
+| ContextManager   | 5    | Gestión de ventana de contexto                   |
+| StateManager     | 8    | Persistencia de estado operativo                 |
+| EventBus         | 6    | Comunicación desacoplada entre componentes       |
+| ExecutionContext | 8    | Contexto inmutable por ejecución                 |
+| Tracer           | 9    | Creación y exportación de spans                  |
+| WorkflowEngine   | 10   | Composición de tareas multi-step                 |
+| Planner          | 11   | Descomposición de objetivos en pasos             |
 
 ## Dependencias clave
 
@@ -95,26 +95,26 @@ La fase 9 (Observability) puede comenzar justo después de la 6.
 
 Cada fase tiene su documento en `specs/phases/`:
 
-| Documento | Contenido |
-|-----------|-----------|
-| `specs/overview.md` | Visión general, filosofía, stack, componentes |
-| `specs/phases/00-scaffolding.md` | Fase 0 — Toolchain y estructura |
-| `specs/phases/01-core-types.md` | Fase 1 — Tipos e interfaces base |
-| `specs/phases/02-logger-utilities.md` | Fase 2 — Logger y utilidades |
-| `specs/phases/03-model-provider.md` | Fase 3 — Model Provider (Ollama) |
-| `specs/phases/04-tool-system.md` | Fase 4 — Sistema de Tools |
-| `specs/phases/05-history-context.md` | Fase 5 — History y Context Management |
-| `specs/phases/06-eventbus.md` | Fase 6 — EventBus |
-| `specs/phases/07-agent-loop.md` | Fase 7 — Agent y Execution Loop |
-| `specs/phases/08-runtime-state.md` | Fase 8 — Runtime y StateManager |
-| `specs/phases/09-observability.md` | Fase 9 — Observabilidad |
-| `specs/phases/10-multistep-workflows.md` | Fase 10 — Workflows multi-step |
-| `specs/phases/11-planner.md` | Fase 11 — Planner simple |
-| `specs/dependencies.md` | Matriz de dependencias entre fases |
-| `specs/acceptance.md` | Criterios de aceptación generales |
-| `specs/risks.md` | Riesgos y mitigaciones |
-| `specs/exercises.md` | Ejercicios prácticos de validación |
-| `specs/study-guide.md` | Guía de estudio previo por fase |
+| Documento                                | Contenido                                     |
+| ---------------------------------------- | --------------------------------------------- |
+| `specs/overview.md`                      | Visión general, filosofía, stack, componentes |
+| `specs/phases/00-scaffolding.md`         | Fase 0 — Toolchain y estructura               |
+| `specs/phases/01-core-types.md`          | Fase 1 — Tipos e interfaces base              |
+| `specs/phases/02-logger-utilities.md`    | Fase 2 — Logger y utilidades                  |
+| `specs/phases/03-model-provider.md`      | Fase 3 — Model Provider (Ollama)              |
+| `specs/phases/04-tool-system.md`         | Fase 4 — Sistema de Tools                     |
+| `specs/phases/05-history-context.md`     | Fase 5 — History y Context Management         |
+| `specs/phases/06-eventbus.md`            | Fase 6 — EventBus                             |
+| `specs/phases/07-agent-loop.md`          | Fase 7 — Agent y Execution Loop               |
+| `specs/phases/08-runtime-state.md`       | Fase 8 — Runtime y StateManager               |
+| `specs/phases/09-observability.md`       | Fase 9 — Observabilidad                       |
+| `specs/phases/10-multistep-workflows.md` | Fase 10 — Workflows multi-step                |
+| `specs/phases/11-planner.md`             | Fase 11 — Planner simple                      |
+| `specs/dependencies.md`                  | Matriz de dependencias entre fases            |
+| `specs/acceptance.md`                    | Criterios de aceptación generales             |
+| `specs/risks.md`                         | Riesgos y mitigaciones                        |
+| `specs/exercises.md`                     | Ejercicios prácticos de validación            |
+| `specs/study-guide.md`                   | Guía de estudio previo por fase               |
 
 ## Progreso
 
@@ -135,5 +135,5 @@ Fase 11 [⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜]   0%
 
 ---
 
-*Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/phases/`.*
-*Próximo paso: empezar Fase 0 — `npm init`, TypeScript, Vitest, estructura de directorios.*
+_Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/phases/`._
+_Próximo paso: empezar Fase 0 — `npm init`, TypeScript, Vitest, estructura de directorios._

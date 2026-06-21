@@ -1,1 +1,1 @@
-{"root":["./src/index.ts"],"version":"6.0.3"}
+{"root":["./src/index.ts","./src/libs/logger/logger.interface.ts","./src/libs/logger/adapters/console_logger.adapter.ts","./src/libs/logger/adapters/jsonl_logger.adapter.ts"],"version":"6.0.3"}

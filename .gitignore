@@ -5,3 +5,6 @@ build/*
 specs/*
 .alt/
 vscode/*
+!vscode/settings.json
+logs/
+*.log
