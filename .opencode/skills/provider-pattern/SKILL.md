@@ -39,3 +39,9 @@ export const xxxAdapter = new XxxAdapter()
 | `tool.adapter.ts`     | `ToolAdapter`        | `toolAdapter`    |
 | `model.adapter.ts`    | `<Provider>Model`    | —                |
 | `provider.adapter.ts` | `<Provider>Provider` | —                |
+
+## Emitting events
+
+- Providers should emit events via the `EventBus` (see eventbus-pattern skill)
+- Use `EventHandlerRegistry` to subscribe to events when needed
+- Events include: `MODEL_REQUEST`, `MODEL_RESPONSE`, `MODEL_ERROR`, `MODEL_STREAM_CHUNK`, `TOOL_START`, `TOOL_COMPLETE`, `TOOL_ERROR`

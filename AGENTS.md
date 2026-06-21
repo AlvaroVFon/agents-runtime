@@ -3,7 +3,9 @@
 ## General
 
 - always use **pnpm**
-- tests use **node test runner** and **native assertions** module
+- tests use **node test runner** (`node:test`) and **native assertions** (`node:assert`)
+- `describe` / `it` from `node:test`, `assert` from `node:assert`, mock via `mock.method()` from `node:test`
+- **NEVER** use inline imports (`import()`)
 
 ## Code Style
 
@@ -11,37 +13,97 @@
 - files follow the pattern `name.role.ts`:
   - `name` is **snake_case** (e.g. `base`, `jsonl_logger`, `provider`)
   - `role` is the responsibility: `interface`, `adapter`, `exception`, `types`
+  - exceptions: utility classes without a standard role use plain names (e.g. `jsonl_history.ts`, `event_handler_registry.ts`)
 - functions and variables use **camelCase**
 - classes use **PascalCase**
 - imports use `@/` alias with `.js` extension (`verbatimModuleSyntax`)
-- **NEVER** use inline imports (`import()`)
+- use `import type` for type-only imports when possible
+- **NEVER** add comments to code unless the logic is non-obvious
 
 ## Architecture
 
-- `src/core/` — domain interfaces and abstract classes (zero external dependencies)
-- `src/libs/` — infrastructure implementations (adapters, providers, loggers)
-- `src/types/` — shared domain types
-- `src/exceptions/` — error hierarchy (base `AppError`)
+- `src/core/` — domain interfaces, abstract classes, and shared types (zero external dependencies)
+
+  ```
+  src/core/
+    context/       — Context class + ContextManager interface
+    events/        — EventBus interface, EventStore interface, Event types
+    exceptions/    — AppError abstract base class
+    history/       — History interface
+    model/         — Model interface + ModelOptions, ModelResponse, StreamChunk types
+    provider/      — Provider interface + ProviderHealth types
+    tool/          — Tool abstract class + ToolRegistry + ToolCall, ToolResult types
+    types/         — Shared domain types: Message, Role
+  ```
+
+- `src/libs/` — infrastructure implementations (adapters, providers, loggers, utilities)
+
+  ```
+  src/libs/
+    context/       — SlidingWindowContextManager
+    events/        — InMemoryEventBus, InMemoryEventStore, EventHandlerRegistry
+    helpers/       — Utilities (mapAsyncIterable)
+    history/       — JsonlHistory
+    logger/        — Logger interface + ConsoleLogger, JsonlLogger adapters
+    providers/     — Provider implementations (ollama/, future providers)
+  ```
+
+- `tests/` — mirrors the same path as `src/` (e.g. `src/libs/events/` → `tests/libs/events/`)
 
 ## Conventions
 
-- providers receive SDK client via constructor (DI)
-- tests in `tests/` mirror the same path as `src/`
+### Dependency Injection
+
+- Providers receive SDK client via constructor
+- Logger is **required** in `InMemoryEventBusOptions` — always inject via constructor, never fallback
+- EventStore is optional — inject via constructor when needed
+- All dependencies are explicit in constructor, no globals, no singletons
+
+### EventBus (see also eventbus-pattern skill)
+
+- `emit()` is fire-and-forget — returns `void`. Async handlers are caught internally.
+- `on()` / `once()` / `use()` return `Disposable` — always capture and dispose
+- Middleware is synchronous: call `next()` to continue, omit to stop propagation
+- Logger is required — compile-time error if missing
+- Use `EventHandlerRegistry` to group handlers per module
+
+### Disposable Pattern
+
+- `on()` / `once()` / `use()` return `Disposable` with `[Symbol.dispose](): void`
+- Use `using` for automatic cleanup on scope exit (TypeScript 5.2+)
+- Manual cleanup: call `disposable[Symbol.dispose]()`
+
+### EventHandlerRegistry
+
+- Fluent API: `new EventHandlerRegistry().on(type, handler).on(type, [h1, h2]).attach(bus)`
+- `attach(bus)` returns a single `Disposable` for the whole group
+- Accepts single handler or array of handlers for the same event type
+
+### Testing
+
+- `import { describe, it, beforeEach, afterEach, mock } from 'node:test'`
+- `import assert from 'node:assert'`
+- Use `mock.method(obj, 'methodName')` to spy on methods
+- Tests in `tests/` mirror `src/` path exactly
+- Each describe block tests one class/module
 
 ## Scripts
 
-- `pnpm check` runs linter, formatter and typecheck.
-- `pnpm test` run all test
-- `pnpm test:coverate` (90% required in every feature)
-- `pnpm build` uses tsconfig.json config
+- `pnpm check` runs linter, formatter, typecheck, and all tests
+- `pnpm test` runs all tests (tsx --test)
+- `pnpm test:coverage` runs tests with coverage (90% required per feature)
+- `pnpm typecheck` runs `tsc --noEmit`
+- `pnpm build` uses `tsc -p tsconfig.build.json`
 
 ## Modules
 
 ### Provider modules
 
-- Each provider module implements concrete message_adapter, tool_adapter, model_adapter and provider_adapter.
+- Each provider module implements concrete `message.adapter.ts`, `tool.adapter.ts`, `model.adapter.ts` and `provider.adapter.ts`.
+- See `.opencode/skills/provider-pattern/SKILL.md` for detailed rules.
 
 ### Git
 
 - conventional commits: `feat|fix|chore|refactor|test(scope): message`
-- each commit is one logical work unit
+- each commit is one logical work unit (one behavior change)
+- tests and code go in the same commit
