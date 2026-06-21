@@ -1,3 +1,4 @@
+import type { Tool } from '@/core/tool/tool.js'
 import type {
   ModelCapabilities,
   ModelInfo,
@@ -11,6 +12,7 @@ export interface Model {
   readonly modelId: string
   readonly providerId: string
   readonly capabilities: ModelCapabilities
+  readonly tools: Tool[]
 
   chat(messages: Message[], options?: ModelOptions): Promise<ModelResponse>
   chatStream(messages: Message[], options?: ModelOptions): AsyncIterable<StreamChunk>

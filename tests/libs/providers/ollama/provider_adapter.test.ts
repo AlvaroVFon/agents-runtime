@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Ollama } from 'ollama'
+import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { OllamaProvider } from '@/libs/providers/ollama/provider_adapter.js'
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
@@ -14,13 +15,18 @@ function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
   } as unknown as Ollama
 }
 
+function createProvider(client: Ollama) {
+  const registry = new ToolRegistry()
+  return new OllamaProvider('ollama', client, registry)
+}
+
 describe('OllamaProvider', () => {
   describe('health()', () => {
     it('returns ok when server is reachable', async () => {
       const client = createMockClient({
         version: () => Promise.resolve({ version: '0.5.0' }),
       })
-      const provider = new OllamaProvider('ollama', client)
+      const provider = createProvider(client)
 
       const result = await provider.health()
 
@@ -31,7 +37,7 @@ describe('OllamaProvider', () => {
       const client = createMockClient({
         version: () => Promise.reject(new Error('Connection refused')),
       })
-      const provider = new OllamaProvider('ollama', client)
+      const provider = createProvider(client)
 
       const result = await provider.health()
 
@@ -66,7 +72,7 @@ describe('OllamaProvider', () => {
             ],
           }),
       })
-      const provider = new OllamaProvider('ollama', client)
+      const provider = createProvider(client)
 
       const models = await provider.listModels()
 
@@ -80,7 +86,7 @@ describe('OllamaProvider', () => {
       const client = createMockClient({
         list: () => Promise.resolve({ models: [] }),
       })
-      const provider = new OllamaProvider('ollama', client)
+      const provider = createProvider(client)
 
       const models = await provider.listModels()
 
@@ -112,7 +118,7 @@ describe('OllamaProvider', () => {
             capabilities: ['tools'],
           }),
       })
-      const provider = new OllamaProvider('ollama', client)
+      const provider = createProvider(client)
 
       const model = await provider.getModel('llama3')
 
@@ -145,7 +151,7 @@ describe('OllamaProvider', () => {
             capabilities: [],
           }),
       })
-      const provider = new OllamaProvider('ollama', client)
+      const provider = createProvider(client)
 
       const model = await provider.getModel('llama3')
 

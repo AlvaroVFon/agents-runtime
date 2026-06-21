@@ -1,4 +1,5 @@
 import type { Ollama, ModelResponse as OllamaModelResponse, ShowResponse } from 'ollama'
+import type { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelCapabilities, ModelInfo } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
@@ -6,15 +7,20 @@ import type { ProviderHealth } from '@/core/provider/types.js'
 import { OllamaModel } from './model_adapter.js'
 
 export class OllamaProvider implements Provider {
+  readonly toolRegistry: ToolRegistry
+
   constructor(
     public readonly providerId: string,
     private readonly client: Ollama,
-  ) {}
+    toolRegistry: ToolRegistry,
+  ) {
+    this.toolRegistry = toolRegistry
+  }
 
   async getModel(modelId: string): Promise<Model> {
     const info = await this.client.show({ model: modelId })
     const capabilities = this.parseCapabilities(info)
-    return new OllamaModel(modelId, this.client, capabilities)
+    return new OllamaModel(modelId, this.client, capabilities, this.toolRegistry.getAll())
   }
 
   async listModels(): Promise<ModelInfo[]> {

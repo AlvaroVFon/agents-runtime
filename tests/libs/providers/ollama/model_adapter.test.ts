@@ -2,6 +2,8 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Ollama, ChatResponse } from 'ollama'
+import { ToolRegistry } from '@/core/tool/tool_registry.js'
+import { Tool } from '@/core/tool/tool.js'
 import { OllamaModel } from '@/libs/providers/ollama/model_adapter.js'
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
   return {
@@ -26,6 +28,7 @@ const testCapabilities = {
   maxTokens: 2048,
   contextWindow: 4096,
 }
+const testTools: import('@/core/tool/tool.js').Tool[] = []
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
   return {
@@ -43,7 +46,7 @@ describe('OllamaModel', () => {
       const client = createMockClient({
         chat: () => Promise.resolve(createChatResponse()),
       })
-      const model = new OllamaModel('test-model', client, testCapabilities)
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       const response = await model.chat([{ role: 'user', content: 'Hello' }])
 
@@ -75,7 +78,7 @@ describe('OllamaModel', () => {
             }),
           ),
       })
-      const model = new OllamaModel('test-model', client, testCapabilities)
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       const response = await model.chat([{ role: 'user', content: 'Weather in London?' }])
 
@@ -94,7 +97,7 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities)
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       await model.chat([{ role: 'user', content: 'Hi' }], {
         temperature: 0.5,
@@ -131,7 +134,7 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities)
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       const chunks: string[] = []
       for await (const chunk of model.chatStream([{ role: 'user', content: 'Hi' }])) {
@@ -149,7 +152,7 @@ describe('OllamaModel', () => {
   describe('getInfo()', () => {
     it('returns model info', () => {
       const client = createMockClient({})
-      const model = new OllamaModel('test-model', client, testCapabilities)
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       const info = model.getInfo()
 
@@ -160,10 +163,38 @@ describe('OllamaModel', () => {
     })
   })
 
+  describe('tools', () => {
+    it('returns empty array when no tools registered', () => {
+      const client = createMockClient({})
+      const model = new OllamaModel('test-model', client, testCapabilities, [])
+
+      assert.deepStrictEqual(model.tools, [])
+    })
+
+    it('reflects the tools passed from registry', () => {
+      const client = createMockClient({})
+      const registry = new ToolRegistry()
+      const stub = new (class extends Tool {
+        readonly name = 'ping'
+        readonly description = 'A ping tool'
+        readonly parameters = {}
+        execute = async (
+          args: Record<string, unknown>,
+          toolCallId: string,
+        ) => ({ toolCallId, output: 'pong' })
+      })()
+      registry.register(stub)
+      const model = new OllamaModel('test-model', client, testCapabilities, registry.getAll())
+
+      assert.strictEqual(model.tools.length, 1)
+      assert.strictEqual(model.tools[0]!.name, 'ping')
+    })
+  })
+
   describe('countTokens()', () => {
     it('throws because Ollama does not support it', async () => {
       const client = createMockClient({})
-      const model = new OllamaModel('test-model', client, testCapabilities)
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       await assert.rejects(() => model.countTokens('hello'), {
         message: 'Token counting is not supported by Ollama',

@@ -1,9 +1,9 @@
 import type {
   Ollama,
   Options as OllamaOptions,
-  Tool as OllamaTool,
   ChatResponse as OllamaChatResponse,
 } from 'ollama'
+import type { Tool } from '@/core/tool/tool.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type {
   ModelCapabilities,
@@ -20,20 +20,16 @@ import { messageAdapter } from './message_adapter.js'
 export class OllamaModel implements Model {
   readonly providerId = 'ollama'
   readonly capabilities: ModelCapabilities
+  readonly tools: Tool[]
 
   constructor(
     readonly modelId: string,
     private readonly client: Ollama,
     capabilities: ModelCapabilities,
+    tools: Tool[],
   ) {
     this.capabilities = capabilities
-  }
-
-  private createChatRequest(options?: ModelOptions) {
-    return {
-      tools: this.buildTools(options),
-      options: this.buildOptions(options),
-    }
+    this.tools = tools
   }
 
   async chat(messages: Message[], options?: ModelOptions): Promise<ModelResponse> {
@@ -128,9 +124,11 @@ export class OllamaModel implements Model {
     return opts as Partial<OllamaOptions>
   }
 
-  private buildTools(options?: ModelOptions): OllamaTool[] | undefined {
-    if (!options?.tools || options.tools.length === 0) return undefined
-    return toolAdapter.toOllama(options.tools)
+  private createChatRequest(_options?: ModelOptions) {
+    return {
+      tools: this.tools.length > 0 ? toolAdapter.toOllama(this.tools) : undefined,
+      options: this.buildOptions(_options),
+    }
   }
 
   private mapFinishReason(

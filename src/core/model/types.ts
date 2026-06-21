@@ -1,4 +1,3 @@
-import type { Tool } from '@/core/tool/tool.ts'
 import type { ToolCall } from '@/core/tool/types.ts'
 
 export type FinishReason = 'stop' | 'length' | 'tool_calls' | 'error'
@@ -12,7 +11,6 @@ export interface ModelOptions {
   frequencyPenalty?: number
   presencePenalty?: number
   signal?: AbortSignal
-  tools?: Tool[]
 }
 
 export interface ModelResponse {
