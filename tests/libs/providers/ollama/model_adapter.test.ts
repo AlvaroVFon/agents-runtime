@@ -109,6 +109,66 @@ describe('OllamaModel', () => {
       assert.strictEqual(opts.temperature, 0.5)
       assert.strictEqual(opts.num_predict, 100)
     })
+
+    it('maps done_reason length to finishReason length', async () => {
+      const client = createMockClient({
+        chat: () => Promise.resolve(createChatResponse({ done_reason: 'length' })),
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+
+      const response = await model.chat([{ role: 'user', content: 'Hi' }])
+
+      assert.strictEqual(response.finishReason, 'length')
+    })
+
+    it('passes only topP option', async () => {
+      let capturedOptions: unknown
+      const client = createMockClient({
+        chat: (request: unknown) => {
+          capturedOptions = request
+          return Promise.resolve(createChatResponse())
+        },
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+
+      await model.chat([{ role: 'user', content: 'Hi' }], { topP: 0.9 })
+
+      const opts = (capturedOptions as Record<string, unknown>).options as Record<string, unknown>
+      assert.strictEqual(opts.top_p, 0.9)
+      assert.strictEqual(opts.temperature, undefined)
+    })
+
+    it('passes only stop option', async () => {
+      let capturedOptions: unknown
+      const client = createMockClient({
+        chat: (request: unknown) => {
+          capturedOptions = request
+          return Promise.resolve(createChatResponse())
+        },
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+
+      await model.chat([{ role: 'user', content: 'Hi' }], { stop: ['\n', '###'] })
+
+      const opts = (capturedOptions as Record<string, unknown>).options as Record<string, unknown>
+      assert.deepStrictEqual(opts.stop, ['\n', '###'])
+    })
+
+    it('calls chat with no options when none provided', async () => {
+      let capturedOptions: unknown
+      const client = createMockClient({
+        chat: (request: unknown) => {
+          capturedOptions = request
+          return Promise.resolve(createChatResponse())
+        },
+      })
+      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+
+      await model.chat([{ role: 'user', content: 'Hi' }])
+
+      const req = capturedOptions as Record<string, unknown>
+      assert.strictEqual(req.options, undefined)
+    })
   })
 
   describe('chatStream()', () => {

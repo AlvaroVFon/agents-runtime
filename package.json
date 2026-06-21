@@ -12,7 +12,7 @@
     "dev": "tsx watch src/index.ts",
     "test": "tsx --test",
     "test:watch": "tsx --test --watch",
-    "test:coverage": "tsx --test --coverage",
+    "test:coverage": "tsx --experimental-test-coverage --test",
     "lint": "oxlint",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",

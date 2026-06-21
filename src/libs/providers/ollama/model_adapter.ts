@@ -68,19 +68,8 @@ export class OllamaModel implements Model {
   }
 
   private toModelResponse(response: OllamaChatResponse): ModelResponse {
-    const toolCalls = response.message.tool_calls
-      ? toolAdapter.toDomainMany(response.message.tool_calls)
-      : undefined
-
     return {
-      content: response.message.content,
-      ...(toolCalls ? { toolCalls } : {}),
-      usage: {
-        promptTokens: response.prompt_eval_count,
-        completionTokens: response.eval_count,
-        totalTokens: response.prompt_eval_count + response.eval_count,
-      },
-      finishReason: this.mapFinishReason(response.done_reason, response.message.tool_calls),
+      ...this.toCommonFields(response),
       modelId: response.model,
     }
   }
@@ -94,16 +83,43 @@ export class OllamaModel implements Model {
       content: chunk.message.content,
       ...(toolCalls ? { toolCalls } : {}),
       done: chunk.done,
-      ...(chunk.done
-        ? {
-            finishReason: this.mapFinishReason(chunk.done_reason, chunk.message.tool_calls),
-            usage: {
-              promptTokens: chunk.prompt_eval_count,
-              completionTokens: chunk.eval_count,
-              totalTokens: chunk.prompt_eval_count + chunk.eval_count,
-            },
-          }
-        : {}),
+      ...(chunk.done ? this.toResponseTail(chunk) : {}),
+    }
+  }
+
+  private toCommonFields(response: OllamaChatResponse): {
+    content: string
+    toolCalls?: import('@/core/tool/types.js').ToolCall[]
+    usage: ModelResponse['usage']
+    finishReason: ModelResponse['finishReason']
+  } {
+    const toolCalls = response.message.tool_calls
+      ? toolAdapter.toDomainMany(response.message.tool_calls)
+      : undefined
+
+    return {
+      content: response.message.content,
+      ...(toolCalls ? { toolCalls } : {}),
+      usage: {
+        promptTokens: response.prompt_eval_count,
+        completionTokens: response.eval_count,
+        totalTokens: response.prompt_eval_count + response.eval_count,
+      },
+      finishReason: this.mapFinishReason(response.done_reason, response.message.tool_calls),
+    }
+  }
+
+  private toResponseTail(chunk: OllamaChatResponse): {
+    finishReason: ModelResponse['finishReason']
+    usage: ModelResponse['usage']
+  } {
+    return {
+      finishReason: this.mapFinishReason(chunk.done_reason, chunk.message.tool_calls),
+      usage: {
+        promptTokens: chunk.prompt_eval_count,
+        completionTokens: chunk.eval_count,
+        totalTokens: chunk.prompt_eval_count + chunk.eval_count,
+      },
     }
   }
 
