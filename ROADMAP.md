@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~15-20 sesiones de desarrollo
-Estado actual: 🟡 Fase 3 completada, Fase 4 en progreso
+Estado actual: 🟢 Fase 4 completada
 ```
 
 ## Stack
@@ -28,7 +28,7 @@ Estado actual: 🟡 Fase 3 completada, Fase 4 en progreso
 | 1  | Sistema de tipos base              | ~1-2     | 0            | ✅        |
 | 2  | Logger y utilidades                | ~1       | 1            | ✅        |
 | 3  | Model Provider (Ollama)            | ~2       | 1, 2         | ✅        |
-| 4  | Sistema de Tools                   | ~2       | 1, 2         | 🟡 (~40%) |
+| 4  | Sistema de Tools                   | ~2       | 1, 2         | ✅        |
 | 5  | History y Context Management       | ~1-2     | 1, 2, 3      | ⬜        |
 | 6  | EventBus                           | ~1       | 1            | ⬜        |
 | 7  | Agent y Execution Loop             | ~2-3     | 3, 4, 5, 6   | ⬜        |
@@ -66,8 +66,8 @@ Estado actual: 🟡 Fase 3 completada, Fase 4 en progreso
 | Agent            | 7    | Loop agente: pensar, actuar, producir respuesta  | ⬜         |
 | Runtime          | 8    | Orquestar lifecycle, sesiones, pausa/reanudación | ⬜         |
 | Model            | 3    | Abstracción sobre LLM (Ollama)                   | ✅         |
-| Tool             | 4    | Unidad atómica de capacidad                      | ✅ (dominio)|
-| ToolRegistry     | 4    | Registro y búsqueda de herramientas              | ⬜         |
+| Tool             | 4    | Unidad atómica de capacidad                      | ✅         |
+| ToolRegistry     | 4    | Registro y búsqueda de herramientas              | ✅         |
 | History          | 5    | Historial inmutable de mensajes                  | ⬜         |
 | ContextManager   | 5    | Gestión de ventana de contexto                   | ⬜         |
 | StateManager     | 8    | Persistencia de estado operativo                 | ⬜         |
@@ -124,7 +124,7 @@ Fase 0  [██████████] 100% — TypeScript, oxlint, oxfmt, tsx
 Fase 1  [██████████] 100% — Message, Role, ToolCall, ToolResult, Model types, Provider interface
 Fase 2  [██████████] 100% — ConsoleLogger, JsonlLogger, AppError base
 Fase 3  [██████████] 100% — Provider interface, OllamaProvider, OllamaModel, adapters
-Fase 4  [████░░░░░░]  40% — Tool abstract class + wire-up, falta ToolRegistry
+Fase 4  [██████████] 100% — ToolRegistry, Tool abstract class, ollama wire-up
 Fase 5  [░░░░░░░░░░]   0%
 Fase 6  [░░░░░░░░░░]   0%
 Fase 7  [░░░░░░░░░░]   0%
@@ -137,4 +137,4 @@ Fase 11 [░░░░░░░░░░]   0%
 ---
 
 _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/phases/`._
-_Próximo paso: Fase 4 — ToolRegistry, o Fase 5 — History y Context Management._
+_Próximo paso: Fase 5 — History y Context Management._
