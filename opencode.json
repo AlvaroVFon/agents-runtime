@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "formatter": false,
+  "lsp": false,
+  "shell": "/bin/zsh",
+  "logLevel": "DEBUG",
+  "experimental": {
+    "primary_tools": ["edit"]
+  },
+  "tool_output": {
+    "max_lines": 200,
+    "max_bytes": 8192
+  }
+}
