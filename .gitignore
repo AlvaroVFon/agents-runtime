@@ -4,6 +4,7 @@ dist/*
 build/*
 specs/*
 .alt/
+.atl/
 vscode/*
 !vscode/settings.json
 logs/
