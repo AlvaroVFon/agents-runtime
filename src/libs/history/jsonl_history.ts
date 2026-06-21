@@ -1,5 +1,6 @@
 import { createWriteStream } from 'node:fs'
 import { readFile, unlink } from 'node:fs/promises'
+import { finished } from 'node:stream/promises'
 import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
 import type { Message } from '@/types/message.js'
@@ -53,6 +54,7 @@ export class JsonlHistory implements History {
   async close(): Promise<void> {
     if (!this.stream) return
     this.stream.end()
+    await finished(this.stream)
     this.stream = undefined
   }
 
