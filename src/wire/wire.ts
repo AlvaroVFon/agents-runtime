@@ -15,14 +15,28 @@ import { InMemoryEventBus } from '@/libs/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/libs/events/event_store.adapter.js'
 import { AgentSystem } from '@/libs/agents/agent_system.js'
 import { AgentDescription } from '@/libs/agents/agent_description.js'
+import { ReadFileTool } from '@/libs/tools/system/read_file.tool.js'
+import { WriteFileTool } from '@/libs/tools/system/write_file.tool.js'
+import { ListDirTool } from '@/libs/tools/system/list_dir.tool.js'
+import { BashTool } from '@/libs/tools/system/bash.tool.js'
 
 export function bootstrap(): Runtime {
-  const providers = registerProviders()
-  const agents = registerAgents()
-  const { context, history } = wireContextAndHistory()
-  const eventBus = wireEventBus()
+  const [providers, agents, { context, history }, eventBus, tools] = [
+    registerProviders(),
+    registerAgents(),
+    wireContextAndHistory(),
+    wireEventBus(),
+    registerTools(),
+  ]
 
-  return new Runtime(providers.getAll(), agents.getAll(), context, history, eventBus)
+  return new Runtime(
+    providers.getAll(),
+    agents.getAll(),
+    context,
+    history,
+    eventBus,
+    tools.getAll(),
+  )
 }
 
 function registerProviders(): ProvidersRegistry {
@@ -57,4 +71,16 @@ function wireEventBus(): InMemoryEventBus {
   const logger = new JsonlLogger()
   const eventStore = new InMemoryEventStore()
   return new InMemoryEventBus({ logger, eventStore })
+}
+
+function registerTools(): ToolRegistry {
+  const toolRegistry = new ToolRegistry()
+  const [read_file, write_file, list_dir, bash] = [
+    new ReadFileTool(),
+    new WriteFileTool(),
+    new ListDirTool(),
+    new BashTool(),
+  ]
+
+  return toolRegistry.register(read_file).register(write_file).register(list_dir).register(bash)
 }

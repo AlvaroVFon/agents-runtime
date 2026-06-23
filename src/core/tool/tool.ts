@@ -1,6 +1,6 @@
 import type { ToolParameters, ToolResult, ValidationResult } from './types.js'
 
-export interface Tool<TArgs = Record<string, unknown>> {
+export interface Tool<TArgs = unknown> {
   readonly name: string
   readonly description: string
   readonly parameters: ToolParameters
