@@ -34,7 +34,7 @@ describe('JsonlHistory', () => {
 
   it('creates file on first add', async () => {
     path = tmpPath()
-    history = new JsonlHistory(path, noopLogger)
+    history = new JsonlHistory(noopLogger, path)
     history.add({ role: 'user', content: 'hello' }, 10)
     await history.close()
 
@@ -46,7 +46,7 @@ describe('JsonlHistory', () => {
 
   it('adds and retrieves messages', () => {
     path = tmpPath()
-    history = new JsonlHistory(path, noopLogger)
+    history = new JsonlHistory(noopLogger, path)
     const msg: Message = { role: 'user', content: 'hi' }
 
     history.add(msg, 42)
@@ -59,7 +59,7 @@ describe('JsonlHistory', () => {
 
   it('accumulates tokens and messages', () => {
     path = tmpPath()
-    history = new JsonlHistory(path, noopLogger)
+    history = new JsonlHistory(noopLogger, path)
 
     history.add({ role: 'user', content: 'a' }, 10)
     history.add({ role: 'assistant', content: 'b' }, 20)
@@ -70,7 +70,7 @@ describe('JsonlHistory', () => {
 
   it('clear resets state', () => {
     path = tmpPath()
-    history = new JsonlHistory(path, noopLogger)
+    history = new JsonlHistory(noopLogger, path)
     history.add({ role: 'user', content: 'x' }, 5)
     history.clear()
 
@@ -80,7 +80,7 @@ describe('JsonlHistory', () => {
 
   it('loads from existing file', async () => {
     path = tmpPath()
-    history = new JsonlHistory(path, noopLogger)
+    history = new JsonlHistory(noopLogger, path)
     history.add({ role: 'user', content: 'hello' }, 10)
     history.add({ role: 'assistant', content: 'world' }, 20)
     await history.close()
@@ -110,7 +110,7 @@ describe('JsonlHistory', () => {
 
   it('delete removes the file', async () => {
     path = tmpPath()
-    history = new JsonlHistory(path, noopLogger)
+    history = new JsonlHistory(noopLogger, path)
     history.add({ role: 'user', content: 'x' })
     await history.close()
 
@@ -118,5 +118,10 @@ describe('JsonlHistory', () => {
     await history.delete()
 
     await assert.rejects(() => access(path))
+  })
+
+  it('uses default filePath when none is provided', () => {
+    const h = new JsonlHistory(noopLogger)
+    assert.strictEqual(h.length, 0)
   })
 })
