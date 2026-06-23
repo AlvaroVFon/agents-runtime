@@ -16,12 +16,15 @@ interface JsonlHistoryEntry {
 export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
   private readonly tokens_: number[] = []
+  private readonly filePath: string
   private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(
-    private readonly filePath: string,
     private readonly logger: Logger,
-  ) {}
+    filePath?: string,
+  ) {
+    this.filePath = filePath ?? resolve('logs/history.jsonl')
+  }
 
   get messages(): readonly Message[] {
     return this.messages_
@@ -67,12 +70,12 @@ export class JsonlHistory implements History {
   }
 
   async delete(): Promise<void> {
-    this.clear()
+    await this.clear()
     await unlink(this.filePath)
   }
 
   static async load(filePath: string, logger: Logger): Promise<JsonlHistory> {
-    const history = new JsonlHistory(filePath, logger)
+    const history = new JsonlHistory(logger, filePath)
     if (!existsSync(filePath)) return history
 
     const content = await readFile(filePath, 'utf-8')

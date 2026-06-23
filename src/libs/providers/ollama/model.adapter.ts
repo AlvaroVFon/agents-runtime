@@ -11,7 +11,7 @@ import type {
   StreamChunk,
 } from '@/core/model/types.js'
 import type { Message } from '@/core/types/message.js'
-import { mapAsyncIterable } from '@/libs/helpers/async_iterable.js'
+import { mapAsyncIterable } from '@/libs/history/async_iterable.js'
 import { CharDiv4TokenEstimator } from '@/libs/estimator/char_div4_token_estimator.js'
 import { toolAdapter } from './tool.adapter.js'
 import { messageAdapter } from './message.adapter.js'

@@ -23,13 +23,13 @@ export class JsonlLogger implements Logger {
   private readonly sessionId: string | undefined
   private stream: ReturnType<typeof createWriteStream> | undefined
 
-  constructor(options: JsonlLoggerOptions) {
-    this.module = options.module ?? 'root'
-    this.sessionId = options.sessionId
+  constructor(options?: JsonlLoggerOptions) {
+    this.module = options?.module ?? 'root'
+    this.sessionId = options?.sessionId
 
-    if (options.filePath) {
+    if (options?.filePath) {
       this.filePath = resolve(options.filePath)
-    } else if (options.sessionId) {
+    } else if (options?.sessionId) {
       this.filePath = resolve(`logs/session_${options.sessionId}/events.jsonl`)
     } else {
       this.filePath = resolve('logs/agent-runtime.jsonl')

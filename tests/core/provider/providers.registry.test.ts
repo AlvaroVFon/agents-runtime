@@ -1,11 +1,12 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { ProviderId, ProvidersRegistry } from '@/core/provider/providers.registry.js'
+import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
+import { ProviderId } from '@/libs/providers/provider_id.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
 
-function stubProvider(providerId: ProviderId): Provider {
+function stubProvider(providerId: string): Provider {
   return {
     providerId,
     toolRegistry: new ToolRegistry(),
@@ -30,13 +31,13 @@ describe('ProvidersRegistry', () => {
   it('returns undefined for an unknown provider id', () => {
     const registry = new ProvidersRegistry()
 
-    assert.strictEqual(registry.get('unknown' as ProviderId), undefined)
+    assert.strictEqual(registry.get('unknown'), undefined)
   })
 
   it('getAll returns all registered providers in insertion order', () => {
     const registry = new ProvidersRegistry()
     const a = stubProvider(ProviderId.Ollama)
-    const b = stubProvider('openai' as ProviderId)
+    const b = stubProvider('openai')
 
     registry.register(a).register(b)
 
