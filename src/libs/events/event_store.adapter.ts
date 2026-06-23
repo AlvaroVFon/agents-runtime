@@ -44,10 +44,6 @@ export class InMemoryEventStore implements EventStore {
   clear(): void {
     this.head = 0
     this.count = 0
-    this.buffer.fill(undefined!)
-    // Reset buffer to avoid holding references
-    for (let i = 0; i < this.max; i++) {
-      this.buffer[i] = undefined as unknown as Event
-    }
+    this.buffer.fill(undefined as unknown as Event)
   }
 }
