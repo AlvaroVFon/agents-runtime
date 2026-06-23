@@ -35,6 +35,101 @@ describe('ToolAdapter', () => {
       const result = toolAdapter.toOllama([])
       assert.deepStrictEqual(result, [])
     })
+
+    it('translates ToolParameters to JSON Schema with required field', () => {
+      class RequiredTool implements Tool {
+        readonly name = 'with_required'
+        readonly description = 'has required'
+        readonly parameters: ToolParameters = {
+          properties: {
+            name: { type: 'string', description: 'the name' },
+            age: { type: 'number' },
+          },
+          required: ['name'],
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new RequiredTool()])
+
+      assert.strictEqual(result[0]!.function.parameters?.type, 'object')
+      assert.deepStrictEqual(result[0]!.function.parameters?.required, ['name'])
+      assert.ok(result[0]!.function.parameters?.properties)
+    })
+
+    it('translates nested object properties', () => {
+      class NestedTool implements Tool {
+        readonly name = 'nested'
+        readonly description = 'has nested'
+        readonly parameters: ToolParameters = {
+          properties: {
+            user: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                age: { type: 'number' },
+              },
+            },
+          },
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new NestedTool()])
+      const user = result[0]!.function.parameters?.properties?.['user'] as Record<string, unknown>
+
+      assert.ok(user)
+      assert.strictEqual(user['type'], 'object')
+      assert.ok(user['properties'])
+    })
+
+    it('translates array items', () => {
+      class ArrayTool implements Tool {
+        readonly name = 'arr'
+        readonly description = 'has array'
+        readonly parameters: ToolParameters = {
+          properties: {
+            tags: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+          },
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new ArrayTool()])
+      const tags = result[0]!.function.parameters?.properties?.['tags'] as Record<string, unknown>
+
+      assert.strictEqual(tags['type'], 'array')
+      assert.ok(tags['items'])
+    })
+
+    it('translates enum values', () => {
+      class EnumTool implements Tool {
+        readonly name = 'with_enum'
+        readonly description = 'has enum'
+        readonly parameters: ToolParameters = {
+          properties: {
+            color: { type: 'string', enum: ['red', 'green', 'blue'] },
+          },
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new EnumTool()])
+      const color = result[0]!.function.parameters?.properties?.['color'] as Record<string, unknown>
+
+      assert.deepStrictEqual(color['enum'], ['red', 'green', 'blue'])
+    })
   })
 
   describe('toDomain', () => {
