@@ -50,13 +50,13 @@ export class OllamaProvider implements Provider {
     return {
       toolCalling: info.capabilities?.includes('tools') ?? false,
       streaming: true,
-      maxTokens: this.parseNumericParam(info, 'maxTokens', 2048),
+      maxTokens: 2048,
       contextWindow: this.parseContextWindow(info),
     }
   }
 
   private parseContextWindow(info: ShowResponse): number {
-    const fromModelInfo = this.parseNumericParam(info, 'contextWindow')
+    const fromModelInfo = this.findContextLength(info)
     if (fromModelInfo) return fromModelInfo
 
     const fromModelfile = this.parseNumCtxFromModelfile(info.parameters)
@@ -65,13 +65,13 @@ export class OllamaProvider implements Provider {
     return 4096
   }
 
-  private parseNumericParam(info: ShowResponse, _key: string, fallback?: number): number {
+  private findContextLength(info: ShowResponse): number {
     for (const [key, value] of info.model_info) {
-      if (typeof value === 'number' && /context_length|num_ctx|max_position/i.test(key)) {
+      if (typeof value === 'number' && /context_length|num_ctx/i.test(key)) {
         return value
       }
     }
-    return fallback ?? 0
+    return 0
   }
 
   private parseNumCtxFromModelfile(parameters: string): number | undefined {
