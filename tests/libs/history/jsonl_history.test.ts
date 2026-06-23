@@ -5,7 +5,16 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { JsonlHistory } from '@/libs/history/jsonl_history.js'
+import type { Logger } from '@/libs/logger/logger.interface.js'
 import type { Message } from '@/core/types/message.js'
+
+const noopLogger: Logger = {
+  debug: () => {},
+  info: () => {},
+  warn: () => {},
+  error: () => {},
+  child: () => noopLogger,
+}
 
 function tmpPath(): string {
   return join(
@@ -19,13 +28,13 @@ describe('JsonlHistory', () => {
   let history: JsonlHistory
 
   afterEach(async () => {
-    await history.close().catch(() => {})
+    await history?.close().catch(() => {})
     await unlink(path).catch(() => {})
   })
 
   it('creates file on first add', async () => {
     path = tmpPath()
-    history = new JsonlHistory(path)
+    history = new JsonlHistory(path, noopLogger)
     history.add({ role: 'user', content: 'hello' }, 10)
     await history.close()
 
@@ -37,7 +46,7 @@ describe('JsonlHistory', () => {
 
   it('adds and retrieves messages', () => {
     path = tmpPath()
-    history = new JsonlHistory(path)
+    history = new JsonlHistory(path, noopLogger)
     const msg: Message = { role: 'user', content: 'hi' }
 
     history.add(msg, 42)
@@ -50,7 +59,7 @@ describe('JsonlHistory', () => {
 
   it('accumulates tokens and messages', () => {
     path = tmpPath()
-    history = new JsonlHistory(path)
+    history = new JsonlHistory(path, noopLogger)
 
     history.add({ role: 'user', content: 'a' }, 10)
     history.add({ role: 'assistant', content: 'b' }, 20)
@@ -61,7 +70,7 @@ describe('JsonlHistory', () => {
 
   it('clear resets state', () => {
     path = tmpPath()
-    history = new JsonlHistory(path)
+    history = new JsonlHistory(path, noopLogger)
     history.add({ role: 'user', content: 'x' }, 5)
     history.clear()
 
@@ -71,12 +80,12 @@ describe('JsonlHistory', () => {
 
   it('loads from existing file', async () => {
     path = tmpPath()
-    history = new JsonlHistory(path)
+    history = new JsonlHistory(path, noopLogger)
     history.add({ role: 'user', content: 'hello' }, 10)
     history.add({ role: 'assistant', content: 'world' }, 20)
     await history.close()
 
-    const loaded = await JsonlHistory.load(path)
+    const loaded = await JsonlHistory.load(path, noopLogger)
 
     assert.strictEqual(loaded.length, 2)
     assert.strictEqual(loaded.totalTokens, 30)
@@ -91,7 +100,7 @@ describe('JsonlHistory', () => {
 
   it('load returns empty history for missing file', async () => {
     path = tmpPath()
-    const loaded = await JsonlHistory.load(path)
+    const loaded = await JsonlHistory.load(path, noopLogger)
 
     assert.strictEqual(loaded.length, 0)
     assert.strictEqual(loaded.totalTokens, 0)
@@ -101,7 +110,7 @@ describe('JsonlHistory', () => {
 
   it('delete removes the file', async () => {
     path = tmpPath()
-    history = new JsonlHistory(path)
+    history = new JsonlHistory(path, noopLogger)
     history.add({ role: 'user', content: 'x' })
     await history.close()
 

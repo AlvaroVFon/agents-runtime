@@ -3,6 +3,7 @@ import { readFile, unlink } from 'node:fs/promises'
 import { finished } from 'node:stream/promises'
 import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
+import type { Logger } from '@/libs/logger/logger.interface.js'
 import type { Message } from '@/core/types/message.js'
 import type { History } from '@/core/history/history.js'
 
@@ -17,7 +18,10 @@ export class JsonlHistory implements History {
   private readonly tokens_: number[] = []
   private stream: ReturnType<typeof createWriteStream> | undefined
 
-  constructor(private readonly filePath: string) {}
+  constructor(
+    private readonly filePath: string,
+    private readonly logger: Logger,
+  ) {}
 
   get messages(): readonly Message[] {
     return this.messages_
@@ -67,8 +71,8 @@ export class JsonlHistory implements History {
     await unlink(this.filePath)
   }
 
-  static async load(filePath: string): Promise<JsonlHistory> {
-    const history = new JsonlHistory(filePath)
+  static async load(filePath: string, logger: Logger): Promise<JsonlHistory> {
+    const history = new JsonlHistory(filePath, logger)
     if (!existsSync(filePath)) return history
 
     const content = await readFile(filePath, 'utf-8')
@@ -85,7 +89,7 @@ export class JsonlHistory implements History {
       this.ensureDir()
       this.stream = createWriteStream(resolve(this.filePath), { flags: 'a' })
       this.stream.on('error', (err) => {
-        console.error('[JsonlHistory] stream error:', err)
+        this.logger.error('[JsonlHistory] stream error:', err)
       })
     }
     return this.stream
