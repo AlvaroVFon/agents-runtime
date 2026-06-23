@@ -240,6 +240,7 @@ describe('OllamaModel', () => {
         readonly name = 'ping'
         readonly description = 'A ping tool'
         readonly parameters: ToolParameters = { properties: {} }
+        validate = (): { ok: true; args: Record<string, unknown> } => ({ ok: true, args: {} })
         execute = async (args: Record<string, unknown>, toolCallId: string) => ({
           toolCallId,
           output: 'pong',

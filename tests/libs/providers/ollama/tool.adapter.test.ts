@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Tool } from '@/core/tool/tool.js'
-import type { ToolParameters } from '@/core/tool/types.js'
+import type { ToolParameters, ValidationResult } from '@/core/tool/types.js'
 import { toolAdapter } from '@/libs/providers/ollama/tool.adapter.js'
 class TestTool implements Tool {
   readonly name = 'test_func'
@@ -11,6 +11,10 @@ class TestTool implements Tool {
     properties: {
       input: { type: 'string' },
     },
+  }
+
+  validate(args: Record<string, unknown>): ValidationResult<Record<string, unknown>> {
+    return { ok: true, args }
   }
 
   async execute(
@@ -47,6 +51,9 @@ describe('ToolAdapter', () => {
           },
           required: ['name'],
         }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
         async execute() {
           return { toolCallId: '', output: '' }
         }
@@ -74,6 +81,9 @@ describe('ToolAdapter', () => {
             },
           },
         }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
         async execute() {
           return { toolCallId: '', output: '' }
         }
@@ -99,6 +109,9 @@ describe('ToolAdapter', () => {
             },
           },
         }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
         async execute() {
           return { toolCallId: '', output: '' }
         }
@@ -119,6 +132,9 @@ describe('ToolAdapter', () => {
           properties: {
             color: { type: 'string', enum: ['red', 'green', 'blue'] },
           },
+        }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
         }
         async execute() {
           return { toolCallId: '', output: '' }

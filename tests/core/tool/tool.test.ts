@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Tool } from '@/core/tool/tool.js'
-import type { ToolParameters, ToolResult } from '@/core/tool/types.js'
+import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
 
 class StubTool implements Tool {
   readonly name = 'test_tool'
@@ -11,6 +11,10 @@ class StubTool implements Tool {
     properties: {
       msg: { type: 'string' },
     },
+  }
+
+  validate(args: Record<string, unknown>): ValidationResult<Record<string, unknown>> {
+    return { ok: true, args }
   }
 
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {

@@ -22,48 +22,84 @@ describe('ReadFileTool', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
-  it('exposes name, description, and parameters', () => {
-    assert.strictEqual(tool.name, 'read_file')
-    assert.ok(tool.description.length > 0)
-    assert.deepStrictEqual(tool.parameters, {
-      properties: {
-        path: { type: 'string', description: tool.parameters.properties['path']!.description },
-      },
-      required: ['path'],
+  describe('metadata', () => {
+    it('exposes name, description, and parameters', () => {
+      assert.strictEqual(tool.name, 'read_file')
+      assert.ok(tool.description.length > 0)
+      assert.deepStrictEqual(tool.parameters, {
+        properties: {
+          path: { type: 'string', description: tool.parameters.properties['path']!.description },
+        },
+        required: ['path'],
+      })
     })
   })
 
-  it('reads a text file and returns its contents', async () => {
-    const result = await tool.execute({ path: file }, 'call_1')
+  describe('validate', () => {
+    it('returns ok with typed args when path is a non-empty string', () => {
+      const result = tool.validate({ path: '/tmp/foo.txt' })
 
-    assert.strictEqual(result.toolCallId, 'call_1')
-    assert.strictEqual(result.output, 'hello world\nline two\n')
+      assert.strictEqual(result.ok, true)
+      if (result.ok) {
+        assert.deepStrictEqual(result.args, { path: '/tmp/foo.txt' })
+      }
+    })
+
+    it('returns error when path is missing', () => {
+      const result = tool.validate({})
+
+      assert.strictEqual(result.ok, false)
+      if (!result.ok) {
+        assert.strictEqual(result.error, '"path" must be a non-empty string')
+      }
+    })
+
+    it('returns error when path is not a string', () => {
+      const result = tool.validate({ path: 123 })
+
+      assert.strictEqual(result.ok, false)
+    })
+
+    it('returns error when path is an empty string', () => {
+      const result = tool.validate({ path: '' })
+
+      assert.strictEqual(result.ok, false)
+    })
   })
 
-  it('returns an error prefixed string when the file does not exist', async () => {
-    const missing = join(dir, 'does_not_exist.txt')
-    const result = await tool.execute({ path: missing }, 'call_2')
+  describe('execute', () => {
+    it('reads a text file and returns its contents', async () => {
+      const result = await tool.execute({ path: file }, 'call_1')
 
-    assert.strictEqual(result.toolCallId, 'call_2')
-    assert.ok(result.output.startsWith('Error: '))
-    assert.ok(result.output.includes('ENOENT'))
-  })
+      assert.strictEqual(result.toolCallId, 'call_1')
+      assert.strictEqual(result.output, 'hello world\nline two\n')
+    })
 
-  it('returns an error when path is missing', async () => {
-    const result = await tool.execute({}, 'call_3')
+    it('returns an error prefixed string when the file does not exist', async () => {
+      const missing = join(dir, 'does_not_exist.txt')
+      const result = await tool.execute({ path: missing }, 'call_2')
 
-    assert.strictEqual(result.output, 'Error: "path" must be a non-empty string')
-  })
+      assert.strictEqual(result.toolCallId, 'call_2')
+      assert.ok(result.output.startsWith('Error: '))
+      assert.ok(result.output.includes('ENOENT'))
+    })
 
-  it('returns an error when path is not a string', async () => {
-    const result = await tool.execute({ path: 123 }, 'call_4')
+    it('returns an error when path is missing', async () => {
+      const result = await tool.execute({}, 'call_3')
 
-    assert.strictEqual(result.output, 'Error: "path" must be a non-empty string')
-  })
+      assert.strictEqual(result.output, 'Error: "path" must be a non-empty string')
+    })
 
-  it('returns an error when path is an empty string', async () => {
-    const result = await tool.execute({ path: '' }, 'call_5')
+    it('returns an error when path is not a string', async () => {
+      const result = await tool.execute({ path: 123 }, 'call_4')
 
-    assert.strictEqual(result.output, 'Error: "path" must be a non-empty string')
+      assert.strictEqual(result.output, 'Error: "path" must be a non-empty string')
+    })
+
+    it('returns an error when path is an empty string', async () => {
+      const result = await tool.execute({ path: '' }, 'call_5')
+
+      assert.strictEqual(result.output, 'Error: "path" must be a non-empty string')
+    })
   })
 })

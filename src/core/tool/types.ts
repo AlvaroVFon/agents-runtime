@@ -24,3 +24,5 @@ export interface ToolParameters {
   properties: Record<string, ToolParam>
   required?: string[]
 }
+
+export type ValidationResult<T> = { ok: true; args: T } | { ok: false; error: string }
