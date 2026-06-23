@@ -12,7 +12,7 @@
 - always use POO.
 - files follow the pattern `name.role.ts`:
   - `name` is **snake_case** (e.g. `base`, `jsonl_logger`, `provider`)
-  - `role` is the responsibility: `interface`, `adapter`, `exception`, `types`
+  - `role` is the responsibility: `interface`, `adapter`, `exception`, `types`, `tool`
   - exceptions: utility classes without a standard role use plain names (e.g. `jsonl_history.ts`, `event_handler_registry.ts`)
 - functions and variables use **camelCase**
 - classes use **PascalCase**
