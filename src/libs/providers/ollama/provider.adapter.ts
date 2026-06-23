@@ -88,10 +88,10 @@ export class OllamaProvider implements Provider {
       modelId: m.name,
       providerId: this.providerId,
       capabilities: {
-        toolCalling: true,
+        toolCalling: false,
         streaming: true,
-        maxTokens: 2048,
-        contextWindow: 4096,
+        maxTokens: 0,
+        contextWindow: 0,
       },
       metadata: {
         size: m.size,

@@ -79,7 +79,10 @@ describe('OllamaProvider', () => {
       assert.strictEqual(models.length, 1)
       assert.strictEqual(models[0]!.modelId, 'llama3:latest')
       assert.strictEqual(models[0]!.providerId, 'ollama')
-      assert.ok(models[0]!.capabilities.toolCalling)
+      assert.strictEqual(models[0]!.capabilities.toolCalling, false)
+      assert.strictEqual(models[0]!.capabilities.streaming, true)
+      assert.strictEqual(models[0]!.capabilities.maxTokens, 0)
+      assert.strictEqual(models[0]!.capabilities.contextWindow, 0)
     })
 
     it('returns empty array when no models', async () => {
