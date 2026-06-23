@@ -41,7 +41,7 @@ export function bootstrap(): Runtime {
 
 function registerProviders(): ProvidersRegistry {
   const providers = new ProvidersRegistry()
-  providers.register(new OllamaProvider(ProviderId.Ollama, Ollama, new ToolRegistry()))
+  providers.register(new OllamaProvider(ProviderId.Ollama, Ollama))
 
   return providers
 }

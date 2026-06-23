@@ -4,12 +4,10 @@ import assert from 'node:assert'
 import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
 import { ProviderId } from '@/libs/providers/provider_id.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import { ToolRegistry } from '@/core/tool/tool_registry.js'
 
 function stubProvider(providerId: string): Provider {
   return {
     providerId,
-    toolRegistry: new ToolRegistry(),
     getModel: async () => {
       throw new Error('not used in registry tests')
     },

@@ -2,7 +2,6 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Ollama } from 'ollama'
-import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { OllamaProvider } from '@/libs/providers/ollama/provider.adapter.js'
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
@@ -16,8 +15,7 @@ function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
 }
 
 function createProvider(client: Ollama) {
-  const registry = new ToolRegistry()
-  return new OllamaProvider('ollama', client, registry)
+  return new OllamaProvider('ollama', client)
 }
 
 describe('OllamaProvider', () => {
@@ -123,7 +121,7 @@ describe('OllamaProvider', () => {
       })
       const provider = createProvider(client)
 
-      const model = await provider.getModel('llama3')
+      const model = await provider.getModel('llama3', { tools: [] })
 
       assert.strictEqual(model.modelId, 'llama3')
       assert.strictEqual(model.providerId, 'ollama')
@@ -156,7 +154,7 @@ describe('OllamaProvider', () => {
       })
       const provider = createProvider(client)
 
-      const model = await provider.getModel('llama3')
+      const model = await provider.getModel('llama3', { tools: [] })
 
       assert.strictEqual(model.capabilities.toolCalling, false)
       assert.strictEqual(model.capabilities.maxTokens, 2048)
