@@ -1,15 +1,15 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.js'
+import type { ToolParameters } from '@/core/tool/types.js'
 import { toolAdapter } from '@/libs/providers/ollama/tool.adapter.js'
-class TestTool extends Tool {
+class TestTool implements Tool {
   readonly name = 'test_func'
   readonly description = 'A test function'
-  readonly parameters = {
-    type: 'object' as const,
+  readonly parameters: ToolParameters = {
     properties: {
-      input: { type: 'string' as const },
+      input: { type: 'string' },
     },
   }
 

@@ -2,16 +2,15 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
-import { Tool } from '@/core/tool/tool.js'
-import type { ToolResult } from '@/core/tool/types.js'
+import type { Tool } from '@/core/tool/tool.js'
+import type { ToolParameters, ToolResult } from '@/core/tool/types.js'
 
-class StubTool extends Tool {
+class StubTool implements Tool {
   readonly name: string
   readonly description = 'A stub tool'
-  readonly parameters = {}
+  readonly parameters: ToolParameters = { properties: {} }
 
   constructor(name: string) {
-    super()
     this.name = name
   }
 
