@@ -2,7 +2,10 @@ import { describe, it, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert'
 
 import { InMemoryEventBus } from '@/libs/events/in_memory_event_bus.adapter.js'
-import type { InMemoryEventBusOptions } from '@/libs/events/in_memory_event_bus.adapter.js'
+import {
+  EVENT_BUS_DEFAULT_MAX_LISTENERS,
+  type InMemoryEventBusOptions,
+} from '@/libs/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/libs/events/event_store.adapter.js'
 import { EventType } from '@/core/events/types.js'
 import type { Event, EventMetadata } from '@/core/events/types.js'
@@ -388,6 +391,20 @@ describe('InMemoryEventBus', () => {
       )
 
       assert.strictEqual(events[0]!.metadata.sessionId, 'custom')
+    })
+  })
+
+  describe('maxListeners', () => {
+    it('exports a default of 100', () => {
+      assert.strictEqual(EVENT_BUS_DEFAULT_MAX_LISTENERS, 100)
+    })
+
+    it('accepts a custom value', () => {
+      assert.doesNotThrow(() => createBus({ maxListeners: 5 }))
+    })
+
+    it('falls back to default when not provided', () => {
+      assert.doesNotThrow(() => createBus())
     })
   })
 })

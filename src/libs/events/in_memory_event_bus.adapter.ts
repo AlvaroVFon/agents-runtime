@@ -11,9 +11,12 @@ import type { EventStore } from '@/core/events/event_store.interface.js'
 import type { Disposable, EventBus } from '@/core/events/event_bus.interface.js'
 import type { Logger } from '@/libs/logger/logger.interface.js'
 
+export const EVENT_BUS_DEFAULT_MAX_LISTENERS = 100
+
 export interface InMemoryEventBusOptions {
   eventStore?: EventStore
   defaultSessionId?: string
+  maxListeners?: number
   logger: Logger
 }
 
@@ -30,7 +33,7 @@ export class InMemoryEventBus implements EventBus {
     this.eventStore = options.eventStore
     this.defaultSessionId = options.defaultSessionId
     this.logger = options.logger
-    this.emitter.setMaxListeners(100)
+    this.emitter.setMaxListeners(options.maxListeners ?? EVENT_BUS_DEFAULT_MAX_LISTENERS)
   }
 
   emit<E extends Event>(event: E): void {
