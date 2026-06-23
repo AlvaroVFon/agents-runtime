@@ -4,6 +4,7 @@ import assert from 'node:assert'
 import type { Ollama, ChatResponse } from 'ollama'
 import { Tool } from '@/core/tool/tool.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
+import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OllamaModel } from '@/libs/providers/ollama/model.adapter.js'
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
   return {
@@ -252,13 +253,26 @@ describe('OllamaModel', () => {
   })
 
   describe('countTokens()', () => {
-    it('throws because Ollama does not support it', async () => {
+    it('uses default CharDiv4TokenEstimator when none injected', async () => {
       const client = createMockClient({})
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      await assert.rejects(() => model.countTokens('hello'), {
-        message: 'Token counting is not supported by Ollama',
-      })
+      assert.strictEqual(await model.countTokens('abcd'), 1)
+      assert.strictEqual(await model.countTokens('abcde'), 2)
+    })
+
+    it('delegates to injected TokenEstimator', async () => {
+      const client = createMockClient({})
+      const fakeEstimator: TokenEstimator = { estimate: (text: string) => text.length * 2 }
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        fakeEstimator,
+      )
+
+      assert.strictEqual(await model.countTokens('hi'), 4)
     })
   })
 })

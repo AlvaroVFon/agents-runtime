@@ -1,9 +1,11 @@
 import type { Ollama, ModelResponse as OllamaModelResponse, ShowResponse } from 'ollama'
 import type { ToolRegistry } from '@/core/tool/tool_registry.js'
+import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelCapabilities, ModelInfo } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import type { ProviderHealth } from '@/core/provider/types.js'
+import { CharDiv4TokenEstimator } from '@/libs/estimator/char_div4_token_estimator.js'
 import { OllamaModel } from './model.adapter.js'
 
 export class OllamaProvider implements Provider {
@@ -13,6 +15,7 @@ export class OllamaProvider implements Provider {
     public readonly providerId: string,
     private readonly client: Ollama,
     toolRegistry: ToolRegistry,
+    private readonly tokenEstimator: TokenEstimator = new CharDiv4TokenEstimator(),
   ) {
     this.toolRegistry = toolRegistry
   }
@@ -20,7 +23,13 @@ export class OllamaProvider implements Provider {
   async getModel(modelId: string): Promise<Model> {
     const info = await this.client.show({ model: modelId })
     const capabilities = this.parseCapabilities(info)
-    return new OllamaModel(modelId, this.client, capabilities, this.toolRegistry.getAll())
+    return new OllamaModel(
+      modelId,
+      this.client,
+      capabilities,
+      this.toolRegistry.getAll(),
+      this.tokenEstimator,
+    )
   }
 
   async listModels(): Promise<ModelInfo[]> {

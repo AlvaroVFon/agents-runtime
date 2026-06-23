@@ -1,6 +1,7 @@
 import type { Ollama, Options as OllamaOptions, ChatResponse as OllamaChatResponse } from 'ollama'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolCall } from '@/core/tool/types.js'
+import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type {
   ModelCapabilities,
@@ -11,6 +12,7 @@ import type {
 } from '@/core/model/types.js'
 import type { Message } from '@/core/types/message.js'
 import { mapAsyncIterable } from '@/libs/helpers/async_iterable.js'
+import { CharDiv4TokenEstimator } from '@/libs/estimator/char_div4_token_estimator.js'
 import { toolAdapter } from './tool.adapter.js'
 import { messageAdapter } from './message.adapter.js'
 
@@ -24,6 +26,7 @@ export class OllamaModel implements Model {
     private readonly client: Ollama,
     capabilities: ModelCapabilities,
     tools: Tool[],
+    private readonly tokenEstimator: TokenEstimator = new CharDiv4TokenEstimator(),
   ) {
     this.capabilities = capabilities
     this.tools = tools
@@ -56,8 +59,8 @@ export class OllamaModel implements Model {
     return mapAsyncIterable(stream, (chunk) => this.toStreamChunk(chunk))
   }
 
-  async countTokens(_text: string): Promise<number> {
-    throw new Error('Token counting is not supported by Ollama')
+  async countTokens(text: string): Promise<number> {
+    return this.tokenEstimator.estimate(text)
   }
 
   getInfo(): ModelInfo {
