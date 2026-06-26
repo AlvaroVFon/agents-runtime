@@ -23,7 +23,11 @@ function makeModel(chat: (messages: Message[]) => Promise<ModelResponse>, modelI
     chat,
     chatStream: async function* () {},
     countTokens: async () => 0,
-    getInfo: () => ({ modelId, providerId: 'p', capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 } }),
+    getInfo: () => ({
+      modelId,
+      providerId: 'p',
+      capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
+    }),
   }
 }
 
@@ -36,14 +40,19 @@ function makeProvider(model: Model): Provider {
   }
 }
 
-function makeAgent(execute: (messages: Message[], model: Model) => Promise<ModelResponse>, name = 'a'): Agent {
+function makeAgent(
+  execute: (messages: Message[], model: Model) => Promise<ModelResponse>,
+  name = 'a',
+): Agent {
   return { name, system: 'sys', description: '', tools: [], execute }
 }
 
 function makeContext(history: History): Context {
   return {
     history,
-    contextManager: { trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }) },
+    contextManager: {
+      trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
+    },
     getWindow: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
     addAndWindow: (msg: Message, tokens: number) => {
       history.add(msg, tokens)
@@ -99,8 +108,12 @@ describe('step() — core execution', () => {
       messageTokens: [5],
       totalTokens: 5,
       length: 1,
-      add(msg: Message) { (this.messages as Message[]).push(msg) },
-      clear() { (this.messages as Message[]).length = 0 },
+      add(msg: Message) {
+        ;(this.messages as Message[]).push(msg)
+      },
+      clear() {
+        ;(this.messages as Message[]).length = 0
+      },
     }
 
     const agent = makeAgent(async (msgs) => {
@@ -125,12 +138,20 @@ describe('step() — core execution', () => {
 
   it('adds assistant message to history after agent.execute', async () => {
     const added: Message[] = []
-    history.add = (msg: Message) => { added.push(msg) }
+    history.add = (msg: Message) => {
+      added.push(msg)
+    }
 
-    const model = makeModel(async () => stubResponse({ content: 'response!', finishReason: FinishReason.STOP }))
+    const model = makeModel(async () =>
+      stubResponse({ content: 'response!', finishReason: FinishReason.STOP }),
+    )
     const runtime = makeRuntime(
       [makeProvider(model)],
-      [makeAgent(async () => stubResponse({ content: 'response!', finishReason: FinishReason.STOP }))],
+      [
+        makeAgent(async () =>
+          stubResponse({ content: 'response!', finishReason: FinishReason.STOP }),
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -139,7 +160,7 @@ describe('step() — core execution', () => {
     runtime.start('a', 'hi')
     await runtime.step()
 
-    const assistantMsg = added.find(m => m.role === Role.ASSISTANT)
+    const assistantMsg = added.find((m) => m.role === Role.ASSISTANT)
     assert.ok(assistantMsg, 'expected an assistant message in history')
     assert.strictEqual(assistantMsg?.content, 'response!')
   })
@@ -188,14 +209,24 @@ describe('step() — core execution', () => {
 
   it('sets shouldContinue=true when toolCalls are present', async () => {
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 'tc1', name: 'read_file', arguments: { path: '/tmp/x' } }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 'tc1', name: 'read_file', arguments: { path: '/tmp/x' } }],
-      }))],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 'tc1', name: 'read_file', arguments: { path: '/tmp/x' } }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(async () =>
+          stubResponse({
+            finishReason: FinishReason.TOOL_CALLS,
+            toolCalls: [{ id: 'tc1', name: 'read_file', arguments: { path: '/tmp/x' } }],
+          }),
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -208,14 +239,16 @@ describe('step() — core execution', () => {
   })
 
   it('accumulates usage tokens across steps', async () => {
-    let callCount = 0
     const model = makeModel(async () => {
-      callCount++
       return stubResponse({ usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } })
     })
     const runtime = makeRuntime(
       [makeProvider(model)],
-      [makeAgent(async () => stubResponse({ usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } }))],
+      [
+        makeAgent(async () =>
+          stubResponse({ usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } }),
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -230,7 +263,11 @@ describe('step() — core execution', () => {
   it('returns assistant toolCalls in StepResult.response', async () => {
     const toolCalls = [{ id: 't1', name: 'bash', arguments: { command: 'ls' } }]
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.TOOL_CALLS, toolCalls })))],
+      [
+        makeProvider(
+          makeModel(async () => stubResponse({ finishReason: FinishReason.TOOL_CALLS, toolCalls })),
+        ),
+      ],
       [makeAgent(async () => stubResponse({ finishReason: FinishReason.TOOL_CALLS, toolCalls }))],
       makeContext(history),
       history,

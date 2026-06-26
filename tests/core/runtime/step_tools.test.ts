@@ -25,7 +25,11 @@ function makeModel(chat: () => Promise<ModelResponse>, modelId = 'm'): Model {
     chat,
     chatStream: async function* () {},
     countTokens: async () => 0,
-    getInfo: () => ({ modelId, providerId: 'p', capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 } }),
+    getInfo: () => ({
+      modelId,
+      providerId: 'p',
+      capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
+    }),
   }
 }
 
@@ -38,7 +42,10 @@ function makeProvider(model: Model): Provider {
   }
 }
 
-function makeTool(name: string, executeFn?: (args: Record<string, unknown>, id: string) => Promise<ToolResult>): Tool {
+function makeTool(
+  name: string,
+  executeFn?: (args: Record<string, unknown>, id: string) => Promise<ToolResult>,
+): Tool {
   return {
     name,
     description: `tool ${name}`,
@@ -55,7 +62,9 @@ function makeAgent(executeFn: () => Promise<ModelResponse>, tools: Tool[] = [], 
 function makeContext(history: History): Context {
   return {
     history,
-    contextManager: { trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }) },
+    contextManager: {
+      trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
+    },
     getWindow: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
     addAndWindow: (msg: Message, tokens: number) => {
       history.add(msg, tokens)
@@ -105,19 +114,33 @@ describe('step() — tool execution', () => {
 
   it('executes a single tool call and adds result to history', async () => {
     const added: Message[] = []
-    history.add = (msg: Message) => { added.push(msg) }
+    history.add = (msg: Message) => {
+      added.push(msg)
+    }
 
     const bashTool = makeTool('bash', async (_args, id) => ({ toolCallId: id, output: 'done' }))
 
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 'tc1', name: 'bash', arguments: { command: 'ls' } }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 'tc1', name: 'bash', arguments: { command: 'ls' } }],
-      }), [bashTool])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 'tc1', name: 'bash', arguments: { command: 'ls' } }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 'tc1', name: 'bash', arguments: { command: 'ls' } }],
+            }),
+          [bashTool],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -133,7 +156,7 @@ describe('step() — tool execution', () => {
     assert.strictEqual(tr0.output, 'done')
     assert.strictEqual(result.shouldContinue, true)
 
-    const toolMsg = added.find(m => m.role === Role.TOOL)
+    const toolMsg = added.find((m) => m.role === Role.TOOL)
     assert.ok(toolMsg)
     assert.strictEqual(toolMsg.toolCallId, 'tc1')
   })
@@ -145,28 +168,40 @@ describe('step() — tool execution', () => {
     const slowTool = makeTool('slow', async (_args, id) => {
       concurrent++
       maxConcurrent = Math.max(maxConcurrent, concurrent)
-      await new Promise(r => setTimeout(r, 20))
+      await new Promise((r) => setTimeout(r, 20))
       concurrent--
       return { toolCallId: id, output: 'done' }
     })
 
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [
-          { id: 't1', name: 'slow', arguments: {} },
-          { id: 't2', name: 'slow', arguments: {} },
-          { id: 't3', name: 'slow', arguments: {} },
-        ],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [
-          { id: 't1', name: 'slow', arguments: {} },
-          { id: 't2', name: 'slow', arguments: {} },
-          { id: 't3', name: 'slow', arguments: {} },
-        ],
-      }), [slowTool])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [
+                { id: 't1', name: 'slow', arguments: {} },
+                { id: 't2', name: 'slow', arguments: {} },
+                { id: 't3', name: 'slow', arguments: {} },
+              ],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [
+                { id: 't1', name: 'slow', arguments: {} },
+                { id: 't2', name: 'slow', arguments: {} },
+                { id: 't3', name: 'slow', arguments: {} },
+              ],
+            }),
+          [slowTool],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -176,24 +211,41 @@ describe('step() — tool execution', () => {
     const result = await runtime.step()
 
     assert.strictEqual(result.toolResults.length, 3)
-    assert.ok(maxConcurrent >= 2, `expected parallel execution, max concurrent was ${maxConcurrent}`)
+    assert.ok(
+      maxConcurrent >= 2,
+      `expected parallel execution, max concurrent was ${maxConcurrent}`,
+    )
   })
 
   it('handles unknown tool gracefully — returns error, does not crash', async () => {
     const added: Message[] = []
-    history.add = (msg: Message) => { added.push(msg) }
+    history.add = (msg: Message) => {
+      added.push(msg)
+    }
 
     const availableTool = makeTool('safe_tool')
 
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'unknown_tool', arguments: {} }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'unknown_tool', arguments: {} }],
-      }), [availableTool])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'unknown_tool', arguments: {} }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'unknown_tool', arguments: {} }],
+            }),
+          [availableTool],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -210,19 +262,31 @@ describe('step() — tool execution', () => {
   })
 
   it('handles tool execution error gracefully', async () => {
-    const failingTool = makeTool('fail', async (_args, id) => {
+    const failingTool = makeTool('fail', async (_args, _id) => {
       throw new Error('permission denied')
     })
 
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
-      }), [failingTool])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
+            }),
+          [failingTool],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -242,20 +306,32 @@ describe('step() — tool execution', () => {
     const bashTool = makeTool('bash')
 
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [
-          { id: 't1', name: 'bash', arguments: {} },
-          { id: 't2', name: 'bash', arguments: {} },
-        ],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [
-          { id: 't1', name: 'bash', arguments: {} },
-          { id: 't2', name: 'bash', arguments: {} },
-        ],
-      }), [bashTool])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [
+                { id: 't1', name: 'bash', arguments: {} },
+                { id: 't2', name: 'bash', arguments: {} },
+              ],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [
+                { id: 't1', name: 'bash', arguments: {} },
+                { id: 't2', name: 'bash', arguments: {} },
+              ],
+            }),
+          [bashTool],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -303,7 +379,11 @@ describe('step() — tool execution', () => {
       runtime.start('a', 'task')
       for (let i = 0; i < 24; i++) {
         const r = await runtime.step()
-        assert.notStrictEqual(r.stopReason, StopReason.MAX_ITERATIONS, `unexpected max_iterations at step ${i + 1}`)
+        assert.notStrictEqual(
+          r.stopReason,
+          StopReason.MAX_ITERATIONS,
+          `unexpected max_iterations at step ${i + 1}`,
+        )
       }
       const last = await runtime.step()
       assert.strictEqual(last.stopReason, StopReason.MAX_ITERATIONS)
@@ -313,14 +393,26 @@ describe('step() — tool execution', () => {
 
   it('toolCalls take priority over finishReason for shouldContinue', async () => {
     const runtime = new Runtime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.STOP,
-        toolCalls: [{ id: 't1', name: 'bash', arguments: {} }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.STOP,
-        toolCalls: [{ id: 't1', name: 'bash', arguments: {} }],
-      }), [makeTool('bash')])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.STOP,
+              toolCalls: [{ id: 't1', name: 'bash', arguments: {} }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.STOP,
+              toolCalls: [{ id: 't1', name: 'bash', arguments: {} }],
+            }),
+          [makeTool('bash')],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),

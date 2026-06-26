@@ -13,9 +13,6 @@ export class SimpleAgent implements Agent {
   ) {}
 
   async execute(messages: Message[], model: Model): Promise<ModelResponse> {
-    return model.chat([
-      { role: Role.SYSTEM, content: this.system },
-      ...messages,
-    ])
+    return model.chat([{ role: Role.SYSTEM, content: this.system }, ...messages])
   }
 }

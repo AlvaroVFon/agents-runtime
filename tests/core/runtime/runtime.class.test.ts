@@ -19,10 +19,19 @@ function createMockProvider(): Provider {
     providerId: 'mock',
     capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 },
     tools: [],
-    chat: async () => ({ content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: FinishReason.STOP, modelId: 'test-model' }),
+    chat: async () => ({
+      content: '',
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      finishReason: FinishReason.STOP,
+      modelId: 'test-model',
+    }),
     chatStream: async function* () {},
     countTokens: async () => 0,
-    getInfo: () => ({ modelId: 'test-model', providerId: 'mock', capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 } }),
+    getInfo: () => ({
+      modelId: 'test-model',
+      providerId: 'mock',
+      capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 },
+    }),
   })
   return {
     providerId: 'mock',
@@ -38,13 +47,25 @@ function createMockAgent(name = 'test-agent'): Agent {
     system: '',
     description: '',
     tools: [],
-    execute: async () => ({ content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: FinishReason.STOP, modelId: 'mock' }),
+    execute: async () => ({
+      content: '',
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      finishReason: FinishReason.STOP,
+      modelId: 'mock',
+    }),
   }
 }
 
 function createMockContext(): Context {
   return {
-    history: { messages: [], messageTokens: [], totalTokens: 0, length: 0, add: () => {}, clear: () => {} },
+    history: {
+      messages: [],
+      messageTokens: [],
+      totalTokens: 0,
+      length: 0,
+      add: () => {},
+      clear: () => {},
+    },
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
     getWindow: () => ({ messages: [], tokens: [] }),
     addAndWindow: () => ({ messages: [], tokens: [] }),
@@ -78,7 +99,9 @@ function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
 describe('Runtime class', () => {
   let runtime: Runtime
 
-  beforeEach(() => { runtime = makeRuntime() })
+  beforeEach(() => {
+    runtime = makeRuntime()
+  })
 
   it('starts in idle state', () => {
     const s = runtime.getState()
@@ -149,10 +172,15 @@ describe('Runtime class', () => {
   it('start() adds user message to history', () => {
     const history = createMockContext().history as unknown as History
     const called: unknown[] = []
-    history.add = (msg: unknown) => { called.push(msg) }
+    history.add = (msg: unknown) => {
+      called.push(msg)
+    }
     const r = new Runtime(
-      [createMockProvider()], [createMockAgent()],
-      createMockContext(), history, createMockEventBus(),
+      [createMockProvider()],
+      [createMockAgent()],
+      createMockContext(),
+      history,
+      createMockEventBus(),
       [],
       { defaultModelId: 'm' },
     )

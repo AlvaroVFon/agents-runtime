@@ -23,7 +23,11 @@ function makeModel(chat: () => Promise<ModelResponse>, modelId = 'm'): Model {
     chat,
     chatStream: async function* () {},
     countTokens: async () => 0,
-    getInfo: () => ({ modelId, providerId: 'p', capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 } }),
+    getInfo: () => ({
+      modelId,
+      providerId: 'p',
+      capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
+    }),
   }
 }
 
@@ -53,14 +57,25 @@ function makeAgent(executeFn: () => Promise<ModelResponse>, tools: Tool[] = [], 
 function makeContext(history: History): Context {
   return {
     history,
-    contextManager: { trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }) },
+    contextManager: {
+      trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
+    },
     getWindow: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
-    addAndWindow: (msg: Message, tokens: number) => { history.add(msg, tokens); return { messages: history.messages.slice() as Message[], tokens: [] } },
+    addAndWindow: (msg: Message, tokens: number) => {
+      history.add(msg, tokens)
+      return { messages: history.messages.slice() as Message[], tokens: [] }
+    },
   }
 }
 
 function stubResponse(overrides: Partial<ModelResponse> = {}): ModelResponse {
-  return { content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: FinishReason.STOP, modelId: 'm', ...overrides }
+  return {
+    content: '',
+    usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    finishReason: FinishReason.STOP,
+    modelId: 'm',
+    ...overrides,
+  }
 }
 
 describe('Runtime events', () => {
@@ -69,7 +84,9 @@ describe('Runtime events', () => {
 
   function makeEventBus(): EventBus {
     return {
-      emit: (type: EventType, payload?: unknown) => { emitted.push({ type, payload }) },
+      emit: (type: EventType, payload?: unknown) => {
+        emitted.push({ type, payload })
+      },
       on: () => ({ [Symbol.dispose]: () => {} }),
       once: () => ({ [Symbol.dispose]: () => {} }),
       off: () => {},
@@ -95,7 +112,7 @@ describe('Runtime events', () => {
       { defaultModelId: 'm' },
     )
     runtime.start('a', 'task')
-    assert.ok(emitted.some(e => e.type === EventType.RUNTIME_START))
+    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_START))
   })
 
   it('emits RUNTIME_STOP on finish()', () => {
@@ -110,7 +127,7 @@ describe('Runtime events', () => {
     )
     runtime.start('a', 'task')
     runtime.finish()
-    assert.ok(emitted.some(e => e.type === EventType.RUNTIME_STOP))
+    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_STOP))
   })
 
   it('emits AGENT_STEP, MODEL_REQUEST, MODEL_RESPONSE during step()', async () => {
@@ -126,21 +143,33 @@ describe('Runtime events', () => {
     runtime.start('a', 'task')
     await runtime.step()
 
-    assert.ok(emitted.some(e => e.type === EventType.AGENT_STEP))
-    assert.ok(emitted.some(e => e.type === EventType.MODEL_REQUEST))
-    assert.ok(emitted.some(e => e.type === EventType.MODEL_RESPONSE))
+    assert.ok(emitted.some((e) => e.type === EventType.AGENT_STEP))
+    assert.ok(emitted.some((e) => e.type === EventType.MODEL_REQUEST))
+    assert.ok(emitted.some((e) => e.type === EventType.MODEL_RESPONSE))
   })
 
   it('emits TOOL_START, TOOL_COMPLETE when tools are called', async () => {
     const runtime = new Runtime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'bash', arguments: { cmd: 'ls' } }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'bash', arguments: { cmd: 'ls' } }],
-      }), [makeTool('bash')])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'bash', arguments: { cmd: 'ls' } }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'bash', arguments: { cmd: 'ls' } }],
+            }),
+          [makeTool('bash')],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -150,9 +179,12 @@ describe('Runtime events', () => {
     runtime.start('a', 'task')
     await runtime.step()
 
-    assert.ok(emitted.some(e => e.type === EventType.TOOL_START))
-    assert.ok(emitted.some(e => e.type === EventType.TOOL_COMPLETE))
-    assert.ok(!emitted.some(e => e.type === EventType.TOOL_ERROR), 'should not emit TOOL_ERROR on success')
+    assert.ok(emitted.some((e) => e.type === EventType.TOOL_START))
+    assert.ok(emitted.some((e) => e.type === EventType.TOOL_COMPLETE))
+    assert.ok(
+      !emitted.some((e) => e.type === EventType.TOOL_ERROR),
+      'should not emit TOOL_ERROR on success',
+    )
   })
 
   it('emits TOOL_ERROR when a tool throws', async () => {
@@ -161,18 +193,32 @@ describe('Runtime events', () => {
       description: '',
       parameters: { properties: {} },
       validate: () => ({ ok: true, args: {} }),
-      execute: async () => { throw new Error('kaboom') },
+      execute: async () => {
+        throw new Error('kaboom')
+      },
     } as Tool
 
     const runtime = new Runtime(
-      [makeProvider(makeModel(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
-      })))],
-      [makeAgent(async () => stubResponse({
-        finishReason: FinishReason.TOOL_CALLS,
-        toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
-      }), [failingTool])],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 't1', name: 'fail', arguments: {} }],
+            }),
+          [failingTool],
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -182,7 +228,7 @@ describe('Runtime events', () => {
     runtime.start('a', 'task')
     await runtime.step()
 
-    assert.ok(emitted.some(e => e.type === EventType.TOOL_ERROR))
+    assert.ok(emitted.some((e) => e.type === EventType.TOOL_ERROR))
   })
 
   it('MODEL_REQUEST payload contains modelId', async () => {
@@ -198,7 +244,7 @@ describe('Runtime events', () => {
     runtime.start('a', 'task')
     await runtime.step()
 
-    const req = emitted.find(e => e.type === EventType.MODEL_REQUEST)
+    const req = emitted.find((e) => e.type === EventType.MODEL_REQUEST)
     assert.ok(req)
     const payload = req.payload as { modelId: string }
     assert.strictEqual(payload.modelId, 'llama3')

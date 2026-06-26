@@ -148,10 +148,7 @@ export class OllamaModel implements Model {
     }
   }
 
-  private mapFinishReason(
-    doneReason: string,
-    toolCalls?: unknown[],
-  ): FinishReason {
+  private mapFinishReason(doneReason: string, toolCalls?: unknown[]): FinishReason {
     if (toolCalls && toolCalls.length > 0) return FinishReason.TOOL_CALLS
     if (doneReason === FinishReason.STOP) return FinishReason.STOP
     if (doneReason === FinishReason.LENGTH) return FinishReason.LENGTH

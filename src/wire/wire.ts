@@ -49,12 +49,23 @@ function registerAgents(tools: ToolRegistry): AgentsRegistry {
   const allTools = tools.getAll()
   const agents = new AgentsRegistry()
   agents
-    .register(new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, allTools))
-    .register(new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, allTools))
     .register(
-      new SimpleAgent(AgentName.EXPLORER, AgentSystem.EXPLORER, AgentDescription.EXPLORER, allTools),
+      new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, allTools),
     )
-    .register(new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, allTools))
+    .register(
+      new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, allTools),
+    )
+    .register(
+      new SimpleAgent(
+        AgentName.EXPLORER,
+        AgentSystem.EXPLORER,
+        AgentDescription.EXPLORER,
+        allTools,
+      ),
+    )
+    .register(
+      new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, allTools),
+    )
 
   return agents
 }

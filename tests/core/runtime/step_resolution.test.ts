@@ -28,10 +28,19 @@ function createMockModel(providerId: string, modelId: string): Model {
     providerId,
     capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 1000 },
     tools: [],
-    chat: async () => ({ content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: FinishReason.STOP, modelId }),
+    chat: async () => ({
+      content: '',
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      finishReason: FinishReason.STOP,
+      modelId,
+    }),
     chatStream: async function* () {},
     countTokens: async () => 0,
-    getInfo: () => ({ modelId, providerId, capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 1000 } }),
+    getInfo: () => ({
+      modelId,
+      providerId,
+      capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 1000 },
+    }),
   }
 }
 
@@ -41,13 +50,25 @@ function mockAgent(name: string): Agent {
     system: '',
     description: '',
     tools: [],
-    execute: async () => ({ content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: FinishReason.STOP, modelId: 'm' }),
+    execute: async () => ({
+      content: '',
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      finishReason: FinishReason.STOP,
+      modelId: 'm',
+    }),
   }
 }
 
 function mockContext(): Context {
   return {
-    history: { messages: [], messageTokens: [], totalTokens: 0, length: 0, add: () => {}, clear: () => {} },
+    history: {
+      messages: [],
+      messageTokens: [],
+      totalTokens: 0,
+      length: 0,
+      add: () => {},
+      clear: () => {},
+    },
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
     getWindow: () => ({ messages: [], tokens: [] }),
     addAndWindow: () => ({ messages: [], tokens: [] }),
@@ -73,14 +94,23 @@ describe('step() — agent and model resolution', () => {
 
   beforeEach(() => {
     context = mockContext()
-    history = { messages: [], messageTokens: [], totalTokens: 0, length: 0, add: () => {}, clear: () => {} }
+    history = {
+      messages: [],
+      messageTokens: [],
+      totalTokens: 0,
+      length: 0,
+      add: () => {},
+      clear: () => {},
+    }
     eventBus = mockEventBus()
   })
 
   it('resolves an existing agent and model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', true)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'llama3' })
+    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], {
+      defaultModelId: 'llama3',
+    })
     runtime.start('alice', 'hello')
     const result = await runtime.step()
     assert.strictEqual(result.stopReason, StopReason.COMPLETED)
@@ -90,14 +120,18 @@ describe('step() — agent and model resolution', () => {
   it('start() throws when agent is not found', () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', true)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'llama3' })
+    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], {
+      defaultModelId: 'llama3',
+    })
     assert.throws(() => runtime.start('bob', 'hello'), { message: /not found/i })
   })
 
   it('rejects step() when no provider has the model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', false)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'nonexistent' })
+    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], {
+      defaultModelId: 'nonexistent',
+    })
     runtime.start('alice', 'hello')
     await assert.rejects(() => runtime.step())
   })
@@ -106,17 +140,31 @@ describe('step() — agent and model resolution', () => {
     const callOrder: string[] = []
     const p1: Provider = {
       providerId: 'p1',
-      getModel: async (id: string) => { callOrder.push('p1'); throw new Error('not found') },
+      getModel: async (_id: string) => {
+        callOrder.push('p1')
+        throw new Error('not found')
+      },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
     const p2: Provider = {
       providerId: 'p2',
-      getModel: async (id: string) => { callOrder.push('p2'); return createMockModel('p2', id) },
+      getModel: async (id: string) => {
+        callOrder.push('p2')
+        return createMockModel('p2', id)
+      },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
-    const runtime = new Runtime([p1, p2], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'm' })
+    const runtime = new Runtime(
+      [p1, p2],
+      [mockAgent('alice')],
+      context,
+      history as never,
+      eventBus,
+      [],
+      { defaultModelId: 'm' },
+    )
     runtime.start('alice', 'hi')
     const result = await runtime.step()
     assert.deepStrictEqual(callOrder, ['p1', 'p2'])
@@ -127,11 +175,22 @@ describe('step() — agent and model resolution', () => {
     let capturedModelId = ''
     const provider: Provider = {
       providerId: 'p',
-      getModel: async (id: string) => { capturedModelId = id; return createMockModel('p', id) },
+      getModel: async (id: string) => {
+        capturedModelId = id
+        return createMockModel('p', id)
+      },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
-    const runtime = new Runtime([provider], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'default' })
+    const runtime = new Runtime(
+      [provider],
+      [mockAgent('alice')],
+      context,
+      history as never,
+      eventBus,
+      [],
+      { defaultModelId: 'default' },
+    )
     runtime.start('alice', 'hi', 'custom-llm')
     await runtime.step()
     assert.strictEqual(capturedModelId, 'custom-llm')
@@ -141,18 +200,37 @@ describe('step() — agent and model resolution', () => {
     let capturedModelId = ''
     const provider: Provider = {
       providerId: 'p',
-      getModel: async (id: string) => { capturedModelId = id; return createMockModel('p', id) },
+      getModel: async (id: string) => {
+        capturedModelId = id
+        return createMockModel('p', id)
+      },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
-    const runtime = new Runtime([provider], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'fallback-model' })
+    const runtime = new Runtime(
+      [provider],
+      [mockAgent('alice')],
+      context,
+      history as never,
+      eventBus,
+      [],
+      { defaultModelId: 'fallback-model' },
+    )
     runtime.start('alice', 'hi')
     await runtime.step()
     assert.strictEqual(capturedModelId, 'fallback-model')
   })
 
   it('sets status to error on no_provider', async () => {
-    const runtime = new Runtime([mockProvider('p', false)], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'm' })
+    const runtime = new Runtime(
+      [mockProvider('p', false)],
+      [mockAgent('alice')],
+      context,
+      history as never,
+      eventBus,
+      [],
+      { defaultModelId: 'm' },
+    )
     runtime.start('alice', 'hi')
     await assert.rejects(() => runtime.step())
     assert.strictEqual(runtime.getState().status, RuntimeStatus.ERROR)

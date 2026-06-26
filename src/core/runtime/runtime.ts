@@ -64,7 +64,10 @@ export class Runtime {
     const agent = this.resolveAgent()
     const model = await this.resolveModel()
 
-    this.eventBus.emit(EventType.AGENT_STEP, { step: this.state.currentIteration, action: 'execute' })
+    this.eventBus.emit(EventType.AGENT_STEP, {
+      step: this.state.currentIteration,
+      action: 'execute',
+    })
     const response = await this.executeAgent(agent, model)
     this.recordAssistantResponse(response)
 
@@ -159,7 +162,10 @@ export class Runtime {
     this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId })
     const modelStart = Date.now()
     const response = await agent.execute(window.messages, model)
-    this.eventBus.emit(EventType.MODEL_RESPONSE, { modelId: model.modelId, durationMs: Date.now() - modelStart })
+    this.eventBus.emit(EventType.MODEL_RESPONSE, {
+      modelId: model.modelId,
+      durationMs: Date.now() - modelStart,
+    })
 
     return response
   }
@@ -205,11 +211,17 @@ export class Runtime {
         const toolStart = Date.now()
         try {
           const result = await tool.execute(tc.arguments, tc.id)
-          this.eventBus.emit(EventType.TOOL_COMPLETE, { toolName: tc.name, durationMs: Date.now() - toolStart })
+          this.eventBus.emit(EventType.TOOL_COMPLETE, {
+            toolName: tc.name,
+            durationMs: Date.now() - toolStart,
+          })
           return result
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          this.eventBus.emit(EventType.TOOL_ERROR, { toolName: tc.name, error: err instanceof Error ? err : new Error(msg) })
+          this.eventBus.emit(EventType.TOOL_ERROR, {
+            toolName: tc.name,
+            error: err instanceof Error ? err : new Error(msg),
+          })
           return { toolCallId: tc.id, output: `Error: ${msg}` }
         }
       }),
@@ -218,7 +230,11 @@ export class Runtime {
     this.state.toolCallsExecuted += results.length
 
     for (const tr of results) {
-      this.history.add({ role: Role.TOOL, toolCallId: tr.toolCallId, content: tr.output } as Message)
+      this.history.add({
+        role: Role.TOOL,
+        toolCallId: tr.toolCallId,
+        content: tr.output,
+      } as Message)
     }
 
     return results

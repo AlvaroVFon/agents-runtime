@@ -1,11 +1,25 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { RuntimeStatus, StopReason, type StepResult, type RuntimeResult, type RuntimeState, type RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
+import {
+  RuntimeStatus,
+  StopReason,
+  type StepResult,
+  type RuntimeResult,
+  type RuntimeState,
+  type RuntimeConfig,
+} from '@/core/runtime/runtime.interfaces.js'
 import { FinishReason } from '@/core/model/types.js'
 
 describe('Runtime types', () => {
   it('StopReason accepts all valid values', () => {
-    const reasons: StopReason[] = [StopReason.COMPLETED, StopReason.MAX_ITERATIONS, StopReason.CANCELLED, StopReason.ERROR, StopReason.NO_AGENT, StopReason.NO_PROVIDER]
+    const reasons: StopReason[] = [
+      StopReason.COMPLETED,
+      StopReason.MAX_ITERATIONS,
+      StopReason.CANCELLED,
+      StopReason.ERROR,
+      StopReason.NO_AGENT,
+      StopReason.NO_PROVIDER,
+    ]
     assert.strictEqual(reasons.length, 6)
   })
 
