@@ -6,15 +6,20 @@ import type { RuntimeConfig } from './runtime.interfaces.js'
 type _AbortSignal = AbortSignal
 
 export class ExecutionContext {
-  readonly abortSignal: _AbortSignal
-  private readonly abortController: AbortController
-  readonly config: RuntimeConfig
-
+  private abortController: AbortController
+  abortSignal: _AbortSignal
+  private config: RuntimeConfig
   traceId!: string
   sessionId!: string
-  startTime!: number
 
   constructor(config: RuntimeConfig, sessionId?: string) {
+    this.abortController = new AbortController()
+    this.abortSignal = this.abortController.signal
+    this.config = config
+    this.initialize(sessionId)
+  }
+
+  reset(config: RuntimeConfig, sessionId?: string): void {
     this.abortController = new AbortController()
     this.abortSignal = this.abortController.signal
     this.config = config
@@ -24,7 +29,6 @@ export class ExecutionContext {
   private initialize(sessionId?: string): void {
     this.traceId = randomUUID()
     this.sessionId = sessionId ?? randomUUID()
-    this.startTime = Date.now()
   }
 
   cancel(): void {

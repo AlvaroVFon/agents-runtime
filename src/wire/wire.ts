@@ -29,6 +29,7 @@ export function bootstrap(): Runtime {
   const eventBus = wireEventBus()
   const config = { defaultModelId: 'llama3:latest' }
   const stateStore = new InMemoryStateStore()
+  const executionContext = new ExecutionContext(config)
 
   return new Runtime(
     providers.getAll(),
@@ -39,7 +40,7 @@ export function bootstrap(): Runtime {
     tools.getAll(),
     config,
     stateStore,
-    (c) => new ExecutionContext(c),
+    executionContext,
   )
 }
 

@@ -1,5 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
+import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { RuntimeStatus, StopReason } from '@/core/runtime/runtime.interfaces.js'
@@ -120,6 +121,7 @@ describe('step() — agent and model resolution', () => {
         defaultModelId: 'llama3',
       },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hello')
     const result = await runtime.step()
@@ -141,6 +143,7 @@ describe('step() — agent and model resolution', () => {
         defaultModelId: 'llama3',
       },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     assert.throws(() => runtime.start('bob', 'hello'), { message: /not found/i })
   })
@@ -159,6 +162,7 @@ describe('step() — agent and model resolution', () => {
         defaultModelId: 'nonexistent',
       },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hello')
     await assert.rejects(() => runtime.step())
@@ -193,6 +197,7 @@ describe('step() — agent and model resolution', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi')
     const result = await runtime.step()
@@ -220,6 +225,7 @@ describe('step() — agent and model resolution', () => {
       [],
       { defaultModelId: 'default' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi', 'custom-llm')
     await runtime.step()
@@ -246,6 +252,7 @@ describe('step() — agent and model resolution', () => {
       [],
       { defaultModelId: 'fallback-model' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi')
     await runtime.step()
@@ -262,6 +269,7 @@ describe('step() — agent and model resolution', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi')
     await assert.rejects(() => runtime.step())

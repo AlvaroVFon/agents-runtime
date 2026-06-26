@@ -23,7 +23,6 @@ import { ExecutionContext } from './execution_context.js'
 
 export class Runtime {
   private readonly stateMachine = new RuntimeStateMachine()
-  private executionContext: ExecutionContext | undefined
 
   constructor(
     private readonly providers: Provider[],
@@ -34,9 +33,7 @@ export class Runtime {
     private readonly tools: Tool[],
     private readonly config: RuntimeConfig,
     private readonly store: StateStore,
-    private readonly createExecutionContext: (config: RuntimeConfig) => ExecutionContext = (
-      config,
-    ) => new ExecutionContext(config),
+    private readonly executionContext: ExecutionContext,
   ) {}
 
   start(agentName: string, task: string, modelId?: string): void {
@@ -45,7 +42,7 @@ export class Runtime {
       throw new Error(`Agent '${agentName}' not found`)
     }
 
-    this.executionContext = this.createExecutionContext(this.config)
+    this.executionContext.reset(this.config)
     this.stateMachine.start(agentName, task, modelId)
     this.eventBus.emit(EventType.RUNTIME_START, {}, this.eventContext)
 
@@ -54,7 +51,7 @@ export class Runtime {
 
   async step(): Promise<StepResult> {
     this.assertRunning()
-    if (this.executionContext?.isCancelled) {
+    if (this.executionContext.isCancelled) {
       throw new Error('Runtime was cancelled')
     }
     this.stateMachine.incrementIteration()
@@ -119,7 +116,6 @@ export class Runtime {
     }
 
     this.stateMachine.setIdle()
-    this.executionContext = undefined
 
     return result
   }
@@ -130,7 +126,6 @@ export class Runtime {
 
   reset(): void {
     this.stateMachine.reset()
-    this.executionContext = undefined
   }
 
   private assertRunning(): void {
@@ -164,7 +159,7 @@ export class Runtime {
 
   private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
     const window = this.context.getWindow(model.capabilities.contextWindow)
-    const signal = this.executionContext?.abortSignal
+    const signal = this.executionContext.abortSignal
 
     this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId }, this.eventContext)
     const modelStart = Date.now()
@@ -182,7 +177,7 @@ export class Runtime {
   }
 
   cancel(): void {
-    this.executionContext?.cancel()
+    this.executionContext.cancel()
   }
 
   private recordAssistantResponse(response: ModelResponse): void {
@@ -269,8 +264,7 @@ export class Runtime {
     return results
   }
 
-  private get eventContext(): EventContext | undefined {
-    if (!this.executionContext) return undefined
+  private get eventContext(): EventContext {
     return {
       traceId: this.executionContext.traceId,
       sessionId: this.executionContext.sessionId,

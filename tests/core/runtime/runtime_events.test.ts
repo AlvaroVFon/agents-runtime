@@ -1,5 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
+import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import type { Agent } from '@/core/agent/agent.js'
@@ -112,6 +113,7 @@ describe('Runtime events', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('a', 'task')
     assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_START))
@@ -127,6 +129,7 @@ describe('Runtime events', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('a', 'task')
     runtime.finish()
@@ -143,6 +146,7 @@ describe('Runtime events', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('a', 'task')
     await runtime.step()
@@ -180,6 +184,7 @@ describe('Runtime events', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('a', 'task')
     await runtime.step()
@@ -230,6 +235,7 @@ describe('Runtime events', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('a', 'task')
     await runtime.step()
@@ -247,6 +253,7 @@ describe('Runtime events', () => {
       [],
       { defaultModelId: 'llama3' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('a', 'task')
     await runtime.step()

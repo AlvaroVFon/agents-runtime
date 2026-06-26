@@ -18,18 +18,6 @@ describe('ExecutionContext', () => {
     assert.strictEqual(ctx.sessionId, 'my-session')
   })
 
-  it('stores the config', () => {
-    const ctx = new ExecutionContext(testConfig)
-    assert.strictEqual(ctx.config.defaultModelId, 'llama3')
-  })
-
-  it('sets startTime on creation', () => {
-    const before = Date.now()
-    const ctx = new ExecutionContext(testConfig)
-    assert.ok(ctx.startTime >= before)
-    assert.ok(ctx.startTime <= Date.now())
-  })
-
   it('exposes abortSignal', () => {
     const ctx = new ExecutionContext(testConfig)
     assert.ok(ctx.abortSignal instanceof AbortSignal)

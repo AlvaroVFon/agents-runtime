@@ -1,5 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
+import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { StopReason } from '@/core/runtime/runtime.interfaces.js'
@@ -112,6 +113,7 @@ function makeRuntime(
     [],
     { defaultModelId: 'm' },
     new InMemoryStateStore(),
+    new ExecutionContext({ defaultModelId: 'm' }),
   )
 }
 
@@ -363,6 +365,7 @@ describe('step() — tool execution', () => {
         [],
         { defaultModelId: 'm', maxIterations: 2 },
         new InMemoryStateStore(),
+        new ExecutionContext({ defaultModelId: 'm' }),
       )
 
       runtime.start('a', 'task')
@@ -386,6 +389,7 @@ describe('step() — tool execution', () => {
         [],
         { defaultModelId: 'm' },
         new InMemoryStateStore(),
+        new ExecutionContext({ defaultModelId: 'm' }),
       )
 
       runtime.start('a', 'task')
@@ -431,6 +435,7 @@ describe('step() — tool execution', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
 
     runtime.start('a', 'task')

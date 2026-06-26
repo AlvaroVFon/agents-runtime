@@ -1,5 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
+import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import type { Agent } from '@/core/agent/agent.js'
@@ -95,6 +96,7 @@ function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
     [],
     { defaultModelId: 'test-model', ...config },
     new InMemoryStateStore(),
+    new ExecutionContext({ defaultModelId: 'm' }),
   )
 }
 
@@ -186,6 +188,7 @@ describe('Runtime class', () => {
       [],
       { defaultModelId: 'm' },
       new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
     )
     r.start('test-agent', 'hello there')
     assert.strictEqual(called.length, 1)
