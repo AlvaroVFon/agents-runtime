@@ -12,7 +12,10 @@ export class SimpleAgent implements Agent {
     public readonly tools: Tool[],
   ) {}
 
-  async execute(messages: Message[], model: Model): Promise<ModelResponse> {
-    return model.chat([{ role: Role.SYSTEM, content: this.system }, ...messages])
+  async execute(messages: Message[], model: Model, signal?: AbortSignal): Promise<ModelResponse> {
+    return model.chat(
+      [{ role: Role.SYSTEM, content: this.system }, ...messages],
+      signal ? { signal } : undefined,
+    )
   }
 }

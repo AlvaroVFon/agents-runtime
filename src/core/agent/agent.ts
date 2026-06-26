@@ -9,5 +9,5 @@ export interface Agent {
   readonly description: string
   readonly tools: Tool[]
 
-  execute(messages: Message[], model: Model): Promise<ModelResponse>
+  execute(messages: Message[], model: Model, signal?: AbortSignal): Promise<ModelResponse>
 }
