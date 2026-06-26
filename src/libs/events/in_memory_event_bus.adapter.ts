@@ -9,7 +9,7 @@ import type {
   EventPayloads,
 } from '@/core/events/types.js'
 import type { EventStore } from '@/core/events/event_store.interface.js'
-import type { Disposable, EventBus } from '@/core/events/event_bus.interface.js'
+import type { Disposable, EventBus, EventContext } from '@/core/events/event_bus.interface.js'
 import type { Logger } from '@/libs/logger/logger.interface.js'
 
 export const EVENT_BUS_DEFAULT_MAX_LISTENERS = 100
@@ -37,10 +37,10 @@ export class InMemoryEventBus implements EventBus {
     this.emitter.setMaxListeners(options.maxListeners ?? EVENT_BUS_DEFAULT_MAX_LISTENERS)
   }
 
-  emit<E extends EventType>(type: E, payload?: EventPayloads[E]): void {
+  emit<E extends EventType>(type: E, payload?: EventPayloads[E], context?: EventContext): void {
     const event = {
       type,
-      metadata: this.createMetadata(),
+      metadata: this.createMetadata(context),
       payload,
     } as Event
 
@@ -107,15 +107,16 @@ export class InMemoryEventBus implements EventBus {
     return this.eventStore
   }
 
-  private createMetadata(): EventMetadata {
+  private createMetadata(context?: EventContext): EventMetadata {
     const metadata: EventMetadata = {
-      traceId: randomUUID(),
+      traceId: context?.traceId ?? randomUUID(),
       spanId: randomUUID(),
       timestamp: new Date().toISOString(),
       sequence: ++this.sequence,
     }
-    if (this.defaultSessionId !== undefined) {
-      metadata.sessionId = this.defaultSessionId
+    const sessionId = context?.sessionId ?? this.defaultSessionId
+    if (sessionId !== undefined) {
+      metadata.sessionId = sessionId
     }
     return metadata
   }

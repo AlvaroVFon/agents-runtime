@@ -1,5 +1,5 @@
 import type { Context } from '@/core/context/context.js'
-import type { EventBus } from '@/core/events/event_bus.interface.js'
+import type { EventBus, EventContext } from '@/core/events/event_bus.interface.js'
 import { EventType } from '@/core/events/types.js'
 import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
@@ -42,7 +42,7 @@ export class Runtime {
 
     this.executionContext = ExecutionContext.create(this.config)
     this.stateMachine.start(agentName, task, modelId)
-    this.eventBus.emit(EventType.RUNTIME_START, {})
+    this.eventBus.emit(EventType.RUNTIME_START, {}, this.eventContext)
 
     this.history.add({ role: Role.USER, content: task })
   }
@@ -57,10 +57,14 @@ export class Runtime {
     const agent = this.resolveAgent()
     const model = await this.resolveModel()
 
-    this.eventBus.emit(EventType.AGENT_STEP, {
-      step: this.stateMachine.getState().currentIteration,
-      action: 'execute',
-    })
+    this.eventBus.emit(
+      EventType.AGENT_STEP,
+      {
+        step: this.stateMachine.getState().currentIteration,
+        action: 'execute',
+      },
+      this.eventContext,
+    )
     const response = await this.executeAgent(agent, model)
     this.recordAssistantResponse(response)
 
@@ -96,7 +100,7 @@ export class Runtime {
       throw new Error('Runtime is not running')
     }
 
-    this.eventBus.emit(EventType.RUNTIME_STOP, {})
+    this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
     const finalState = this.stateMachine.getState()
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
@@ -156,13 +160,17 @@ export class Runtime {
   private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
     const window = this.context.getWindow(model.capabilities.contextWindow)
 
-    this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId })
+    this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId }, this.eventContext)
     const modelStart = Date.now()
     const response = await agent.execute(window.messages, model)
-    this.eventBus.emit(EventType.MODEL_RESPONSE, {
-      modelId: model.modelId,
-      durationMs: Date.now() - modelStart,
-    })
+    this.eventBus.emit(
+      EventType.MODEL_RESPONSE,
+      {
+        modelId: model.modelId,
+        durationMs: Date.now() - modelStart,
+      },
+      this.eventContext,
+    )
 
     return response
   }
@@ -210,21 +218,33 @@ export class Runtime {
           return { toolCallId: tc.id, output: `Error: tool "${tc.name}" not found` }
         }
 
-        this.eventBus.emit(EventType.TOOL_START, { toolName: tc.name, args: tc.arguments })
+        this.eventBus.emit(
+          EventType.TOOL_START,
+          { toolName: tc.name, args: tc.arguments },
+          this.eventContext,
+        )
         const toolStart = Date.now()
         try {
           const result = await tool.execute(tc.arguments, tc.id)
-          this.eventBus.emit(EventType.TOOL_COMPLETE, {
-            toolName: tc.name,
-            durationMs: Date.now() - toolStart,
-          })
+          this.eventBus.emit(
+            EventType.TOOL_COMPLETE,
+            {
+              toolName: tc.name,
+              durationMs: Date.now() - toolStart,
+            },
+            this.eventContext,
+          )
           return result
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          this.eventBus.emit(EventType.TOOL_ERROR, {
-            toolName: tc.name,
-            error: err instanceof Error ? err : new Error(msg),
-          })
+          this.eventBus.emit(
+            EventType.TOOL_ERROR,
+            {
+              toolName: tc.name,
+              error: err instanceof Error ? err : new Error(msg),
+            },
+            this.eventContext,
+          )
           return { toolCallId: tc.id, output: `Error: ${msg}` }
         }
       }),
@@ -241,5 +261,13 @@ export class Runtime {
     }
 
     return results
+  }
+
+  private get eventContext(): EventContext | undefined {
+    if (!this.executionContext) return undefined
+    return {
+      traceId: this.executionContext.traceId,
+      sessionId: this.executionContext.sessionId,
+    }
   }
 }
