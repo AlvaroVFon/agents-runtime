@@ -39,7 +39,7 @@ export function bootstrap(): Runtime {
     tools.getAll(),
     config,
     stateStore,
-    ExecutionContext.create,
+    (c) => new ExecutionContext(c),
   )
 }
 

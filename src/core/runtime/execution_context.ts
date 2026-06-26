@@ -1,36 +1,30 @@
 import { randomUUID } from 'node:crypto'
 import type { RuntimeConfig } from './runtime.interfaces.js'
 
+// Workaround: TS4029 — @types/node defines AbortSignal in a synthetic module
+// that can't be referenced in declarations with verbatimModuleSyntax + declaration.
+type _AbortSignal = AbortSignal
+
 export class ExecutionContext {
-  readonly traceId: string
-  readonly sessionId: string
-  readonly startTime: number
-  readonly config: RuntimeConfig
-  readonly abortSignal: AbortSignal
-
+  readonly abortSignal: _AbortSignal
   private readonly abortController: AbortController
+  readonly config: RuntimeConfig
 
-  private constructor(props: {
-    traceId: string
-    sessionId: string
-    config: RuntimeConfig
-    abortController: AbortController
-  }) {
-    this.traceId = props.traceId
-    this.sessionId = props.sessionId
-    this.config = props.config
-    this.abortController = props.abortController
+  traceId!: string
+  sessionId!: string
+  startTime!: number
+
+  constructor(config: RuntimeConfig, sessionId?: string) {
+    this.abortController = new AbortController()
     this.abortSignal = this.abortController.signal
-    this.startTime = Date.now()
+    this.config = config
+    this.initialize(sessionId)
   }
 
-  static create(config: RuntimeConfig, sessionId?: string): ExecutionContext {
-    return new ExecutionContext({
-      traceId: randomUUID(),
-      sessionId: sessionId ?? randomUUID(),
-      config,
-      abortController: new AbortController(),
-    })
+  private initialize(sessionId?: string): void {
+    this.traceId = randomUUID()
+    this.sessionId = sessionId ?? randomUUID()
+    this.startTime = Date.now()
   }
 
   cancel(): void {

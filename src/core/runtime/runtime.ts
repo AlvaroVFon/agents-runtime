@@ -34,9 +34,9 @@ export class Runtime {
     private readonly tools: Tool[],
     private readonly config: RuntimeConfig,
     private readonly store: StateStore,
-    private readonly createExecutionContext: (
-      config: RuntimeConfig,
-    ) => ExecutionContext = ExecutionContext.create,
+    private readonly createExecutionContext: (config: RuntimeConfig) => ExecutionContext = (
+      config,
+    ) => new ExecutionContext(config),
   ) {}
 
   start(agentName: string, task: string, modelId?: string): void {
