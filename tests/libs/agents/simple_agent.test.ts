@@ -3,6 +3,7 @@ import assert from 'node:assert'
 
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
+import { FinishReason } from '@/core/model/types.js'
 import { Role, type Message } from '@/core/types/message.js'
 import { SimpleAgent } from '@/libs/agents/simple_agent.js'
 
@@ -28,7 +29,7 @@ function createMockModel(chat: (messages: Message[]) => Promise<ModelResponse>):
 const stubResponse: ModelResponse = {
   content: 'mock response',
   usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-  finishReason: 'stop',
+  finishReason: FinishReason.STOP,
   modelId: 'mock',
 }
 

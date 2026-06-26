@@ -5,6 +5,7 @@ import { AgentsRegistry } from '@/core/agent/agents.registry.js'
 import { AgentName } from '@/libs/agents/agent_name.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { ModelResponse } from '@/core/model/types.js'
+import { FinishReason } from '@/core/model/types.js'
 
 function stubAgent(name: string): Agent {
   return {
@@ -15,7 +16,7 @@ function stubAgent(name: string): Agent {
     execute: async (): Promise<ModelResponse> => ({
       content: 'ok',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: 'stop',
+      finishReason: FinishReason.STOP,
       modelId: 'mock',
     }),
   }

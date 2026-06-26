@@ -3,12 +3,13 @@ import type { Tool } from '@/core/tool/tool.js'
 import type { ToolCall } from '@/core/tool/types.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
-import type {
-  ModelCapabilities,
-  ModelInfo,
-  ModelOptions,
-  ModelResponse,
-  StreamChunk,
+import {
+  FinishReason,
+  type ModelCapabilities,
+  type ModelInfo,
+  type ModelOptions,
+  type ModelResponse,
+  type StreamChunk,
 } from '@/core/model/types.js'
 import type { Message } from '@/core/types/message.js'
 import { mapAsyncIterable } from '@/libs/history/async_iterable.js'
@@ -150,10 +151,10 @@ export class OllamaModel implements Model {
   private mapFinishReason(
     doneReason: string,
     toolCalls?: unknown[],
-  ): ModelResponse['finishReason'] {
-    if (toolCalls && toolCalls.length > 0) return 'tool_calls'
-    if (doneReason === 'stop') return 'stop'
-    if (doneReason === 'length') return 'length'
-    return 'stop'
+  ): FinishReason {
+    if (toolCalls && toolCalls.length > 0) return FinishReason.TOOL_CALLS
+    if (doneReason === FinishReason.STOP) return FinishReason.STOP
+    if (doneReason === FinishReason.LENGTH) return FinishReason.LENGTH
+    return FinishReason.STOP
   }
 }

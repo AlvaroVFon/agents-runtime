@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { RuntimeStatus, StopReason, type StepResult, type RuntimeResult, type RuntimeState, type RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
+import { FinishReason } from '@/core/model/types.js'
 
 describe('Runtime types', () => {
   it('StopReason accepts all valid values', () => {
@@ -34,7 +35,7 @@ describe('Runtime types', () => {
     const response = {
       content: '',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: 'stop' as const,
+      finishReason: FinishReason.STOP,
       modelId: 'test',
     }
     const result: StepResult = {

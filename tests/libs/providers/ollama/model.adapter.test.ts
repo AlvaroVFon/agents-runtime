@@ -7,14 +7,15 @@ import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OllamaModel } from '@/libs/providers/ollama/model.adapter.js'
 import { Role } from '@/core/types/message.js'
+import { FinishReason } from '@/core/model/types.js'
 
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
   return {
     model: 'test-model',
     created_at: new Date(),
-    message: { role: 'assistant', content: 'Hello!' },
+    message: { role: Role.ASSISTANT, content: 'Hello!' },
     done: true,
-    done_reason: 'stop',
+    done_reason: FinishReason.STOP,
     total_duration: 0,
     load_duration: 0,
     prompt_eval_count: 10,
@@ -54,7 +55,7 @@ describe('OllamaModel', () => {
       const response = await model.chat([{ role: Role.USER, content: 'Hello' }])
 
       assert.strictEqual(response.content, 'Hello!')
-      assert.strictEqual(response.finishReason, 'stop')
+      assert.strictEqual(response.finishReason, FinishReason.STOP)
       assert.strictEqual(response.modelId, 'test-model')
       assert.strictEqual(response.usage.promptTokens, 10)
       assert.strictEqual(response.usage.completionTokens, 5)
@@ -66,7 +67,7 @@ describe('OllamaModel', () => {
           Promise.resolve(
             createChatResponse({
               message: {
-                role: 'assistant',
+                role: Role.ASSISTANT,
                 content: '',
                 tool_calls: [
                   {
@@ -77,7 +78,7 @@ describe('OllamaModel', () => {
                   },
                 ],
               },
-              done_reason: 'tool_calls',
+              done_reason: FinishReason.TOOL_CALLS,
             }),
           ),
       })
@@ -86,7 +87,7 @@ describe('OllamaModel', () => {
       const response = await model.chat([{ role: Role.USER, content: 'Weather in London?' }])
 
       assert.strictEqual(response.content, '')
-      assert.strictEqual(response.finishReason, 'tool_calls')
+      assert.strictEqual(response.finishReason, FinishReason.TOOL_CALLS)
       assert.ok(response.toolCalls)
       assert.strictEqual(response.toolCalls.length, 1)
       assert.strictEqual(response.toolCalls[0]!.name, 'get_weather')
@@ -115,13 +116,13 @@ describe('OllamaModel', () => {
 
     it('maps done_reason length to finishReason length', async () => {
       const client = createMockClient({
-        chat: () => Promise.resolve(createChatResponse({ done_reason: 'length' })),
+        chat: () => Promise.resolve(createChatResponse({ done_reason: FinishReason.LENGTH })),
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       const response = await model.chat([{ role: Role.USER, content: 'Hi' }])
 
-      assert.strictEqual(response.finishReason, 'length')
+      assert.strictEqual(response.finishReason, FinishReason.LENGTH)
     })
 
     it('passes only topP option', async () => {
@@ -183,13 +184,13 @@ describe('OllamaModel', () => {
             return Promise.resolve(
               (async function* () {
                 yield createChatResponse({
-                  message: { role: 'assistant', content: 'Hel' },
+                  message: { role: Role.ASSISTANT, content: 'Hel' },
                   done: false,
                 })
                 yield createChatResponse({
-                  message: { role: 'assistant', content: 'lo!' },
+                  message: { role: Role.ASSISTANT, content: 'lo!' },
                   done: true,
-                  done_reason: 'stop',
+                  done_reason: FinishReason.STOP,
                 })
               })(),
             )
@@ -203,7 +204,7 @@ describe('OllamaModel', () => {
       for await (const chunk of model.chatStream([{ role: Role.USER, content: 'Hi' }])) {
         chunks.push(chunk.content)
         if (chunk.done) {
-          assert.strictEqual(chunk.finishReason, 'stop')
+          assert.strictEqual(chunk.finishReason, FinishReason.STOP)
           assert.ok(chunk.usage)
         }
       }

@@ -4,6 +4,7 @@ import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role } from '@/core/types/message.js'
+import { FinishReason } from '@/core/model/types.js'
 import type { Agent } from '@/core/agent/agent.js'
 import {
   type RuntimeConfig,
@@ -15,18 +16,7 @@ import {
 } from './runtime.interfaces.js'
 
 export class Runtime {
-  private static readonly INITIAL_STATE: RuntimeState = {
-    status: RuntimeStatus.IDLE,
-    agentName: null,
-    task: null,
-    modelId: null,
-    currentIteration: 0,
-    toolCallsExecuted: 0,
-    startTime: null,
-    accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-  }
-
-  private state: RuntimeState = { ...Runtime.INITIAL_STATE }
+  private state: RuntimeState = this.initialState()
 
   constructor(
     private readonly providers: Provider[],
@@ -131,14 +121,27 @@ export class Runtime {
   }
 
   reset(): void {
-    this.state = { ...Runtime.INITIAL_STATE }
+    this.state = this.initialState()
+  }
+
+  private initialState(): RuntimeState {
+    return {
+      status: RuntimeStatus.IDLE,
+      agentName: null,
+      task: null,
+      modelId: null,
+      currentIteration: 0,
+      toolCallsExecuted: 0,
+      startTime: null,
+      accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    }
   }
 
   private emptyResponse(modelId: string) {
     return {
       content: '',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: 'stop' as const,
+      finishReason: FinishReason.STOP,
       modelId,
     }
   }

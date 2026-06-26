@@ -1,6 +1,11 @@
 import type { ToolCall } from '@/core/tool/types.js'
 
-export type FinishReason = 'stop' | 'length' | 'tool_calls' | 'error'
+export enum FinishReason {
+  STOP = 'stop',
+  LENGTH = 'length',
+  TOOL_CALLS = 'tool_calls',
+  ERROR = 'error',
+}
 
 export interface ModelOptions {
   temperature?: number
