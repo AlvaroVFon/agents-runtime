@@ -51,7 +51,7 @@ describe('SimpleAgent', () => {
     })
 
     const agent = new SimpleAgent('test', 'You are a helpful bot', '...', [])
-    await agent.execute('hello world', model)
+    await agent.execute([{ role: 'user', content: 'hello world' }], model)
 
     assert.strictEqual(captured.length, 2)
     assert.deepStrictEqual(captured[0], { role: 'system', content: 'You are a helpful bot' })
@@ -62,7 +62,7 @@ describe('SimpleAgent', () => {
     const model = createMockModel(async () => stubResponse)
     const agent = new SimpleAgent('test', 'sys', 'desc', [])
 
-    const result = await agent.execute('prompt', model)
+    const result = await agent.execute([{ role: 'user', content: 'prompt' }], model)
 
     assert.strictEqual(result, stubResponse)
   })
