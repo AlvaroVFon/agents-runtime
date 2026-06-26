@@ -30,7 +30,6 @@
     context/       — Context class + ContextManager interface
     estimator/     — TokenEstimator interface
     events/        — EventBus interface, EventStore interface, Event types
-    exceptions/    — AppError abstract base class
     history/       — History interface
     logger/        — Logger interface
     model/         — Model interface + ModelOptions, ModelResponse, StreamChunk types
@@ -113,6 +112,14 @@
 
 - Each provider module implements concrete `message.adapter.ts`, `tool.adapter.ts`, `model.adapter.ts` and `provider.adapter.ts`.
 - See `.opencode/skills/provider-pattern/SKILL.md` for detailed rules.
+
+### Session data isolation
+
+- Every `bootstrap()` call in `src/wire/wire.ts` generates a `randomUUID()`
+- History (conversation messages) goes to `sessions/<uuid>_history.jsonl`
+- EventBus events go to `sessions/<uuid>_events.jsonl`
+- Operational errors from `JsonlHistory` use `ConsoleLogger` (stderr), not file I/O
+- Each run is fully isolated — no accumulation across runs
 
 ### Git
 

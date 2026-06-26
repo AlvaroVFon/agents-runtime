@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~15-20 sesiones de desarrollo
-Estado actual: 🟢 Fase 8 completada — Pendiente: próxima sesión arrancar Fase 9
+Estado actual: 🟢 Fase 8 completada — Sesión actual: Wire class + remove premature AppError
 ```
 
 ## Stack
@@ -125,7 +125,7 @@ Cada fase tiene su documento en `specs/phases/`:
 ```
 Fase 0  [██████████] 100% — TypeScript, oxlint, oxfmt, tsx, pnpm, tsconfig
 Fase 1  [██████████] 100% — Message, Role, ToolCall, ToolResult, Model types, Provider interface
-Fase 2  [██████████] 100% — ConsoleLogger, JsonlLogger, AppError base
+Fase 2  [██████████] 100% — ConsoleLogger, JsonlLogger
 Fase 3  [██████████] 100% — Provider interface, OllamaProvider, OllamaModel, adapters
 Fase 4  [██████████] 100% — Tool interface, validate+execute, BashTool, Read/Write/ListDir
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
@@ -145,11 +145,19 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 | Prioridad | Tarea | Detalle |
 |-----------|-------|---------|
-| 1 | **Graceful shutdown** | `Runtime.stop()` con `AbortController.cancel()`, esperar iteración actual |
-| 2 | **RuntimeBuilder** | Builder pattern para construir Runtime con defaults |
-| 3 | **Session management** | Sesiones con `sessionId`, cada una con su Agent, History y StateStore |
-| 4 | **Inyectar StateStore en Runtime** | Exponer StateStore para que componentes persistan estado operativo |
-| 5 | **Test e2e real** | Probar `pnpm start` con Ollama local, ver ciclo completo |
-| 6 | **Fase 9: Observabilidad** | Tracer (spans), MetricsRegistry (counters/histograms) |
+| 1 | **Test e2e real** | Probar `pnpm start` con Ollama local (`llama3.2:3b`, 3 iteraciones max) |
+| 2 | **Fase 9: Observabilidad** | Tracer (spans), MetricsRegistry (counters/histograms) |
 
-_Próximo paso: Graceful shutdown + RuntimeBuilder._
+_Próximo paso: e2e testing._
+
+## Completado en sesiones recientes
+
+| Tarea | Sesión |
+|-------|--------|
+| **Graceful shutdown** | `Runtime.stop()` + `AbortController.cancel()` (ADR-001) |
+| **Session isolation** | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl` |
+| **Lightweight defaults** | Modelo por defecto `llama3.2:3b`, `maxIterations: 3` |
+| **History logging separado** | `ConsoleLogger` para errores internos del history, datos a archivo aparte |
+| **StateStore en Runtime** | `InMemoryStateStore` inyectado en Runtime |
+| **Wire class** | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor |
+| **Remove AppError** | Eliminado `exceptions/` — abstracción prematura sin uso real |
