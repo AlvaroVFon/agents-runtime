@@ -11,6 +11,7 @@ export enum RuntimeStatus {
 export enum StopReason {
   COMPLETED = 'completed',
   MAX_ITERATIONS = 'max_iterations',
+  MAX_TOKENS = 'max_tokens',
   CANCELLED = 'cancelled',
   ERROR = 'error',
   NO_AGENT = 'no_agent',

@@ -35,7 +35,7 @@ export class Runtime {
       throw new Error('Runtime already started')
     }
 
-    const agent = this.agents.find(a => a.name === agentName)
+    const agent = this.agents.find((a) => a.name === agentName)
     if (!agent) {
       throw new Error(`Agent '${agentName}' not found`)
     }
@@ -110,7 +110,7 @@ export class Runtime {
   }
 
   private resolveAgent(): Agent {
-    const agent = this.agents.find(a => a.name === this.state.agentName)
+    const agent = this.agents.find((a) => a.name === this.state.agentName)
     if (!agent) {
       this.state.status = RuntimeStatus.ERROR
       throw new Error(`Agent '${this.state.agentName}' not found`)
@@ -160,8 +160,9 @@ export class Runtime {
 
     switch (response.finishReason) {
       case FinishReason.STOP:
-      case FinishReason.LENGTH:
         return { shouldContinue: false, stopReason: StopReason.COMPLETED, toolResults: [] }
+      case FinishReason.LENGTH:
+        return { shouldContinue: false, stopReason: StopReason.MAX_TOKENS, toolResults: [] }
       case FinishReason.ERROR:
         return { shouldContinue: false, stopReason: StopReason.ERROR, toolResults: [] }
       default:

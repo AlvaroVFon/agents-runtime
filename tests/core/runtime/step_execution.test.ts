@@ -158,7 +158,7 @@ describe('step() — core execution', () => {
     assert.strictEqual(result.shouldContinue, false)
   })
 
-  it('maps finishReason "length" to stopReason "completed"', async () => {
+  it('maps finishReason "length" to stopReason "max_tokens"', async () => {
     const runtime = makeRuntime(
       [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.LENGTH })))],
       [makeAgent(async () => stubResponse({ finishReason: FinishReason.LENGTH }))],
@@ -168,7 +168,7 @@ describe('step() — core execution', () => {
     )
     runtime.start('a', 'hi')
     const result = await runtime.step()
-    assert.strictEqual(result.stopReason, StopReason.COMPLETED)
+    assert.strictEqual(result.stopReason, StopReason.MAX_TOKENS)
     assert.strictEqual(result.shouldContinue, false)
   })
 
