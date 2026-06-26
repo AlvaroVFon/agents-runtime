@@ -8,7 +8,7 @@ import {
 } from '@/libs/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/libs/events/event_store.adapter.js'
 import { EventType } from '@/core/events/types.js'
-import type { Event, EventMetadata } from '@/core/events/types.js'
+import type { Event } from '@/core/events/types.js'
 import type { Logger } from '@/libs/logger/logger.interface.js'
 
 const testLogger: Logger = {
@@ -21,19 +21,6 @@ const testLogger: Logger = {
 
 function createBus(options?: Partial<InMemoryEventBusOptions>): InMemoryEventBus {
   return new InMemoryEventBus({ logger: testLogger, ...options })
-}
-
-function createEvent(type: EventType = EventType.RUNTIME_START, overrides?: Partial<Event>): Event {
-  return {
-    type,
-    metadata: {
-      traceId: 'trace-1',
-      spanId: 'span-1',
-      timestamp: new Date().toISOString(),
-      sequence: 0,
-    },
-    ...overrides,
-  }
 }
 
 describe('InMemoryEventBus', () => {
@@ -54,7 +41,7 @@ describe('InMemoryEventBus', () => {
         events.push(event)
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(events.length, 1)
       assert.strictEqual(events[0]!.type, EventType.RUNTIME_START)
@@ -66,7 +53,7 @@ describe('InMemoryEventBus', () => {
         called = true
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(called, false)
     })
@@ -80,7 +67,7 @@ describe('InMemoryEventBus', () => {
         count++
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(count, 2)
     })
@@ -94,11 +81,11 @@ describe('InMemoryEventBus', () => {
       }
 
       bus.on(EventType.RUNTIME_START, handler)
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
       assert.strictEqual(count, 1)
 
       bus.off(EventType.RUNTIME_START, handler)
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
       assert.strictEqual(count, 1)
     })
 
@@ -119,8 +106,8 @@ describe('InMemoryEventBus', () => {
         count++
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(count, 1)
     })
@@ -133,7 +120,7 @@ describe('InMemoryEventBus', () => {
       const disposable = bus.once(EventType.RUNTIME_START, handler)
 
       disposable[Symbol.dispose]()
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(count, 0)
     })
@@ -147,11 +134,11 @@ describe('InMemoryEventBus', () => {
       }
       const disposable = bus.on(EventType.RUNTIME_START, handler)
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
       assert.strictEqual(count, 1)
 
       disposable[Symbol.dispose]()
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
       assert.strictEqual(count, 1)
     })
   })
@@ -168,8 +155,8 @@ describe('InMemoryEventBus', () => {
       })
 
       bus.removeAllListeners(EventType.RUNTIME_START)
-      bus.emit(createEvent(EventType.RUNTIME_START))
-      bus.emit(createEvent(EventType.RUNTIME_STOP))
+      bus.emit(EventType.RUNTIME_START)
+      bus.emit(EventType.RUNTIME_STOP)
 
       assert.strictEqual(startCount, 0)
       assert.strictEqual(stopCount, 1)
@@ -185,8 +172,8 @@ describe('InMemoryEventBus', () => {
       })
 
       bus.removeAllListeners()
-      bus.emit(createEvent(EventType.RUNTIME_START))
-      bus.emit(createEvent(EventType.RUNTIME_STOP))
+      bus.emit(EventType.RUNTIME_START)
+      bus.emit(EventType.RUNTIME_STOP)
 
       assert.strictEqual(count, 0)
     })
@@ -199,8 +186,8 @@ describe('InMemoryEventBus', () => {
         events.push(e)
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(events[0]!.metadata.sequence, 1)
       assert.strictEqual(events[1]!.metadata.sequence, 2)
@@ -212,35 +199,11 @@ describe('InMemoryEventBus', () => {
         events.push(e)
       })
 
-      const event = createEvent(EventType.RUNTIME_START, {
-        metadata: {} as EventMetadata,
-      })
-      bus.emit(event)
+      bus.emit(EventType.RUNTIME_START)
 
       assert.ok(events[0]!.metadata.traceId)
       assert.ok(events[0]!.metadata.spanId)
       assert.ok(events[0]!.metadata.timestamp)
-    })
-
-    it('preserves provided traceId and spanId', () => {
-      const events: Event[] = []
-      bus.on(EventType.RUNTIME_START, (e) => {
-        events.push(e)
-      })
-
-      bus.emit(
-        createEvent(EventType.RUNTIME_START, {
-          metadata: {
-            traceId: 'custom-trace',
-            spanId: 'custom-span',
-            timestamp: '',
-            sequence: 0,
-          },
-        }),
-      )
-
-      assert.strictEqual(events[0]!.metadata.traceId, 'custom-trace')
-      assert.strictEqual(events[0]!.metadata.spanId, 'custom-span')
     })
   })
 
@@ -255,7 +218,7 @@ describe('InMemoryEventBus', () => {
         order.push('handler')
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.deepStrictEqual(order, ['middleware', 'handler'])
     })
@@ -269,7 +232,7 @@ describe('InMemoryEventBus', () => {
         called = true
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(called, false)
     })
@@ -285,7 +248,7 @@ describe('InMemoryEventBus', () => {
         next()
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.deepStrictEqual(order, ['m1', 'm2'])
     })
@@ -299,7 +262,7 @@ describe('InMemoryEventBus', () => {
       const disposable = bus.use(middleware)
 
       disposable[Symbol.dispose]()
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(called, false)
     })
@@ -310,8 +273,8 @@ describe('InMemoryEventBus', () => {
       const store = new InMemoryEventStore(10)
       const busWithStore = createBus({ eventStore: store })
 
-      busWithStore.emit(createEvent(EventType.RUNTIME_START))
-      busWithStore.emit(createEvent(EventType.RUNTIME_STOP))
+      busWithStore.emit(EventType.RUNTIME_START)
+      busWithStore.emit(EventType.RUNTIME_STOP)
 
       assert.strictEqual(store.size, 2)
     })
@@ -336,7 +299,7 @@ describe('InMemoryEventBus', () => {
         middlewareRan = true
         next()
       })
-      busWithStore.emit(createEvent(EventType.RUNTIME_START))
+      busWithStore.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(middlewareRan, true)
       assert.strictEqual(store.size, 1)
@@ -351,7 +314,7 @@ describe('InMemoryEventBus', () => {
         resolved = true
       })
 
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(resolved, false)
       // Small wait to let the async handler complete
@@ -368,29 +331,9 @@ describe('InMemoryEventBus', () => {
         events.push(e)
       })
 
-      busWithSession.emit(
-        createEvent(EventType.RUNTIME_START, {
-          metadata: { traceId: 't', spanId: 's', timestamp: '', sequence: 0 },
-        }),
-      )
+      busWithSession.emit(EventType.RUNTIME_START)
 
       assert.strictEqual(events[0]!.metadata.sessionId, 'sess-1')
-    })
-
-    it('event-level sessionId overrides default', () => {
-      const busWithSession = createBus({ defaultSessionId: 'default' })
-      const events: Event[] = []
-      busWithSession.on(EventType.RUNTIME_START, (e) => {
-        events.push(e)
-      })
-
-      busWithSession.emit(
-        createEvent(EventType.RUNTIME_START, {
-          metadata: { traceId: 't', spanId: 's', timestamp: '', sequence: 0, sessionId: 'custom' },
-        }),
-      )
-
-      assert.strictEqual(events[0]!.metadata.sessionId, 'custom')
     })
   })
 

@@ -6,6 +6,7 @@ import type {
   EventMetadata,
   EventMiddleware,
   EventType,
+  EventPayloads,
 } from '@/core/events/types.js'
 import type { EventStore } from '@/core/events/event_store.interface.js'
 import type { Disposable, EventBus } from '@/core/events/event_bus.interface.js'
@@ -36,17 +37,18 @@ export class InMemoryEventBus implements EventBus {
     this.emitter.setMaxListeners(options.maxListeners ?? EVENT_BUS_DEFAULT_MAX_LISTENERS)
   }
 
-  emit<E extends Event>(event: E): void {
-    const enriched = {
-      ...event,
-      metadata: this.createMetadata(event.metadata),
-    } as E
+  emit<E extends EventType>(type: E, payload?: EventPayloads[E]): void {
+    const event = {
+      type,
+      metadata: this.createMetadata(),
+      payload,
+    } as Event
 
-    if (!this.runMiddleware(enriched)) return
+    if (!this.runMiddleware(event)) return
 
-    this.eventStore?.push(enriched)
+    this.eventStore?.push(event)
 
-    this.emitter.emit(enriched.type, enriched)
+    this.emitter.emit(type, event)
   }
 
   on<E extends Event>(type: E['type'], handler: EventHandler<E>): Disposable {
@@ -105,15 +107,17 @@ export class InMemoryEventBus implements EventBus {
     return this.eventStore
   }
 
-  private createMetadata(base?: Partial<EventMetadata>): EventMetadata {
-    const sessionId = base?.sessionId ?? this.defaultSessionId
-    return {
-      traceId: base?.traceId ?? randomUUID(),
-      spanId: base?.spanId ?? randomUUID(),
+  private createMetadata(): EventMetadata {
+    const metadata: EventMetadata = {
+      traceId: randomUUID(),
+      spanId: randomUUID(),
       timestamp: new Date().toISOString(),
       sequence: ++this.sequence,
-      ...(sessionId !== undefined ? { sessionId } : {}),
     }
+    if (this.defaultSessionId !== undefined) {
+      metadata.sessionId = this.defaultSessionId
+    }
+    return metadata
   }
 
   private runMiddleware(event: Event): boolean {

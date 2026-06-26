@@ -4,7 +4,7 @@ import { Runtime } from '@/core/runtime/runtime.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
-import { EventType, type Event } from '@/core/events/types.js'
+import { EventType } from '@/core/events/types.js'
 import type { History } from '@/core/history/history.js'
 import type { Message } from '@/core/types/message.js'
 import type { Model } from '@/core/model/model.interface.js'
@@ -65,11 +65,11 @@ function stubResponse(overrides: Partial<ModelResponse> = {}): ModelResponse {
 
 describe('Runtime events', () => {
   let history: History
-  let emitted: Event[]
+  let emitted: Array<{ type: EventType; payload: unknown }>
 
   function makeEventBus(): EventBus {
     return {
-      emit: (e: Event) => { emitted.push(e) },
+      emit: (type: EventType, payload?: unknown) => { emitted.push({ type, payload }) },
       on: () => ({ [Symbol.dispose]: () => {} }),
       once: () => ({ [Symbol.dispose]: () => {} }),
       off: () => {},
@@ -202,26 +202,5 @@ describe('Runtime events', () => {
     assert.ok(req)
     const payload = req.payload as { modelId: string }
     assert.strictEqual(payload.modelId, 'llama3')
-  })
-
-  it('event metadata includes traceId, spanId, timestamp, sequence', async () => {
-    const runtime = new Runtime(
-      [makeProvider(makeModel(async () => stubResponse()))],
-      [makeAgent(async () => stubResponse())],
-      makeContext(history),
-      history,
-      makeEventBus(),
-      [],
-      { defaultModelId: 'm' },
-    )
-    runtime.start('a', 'task')
-    await runtime.step()
-
-    for (const e of emitted) {
-      assert.ok(e.metadata.traceId, `missing traceId in ${e.type}`)
-      assert.ok(e.metadata.spanId, `missing spanId in ${e.type}`)
-      assert.ok(e.metadata.timestamp, `missing timestamp in ${e.type}`)
-      assert.strictEqual(typeof e.metadata.sequence, 'number', `missing sequence in ${e.type}`)
-    }
   })
 })

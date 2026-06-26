@@ -7,18 +7,6 @@ import { InMemoryEventBus } from '@/libs/events/in_memory_event_bus.adapter.js'
 import { EventType } from '@/core/events/types.js'
 import type { Event } from '@/core/events/types.js'
 
-function createEvent(type: EventType = EventType.RUNTIME_START): Event {
-  return {
-    type,
-    metadata: {
-      traceId: 'trace-1',
-      spanId: 'span-1',
-      timestamp: new Date().toISOString(),
-      sequence: 0,
-    },
-  }
-}
-
 describe('EventHandlerRegistry', () => {
   let bus: InMemoryEventBus
   let registry: EventHandlerRegistry
@@ -37,7 +25,7 @@ describe('EventHandlerRegistry', () => {
     })
 
     using _ = registry.attach(bus)
-    bus.emit(createEvent(EventType.RUNTIME_START))
+    bus.emit(EventType.RUNTIME_START)
 
     assert.strictEqual(events.length, 1)
   })
@@ -54,8 +42,8 @@ describe('EventHandlerRegistry', () => {
       })
 
     using _ = registry.attach(bus)
-    bus.emit(createEvent(EventType.RUNTIME_START))
-    bus.emit(createEvent(EventType.RUNTIME_STOP))
+    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_STOP)
 
     assert.strictEqual(startEvents.length, 1)
     assert.strictEqual(stopEvents.length, 1)
@@ -74,7 +62,7 @@ describe('EventHandlerRegistry', () => {
     ])
 
     using _ = registry.attach(bus)
-    bus.emit(createEvent(EventType.RUNTIME_START))
+    bus.emit(EventType.RUNTIME_START)
 
     assert.strictEqual(count1, 1)
     assert.strictEqual(count2, 1)
@@ -87,11 +75,11 @@ describe('EventHandlerRegistry', () => {
     })
 
     const disposable = registry.attach(bus)
-    bus.emit(createEvent(EventType.RUNTIME_START))
+    bus.emit(EventType.RUNTIME_START)
     assert.strictEqual(count, 1)
 
     disposable[Symbol.dispose]()
-    bus.emit(createEvent(EventType.RUNTIME_START))
+    bus.emit(EventType.RUNTIME_START)
     assert.strictEqual(count, 1)
   })
 
@@ -106,8 +94,8 @@ describe('EventHandlerRegistry', () => {
       })
 
     using _ = registry.attach(bus)
-    bus.emit(createEvent(EventType.RUNTIME_START))
-    bus.emit(createEvent(EventType.RUNTIME_STOP))
+    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_STOP)
 
     assert.deepStrictEqual(types, [EventType.RUNTIME_START, EventType.RUNTIME_STOP])
   })
@@ -120,11 +108,11 @@ describe('EventHandlerRegistry', () => {
 
     {
       using _ = registry.attach(bus)
-      bus.emit(createEvent(EventType.RUNTIME_START))
+      bus.emit(EventType.RUNTIME_START)
       assert.strictEqual(count, 1)
     }
 
-    bus.emit(createEvent(EventType.RUNTIME_START))
+    bus.emit(EventType.RUNTIME_START)
     assert.strictEqual(count, 1)
   })
 })
