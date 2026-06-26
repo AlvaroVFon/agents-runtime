@@ -7,7 +7,10 @@ import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import type { ToolRegistry } from '@/core/tool/tool_registry.js'
-import type { RuntimeConfig } from '@/core/runtime/runtime.js'
+import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
+import { RuntimeStatus } from '@/core/runtime/runtime.interfaces.js'
+import { Role } from '@/core/types/message.js'
+import { HealthStatus } from '@/core/provider/types.js'
 
 function createMockProvider(): Provider {
   return {
@@ -15,7 +18,7 @@ function createMockProvider(): Provider {
     toolRegistry: { register: () => {}, getAll: () => [], get: () => { throw new Error('not implemented') } } as unknown as ToolRegistry,
     getModel: async () => { throw new Error('not implemented') },
     listModels: async () => [],
-    health: async () => ({ status: 'ok' }),
+    health: async () => ({ status: HealthStatus.OK }),
   }
 }
 
@@ -68,14 +71,14 @@ describe('Runtime class', () => {
 
   it('starts in idle state', () => {
     const s = runtime.getState()
-    assert.strictEqual(s.status, 'idle')
+    assert.strictEqual(s.status, RuntimeStatus.IDLE)
     assert.strictEqual(s.currentIteration, 0)
   })
 
   it('start() transitions to running', () => {
     runtime.start('test-agent', 'do something')
     const s = runtime.getState()
-    assert.strictEqual(s.status, 'running')
+    assert.strictEqual(s.status, RuntimeStatus.RUNNING)
     assert.strictEqual(s.agentName, 'test-agent')
     assert.strictEqual(s.task, 'do something')
   })
@@ -112,7 +115,7 @@ describe('Runtime class', () => {
     const result = runtime.finish()
     assert.ok(result.durationMs >= 0)
     assert.strictEqual(result.iterations, 0)
-    assert.strictEqual(runtime.getState().status, 'idle')
+    assert.strictEqual(runtime.getState().status, RuntimeStatus.IDLE)
   })
 
   it('finish() throws if not running', () => {
@@ -123,7 +126,7 @@ describe('Runtime class', () => {
     runtime.start('test-agent', 'task')
     runtime.reset()
     const s = runtime.getState()
-    assert.strictEqual(s.status, 'idle')
+    assert.strictEqual(s.status, RuntimeStatus.IDLE)
     assert.strictEqual(s.agentName, null)
     assert.strictEqual(s.currentIteration, 0)
   })
@@ -140,7 +143,7 @@ describe('Runtime class', () => {
     r.start('test-agent', 'hello there')
     assert.strictEqual(called.length, 1)
     const msg = called[0] as { role: string; content: string }
-    assert.strictEqual(msg.role, 'user')
+    assert.strictEqual(msg.role, Role.USER)
     assert.strictEqual(msg.content, 'hello there')
   })
 })

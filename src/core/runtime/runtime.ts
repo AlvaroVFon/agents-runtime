@@ -1,58 +1,20 @@
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
-import type { ModelResponse } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import type { ToolResult } from '@/core/tool/types.js'
-import type { Message } from '@/core/types/message.js'
+import { Role } from '@/core/types/message.js'
 import type { Agent } from '@/core/agent/agent.js'
-
-export type StopReason = 'completed' | 'max_iterations' | 'cancelled' | 'error' | 'no_agent' | 'no_provider'
-
-export interface StepResult {
-  iteration: number
-  response: ModelResponse
-  toolResults: ToolResult[]
-  shouldContinue: boolean
-  stopReason: StopReason | null
-}
-
-export interface RuntimeResult {
-  output: string
-  stopReason: StopReason
-  iterations: number
-  toolCallsExecuted: number
-  usage: {
-    promptTokens: number
-    completionTokens: number
-    totalTokens: number
-  }
-  durationMs: number
-}
-
-export interface RuntimeState {
-  status: 'idle' | 'running' | 'finished' | 'error'
-  agentName: string | null
-  task: string | null
-  modelId: string | null
-  currentIteration: number
-  toolCallsExecuted: number
-  startTime: number | null
-  accumulatedUsage: {
-    promptTokens: number
-    completionTokens: number
-    totalTokens: number
-  }
-}
-
-export interface RuntimeConfig {
-  defaultModelId: string
-  maxIterations?: number
-  stopOnError?: boolean
-}
+import {
+  type RuntimeConfig,
+  type RuntimeState,
+  type StepResult,
+  type RuntimeResult,
+  RuntimeStatus,
+  StopReason,
+} from './runtime.interfaces.js'
 
 const INITIAL_STATE: RuntimeState = {
-  status: 'idle',
+  status: RuntimeStatus.IDLE,
   agentName: null,
   task: null,
   modelId: null,
@@ -75,12 +37,12 @@ export class Runtime {
   ) {}
 
   start(agentName: string, task: string, modelId?: string): void {
-    if (this.state.status !== 'idle') {
+    if (this.state.status !== RuntimeStatus.IDLE) {
       throw new Error('Runtime already started')
     }
 
     this.state = {
-      status: 'running',
+      status: RuntimeStatus.RUNNING,
       agentName,
       task,
       modelId: modelId ?? null,
@@ -90,11 +52,11 @@ export class Runtime {
       accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
     }
 
-    this.history.add({ role: 'user', content: task } satisfies Message)
+    this.history.add({ role: Role.USER, content: task })
   }
 
   async step(): Promise<StepResult> {
-    if (this.state.status !== 'running') {
+    if (this.state.status !== RuntimeStatus.RUNNING) {
       throw new Error('Runtime is not running')
     }
 
@@ -115,7 +77,7 @@ export class Runtime {
   }
 
   finish(): RuntimeResult {
-    if (this.state.status !== 'running') {
+    if (this.state.status !== RuntimeStatus.RUNNING) {
       throw new Error('Runtime is not running')
     }
 
@@ -123,14 +85,14 @@ export class Runtime {
 
     const result: RuntimeResult = {
       output: '',
-      stopReason: 'completed',
+      stopReason: StopReason.COMPLETED,
       iterations: this.state.currentIteration,
       toolCallsExecuted: this.state.toolCallsExecuted,
       usage: { ...this.state.accumulatedUsage },
       durationMs,
     }
 
-    this.state.status = 'idle'
+    this.state.status = RuntimeStatus.IDLE
 
     return result
   }

@@ -4,7 +4,7 @@ import assert from 'node:assert'
 import { Context } from '@/core/context/context.js'
 import type { History } from '@/core/history/history.js'
 import { SlidingWindowContextManager } from '@/libs/context/sliding_window_context_manager.js'
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 
 class InMemoryHistory implements History {
   readonly messages: Message[] = []
@@ -32,8 +32,8 @@ class InMemoryHistory implements History {
 describe('Context', () => {
   it('getWindow returns trimmed messages', () => {
     const history = new InMemoryHistory()
-    history.add({ role: 'user', content: 'a' }, 10)
-    history.add({ role: 'user', content: 'b' }, 20)
+    history.add({ role: Role.USER, content: 'a' }, 10)
+    history.add({ role: Role.USER, content: 'b' }, 20)
     const ctx = new Context(history, new SlidingWindowContextManager())
 
     const window = ctx.getWindow(25)
@@ -44,8 +44,8 @@ describe('Context', () => {
 
   it('getWindow returns all messages when under budget', () => {
     const history = new InMemoryHistory()
-    history.add({ role: 'user', content: 'a' }, 5)
-    history.add({ role: 'user', content: 'b' }, 5)
+    history.add({ role: Role.USER, content: 'a' }, 5)
+    history.add({ role: Role.USER, content: 'b' }, 5)
     const ctx = new Context(history, new SlidingWindowContextManager())
 
     const window = ctx.getWindow(100)
@@ -57,8 +57,8 @@ describe('Context', () => {
     const history = new InMemoryHistory()
     const ctx = new Context(history, new SlidingWindowContextManager())
 
-    ctx.addAndWindow({ role: 'user', content: 'first' }, 50, 100)
-    ctx.addAndWindow({ role: 'user', content: 'second' }, 60, 100)
+    ctx.addAndWindow({ role: Role.USER, content: 'first' }, 50, 100)
+    ctx.addAndWindow({ role: Role.USER, content: 'second' }, 60, 100)
 
     assert.strictEqual(history.length, 2)
     assert.strictEqual(ctx.getWindow(100).messages.length, 1)

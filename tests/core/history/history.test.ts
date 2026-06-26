@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { History } from '@/core/history/history.js'
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 
 class InMemoryHistory implements History {
   readonly messages: Message[] = []
@@ -28,7 +28,7 @@ class InMemoryHistory implements History {
 }
 
 describe('History', () => {
-  const msg: Message = { role: 'user', content: 'hello' }
+  const msg: Message = { role: Role.USER, content: 'hello' }
 
   it('starts empty', () => {
     const history = new InMemoryHistory()
@@ -54,8 +54,8 @@ describe('History', () => {
 
   it('accumulates multiple messages', () => {
     const history = new InMemoryHistory()
-    history.add({ role: 'user', content: 'a' }, 10)
-    history.add({ role: 'assistant', content: 'b' }, 20)
+    history.add({ role: Role.USER, content: 'a' }, 10)
+    history.add({ role: Role.ASSISTANT, content: 'b' }, 20)
     assert.strictEqual(history.length, 2)
     assert.strictEqual(history.totalTokens, 30)
   })

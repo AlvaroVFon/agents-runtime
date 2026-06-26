@@ -1,7 +1,7 @@
 import type { Agent } from '@/core/agent/agent.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 import type { Tool } from '@/core/tool/tool.js'
 
 export class SimpleAgent implements Agent {
@@ -14,7 +14,7 @@ export class SimpleAgent implements Agent {
 
   async execute(messages: Message[], model: Model): Promise<ModelResponse> {
     return model.chat([
-      { role: 'system', content: this.system },
+      { role: Role.SYSTEM, content: this.system },
       ...messages,
     ])
   }

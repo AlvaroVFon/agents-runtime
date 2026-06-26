@@ -5,6 +5,7 @@ import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
 import { ProviderId } from '@/libs/providers/provider_id.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
+import { HealthStatus } from '@/core/provider/types.js'
 
 function stubProvider(providerId: string): Provider {
   return {
@@ -14,7 +15,7 @@ function stubProvider(providerId: string): Provider {
       throw new Error('not used in registry tests')
     },
     listModels: async () => [],
-    health: async () => ({ status: 'ok' }),
+    health: async () => ({ status: HealthStatus.OK }),
   }
 }
 

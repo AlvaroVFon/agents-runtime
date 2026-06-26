@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 
 import { JsonlHistory } from '@/libs/history/jsonl_history.js'
 import type { Logger } from '@/libs/logger/logger.interface.js'
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 
 const noopLogger: Logger = {
   debug: () => {},
@@ -35,7 +35,7 @@ describe('JsonlHistory', () => {
   it('creates file on first add', async () => {
     path = tmpPath()
     history = new JsonlHistory(noopLogger, path)
-    history.add({ role: 'user', content: 'hello' }, 10)
+    history.add({ role: Role.USER, content: 'hello' }, 10)
     await history.close()
 
     await access(path)
@@ -47,7 +47,7 @@ describe('JsonlHistory', () => {
   it('adds and retrieves messages', () => {
     path = tmpPath()
     history = new JsonlHistory(noopLogger, path)
-    const msg: Message = { role: 'user', content: 'hi' }
+    const msg: Message = { role: Role.USER, content: 'hi' }
 
     history.add(msg, 42)
 
@@ -61,8 +61,8 @@ describe('JsonlHistory', () => {
     path = tmpPath()
     history = new JsonlHistory(noopLogger, path)
 
-    history.add({ role: 'user', content: 'a' }, 10)
-    history.add({ role: 'assistant', content: 'b' }, 20)
+    history.add({ role: Role.USER, content: 'a' }, 10)
+    history.add({ role: Role.ASSISTANT, content: 'b' }, 20)
 
     assert.strictEqual(history.length, 2)
     assert.strictEqual(history.totalTokens, 30)
@@ -71,7 +71,7 @@ describe('JsonlHistory', () => {
   it('clear resets state', () => {
     path = tmpPath()
     history = new JsonlHistory(noopLogger, path)
-    history.add({ role: 'user', content: 'x' }, 5)
+    history.add({ role: Role.USER, content: 'x' }, 5)
     history.clear()
 
     assert.strictEqual(history.length, 0)
@@ -81,8 +81,8 @@ describe('JsonlHistory', () => {
   it('loads from existing file', async () => {
     path = tmpPath()
     history = new JsonlHistory(noopLogger, path)
-    history.add({ role: 'user', content: 'hello' }, 10)
-    history.add({ role: 'assistant', content: 'world' }, 20)
+    history.add({ role: Role.USER, content: 'hello' }, 10)
+    history.add({ role: Role.ASSISTANT, content: 'world' }, 20)
     await history.close()
 
     const loaded = await JsonlHistory.load(path, noopLogger)
@@ -90,9 +90,9 @@ describe('JsonlHistory', () => {
     assert.strictEqual(loaded.length, 2)
     assert.strictEqual(loaded.totalTokens, 30)
     assert.deepStrictEqual(loaded.messageTokens, [10, 20])
-    assert.strictEqual(loaded.messages[0]!.role, 'user')
+    assert.strictEqual(loaded.messages[0]!.role, Role.USER)
     assert.strictEqual(loaded.messages[0]!.content, 'hello')
-    assert.strictEqual(loaded.messages[1]!.role, 'assistant')
+    assert.strictEqual(loaded.messages[1]!.role, Role.ASSISTANT)
     assert.strictEqual(loaded.messages[1]!.content, 'world')
 
     await loaded.close()
@@ -111,7 +111,7 @@ describe('JsonlHistory', () => {
   it('delete removes the file', async () => {
     path = tmpPath()
     history = new JsonlHistory(noopLogger, path)
-    history.add({ role: 'user', content: 'x' })
+    history.add({ role: Role.USER, content: 'x' })
     await history.close()
 
     await access(path)

@@ -1,5 +1,11 @@
+export enum HealthStatus {
+  OK = 'ok',
+  DEGRADED = 'degraded',
+  DOWN = 'down',
+}
+
 export interface ProviderHealth {
-  status: 'ok' | 'degraded' | 'down'
+  status: HealthStatus
   message?: string
 }
 

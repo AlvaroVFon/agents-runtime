@@ -4,7 +4,7 @@ import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelCapabilities, ModelInfo } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import type { ProviderHealth } from '@/core/provider/types.js'
+import { HealthStatus, type ProviderHealth } from '@/core/provider/types.js'
 import { CharDiv4TokenEstimator } from '@/libs/estimator/char_div4_token_estimator.js'
 import { OllamaModel } from './model.adapter.js'
 
@@ -40,9 +40,9 @@ export class OllamaProvider implements Provider {
   async health(): Promise<ProviderHealth> {
     try {
       await this.client.version()
-      return { status: 'ok' }
+      return { status: HealthStatus.OK }
     } catch {
-      return { status: 'down', message: 'Cannot reach Ollama server' }
+      return { status: HealthStatus.DOWN, message: 'Cannot reach Ollama server' }
     }
   }
 

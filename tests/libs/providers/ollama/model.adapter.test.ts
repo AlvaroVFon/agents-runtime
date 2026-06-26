@@ -6,6 +6,8 @@ import { Tool } from '@/core/tool/tool.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OllamaModel } from '@/libs/providers/ollama/model.adapter.js'
+import { Role } from '@/core/types/message.js'
+
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {
   return {
     model: 'test-model',
@@ -49,7 +51,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      const response = await model.chat([{ role: 'user', content: 'Hello' }])
+      const response = await model.chat([{ role: Role.USER, content: 'Hello' }])
 
       assert.strictEqual(response.content, 'Hello!')
       assert.strictEqual(response.finishReason, 'stop')
@@ -81,7 +83,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      const response = await model.chat([{ role: 'user', content: 'Weather in London?' }])
+      const response = await model.chat([{ role: Role.USER, content: 'Weather in London?' }])
 
       assert.strictEqual(response.content, '')
       assert.strictEqual(response.finishReason, 'tool_calls')
@@ -100,7 +102,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      await model.chat([{ role: 'user', content: 'Hi' }], {
+      await model.chat([{ role: Role.USER, content: 'Hi' }], {
         temperature: 0.5,
         maxTokens: 100,
       })
@@ -117,7 +119,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      const response = await model.chat([{ role: 'user', content: 'Hi' }])
+      const response = await model.chat([{ role: Role.USER, content: 'Hi' }])
 
       assert.strictEqual(response.finishReason, 'length')
     })
@@ -132,7 +134,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      await model.chat([{ role: 'user', content: 'Hi' }], { topP: 0.9 })
+      await model.chat([{ role: Role.USER, content: 'Hi' }], { topP: 0.9 })
 
       const opts = (capturedOptions as Record<string, unknown>).options as Record<string, unknown>
       assert.strictEqual(opts.top_p, 0.9)
@@ -149,7 +151,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      await model.chat([{ role: 'user', content: 'Hi' }], { stop: ['\n', '###'] })
+      await model.chat([{ role: Role.USER, content: 'Hi' }], { stop: ['\n', '###'] })
 
       const opts = (capturedOptions as Record<string, unknown>).options as Record<string, unknown>
       assert.deepStrictEqual(opts.stop, ['\n', '###'])
@@ -165,7 +167,7 @@ describe('OllamaModel', () => {
       })
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
-      await model.chat([{ role: 'user', content: 'Hi' }])
+      await model.chat([{ role: Role.USER, content: 'Hi' }])
 
       const req = capturedOptions as Record<string, unknown>
       assert.strictEqual(req.options, undefined)
@@ -198,7 +200,7 @@ describe('OllamaModel', () => {
       const model = new OllamaModel('test-model', client, testCapabilities, testTools)
 
       const chunks: string[] = []
-      for await (const chunk of model.chatStream([{ role: 'user', content: 'Hi' }])) {
+      for await (const chunk of model.chatStream([{ role: Role.USER, content: 'Hi' }])) {
         chunks.push(chunk.content)
         if (chunk.done) {
           assert.strictEqual(chunk.finishReason, 'stop')

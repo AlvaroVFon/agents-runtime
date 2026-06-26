@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import type { StopReason, StepResult, RuntimeResult, RuntimeState, RuntimeConfig } from '@/core/runtime/runtime.js'
+import { RuntimeStatus, StopReason, type StepResult, type RuntimeResult, type RuntimeState, type RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
 
 describe('Runtime types', () => {
   it('StopReason accepts all valid values', () => {
-    const reasons: StopReason[] = ['completed', 'max_iterations', 'cancelled', 'error', 'no_agent', 'no_provider']
+    const reasons: StopReason[] = [StopReason.COMPLETED, StopReason.MAX_ITERATIONS, StopReason.CANCELLED, StopReason.ERROR, StopReason.NO_AGENT, StopReason.NO_PROVIDER]
     assert.strictEqual(reasons.length, 6)
   })
 
@@ -17,7 +17,7 @@ describe('Runtime types', () => {
 
   it('RuntimeState has correct initial structure', () => {
     const state: RuntimeState = {
-      status: 'idle',
+      status: RuntimeStatus.IDLE,
       agentName: null,
       task: null,
       modelId: null,
@@ -26,7 +26,7 @@ describe('Runtime types', () => {
       startTime: null,
       accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
     }
-    assert.strictEqual(state.status, 'idle')
+    assert.strictEqual(state.status, RuntimeStatus.IDLE)
     assert.strictEqual(state.currentIteration, 0)
   })
 
@@ -42,7 +42,7 @@ describe('Runtime types', () => {
       response,
       toolResults: [],
       shouldContinue: false,
-      stopReason: 'completed',
+      stopReason: StopReason.COMPLETED,
     }
     assert.strictEqual(result.iteration, 1)
     assert.strictEqual(result.shouldContinue, false)
@@ -51,7 +51,7 @@ describe('Runtime types', () => {
   it('RuntimeResult can be constructed', () => {
     const result: RuntimeResult = {
       output: 'done',
-      stopReason: 'completed',
+      stopReason: StopReason.COMPLETED,
       iterations: 3,
       toolCallsExecuted: 5,
       usage: { promptTokens: 100, completionTokens: 50, totalTokens: 150 },

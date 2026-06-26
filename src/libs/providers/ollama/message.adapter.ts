@@ -1,12 +1,12 @@
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 import type { Message as OllamaMessage } from 'ollama'
 
 export class MessageAdapter {
-  private readonly converters: Record<string, (msg: Message) => OllamaMessage> = {
-    system: this.convertSystem,
-    user: this.convertUser,
-    assistant: this.convertAssistant,
-    tool: this.convertTool,
+  private readonly converters: Record<Role, (msg: Message) => OllamaMessage> = {
+    [Role.SYSTEM]: this.convertSystem,
+    [Role.USER]: this.convertUser,
+    [Role.ASSISTANT]: this.convertAssistant,
+    [Role.TOOL]: this.convertTool,
   }
 
   toOllama(msg: Message): OllamaMessage {
@@ -22,15 +22,15 @@ export class MessageAdapter {
   }
 
   private convertSystem(msg: Message): OllamaMessage {
-    return { role: 'system', content: msg.content }
+    return { role: Role.SYSTEM, content: msg.content }
   }
 
   private convertUser(msg: Message): OllamaMessage {
-    return { role: 'user', content: msg.content }
+    return { role: Role.USER, content: msg.content }
   }
 
   private convertAssistant(msg: Message): OllamaMessage {
-    const ollamaMsg: OllamaMessage = { role: 'assistant', content: msg.content }
+    const ollamaMsg: OllamaMessage = { role: Role.ASSISTANT, content: msg.content }
     if ('toolCalls' in msg && msg.toolCalls && msg.toolCalls.length > 0) {
       ollamaMsg.tool_calls = msg.toolCalls.map((tc) => ({
         function: {
@@ -43,7 +43,7 @@ export class MessageAdapter {
   }
 
   private convertTool(msg: Message): OllamaMessage {
-    return { role: 'tool', content: msg.content }
+    return { role: Role.TOOL, content: msg.content }
   }
 }
 

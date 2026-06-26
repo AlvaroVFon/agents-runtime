@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { SlidingWindowContextManager } from '@/libs/context/sliding_window_context_manager.js'
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 
 describe('SlidingWindowContextManager', () => {
   const ctx = new SlidingWindowContextManager()
@@ -13,13 +13,13 @@ describe('SlidingWindowContextManager', () => {
   })
 
   it('throws when arrays have different lengths', () => {
-    assert.throws(() => ctx.trim([{ role: 'user', content: 'hi' }], [], 100))
+    assert.throws(() => ctx.trim([{ role: Role.USER, content: 'hi' }], [], 100))
   })
 
   it('keeps all messages when everything fits', () => {
     const msgs: Message[] = [
-      { role: 'system', content: 'be helpful' },
-      { role: 'user', content: 'hello' },
+      { role: Role.SYSTEM, content: 'be helpful' },
+      { role: Role.USER, content: 'hello' },
     ]
     const result = ctx.trim(msgs, [5, 3], 100)
     assert.strictEqual(result.messages.length, 2)
@@ -28,26 +28,26 @@ describe('SlidingWindowContextManager', () => {
 
   it('preserves system messages and recent non-system', () => {
     const msgs: Message[] = [
-      { role: 'system', content: 'you are a bot' },
-      { role: 'user', content: 'a' },
-      { role: 'assistant', content: 'b' },
-      { role: 'user', content: 'c' },
+      { role: Role.SYSTEM, content: 'you are a bot' },
+      { role: Role.USER, content: 'a' },
+      { role: Role.ASSISTANT, content: 'b' },
+      { role: Role.USER, content: 'c' },
     ]
     const result = ctx.trim(msgs, [10, 5, 5, 5], 18)
 
     assert.strictEqual(result.messages.length, 2)
-    assert.strictEqual(result.messages[0]!.role, 'system')
+    assert.strictEqual(result.messages[0]!.role, Role.SYSTEM)
     assert.strictEqual(result.messages[0]!.content, 'you are a bot')
-    assert.strictEqual(result.messages[1]!.role, 'user')
+    assert.strictEqual(result.messages[1]!.role, Role.USER)
     assert.strictEqual(result.messages[1]!.content, 'c')
     assert.deepStrictEqual(result.tokens, [10, 5])
   })
 
   it('removes oldest non-system messages first', () => {
     const msgs: Message[] = [
-      { role: 'user', content: 'old1' },
-      { role: 'user', content: 'old2' },
-      { role: 'user', content: 'recent' },
+      { role: Role.USER, content: 'old1' },
+      { role: Role.USER, content: 'old2' },
+      { role: Role.USER, content: 'recent' },
     ]
     const result = ctx.trim(msgs, [5, 5, 5], 10)
 
@@ -59,23 +59,23 @@ describe('SlidingWindowContextManager', () => {
 
   it('trims system messages when they exceed maxTokens', () => {
     const msgs: Message[] = [
-      { role: 'system', content: 'big instructions' },
-      { role: 'user', content: 'hi' },
+      { role: Role.SYSTEM, content: 'big instructions' },
+      { role: Role.USER, content: 'hi' },
     ]
     const result = ctx.trim(msgs, [100, 5], 50)
 
     assert.strictEqual(result.messages.length, 1)
-    assert.strictEqual(result.messages[0]!.role, 'user')
+    assert.strictEqual(result.messages[0]!.role, Role.USER)
   })
 
   it('returns system-only messages when no room for non-system', () => {
     const msgs: Message[] = [
-      { role: 'system', content: 'instructions' },
-      { role: 'user', content: 'hello' },
+      { role: Role.SYSTEM, content: 'instructions' },
+      { role: Role.USER, content: 'hello' },
     ]
     const result = ctx.trim(msgs, [50, 50], 60)
 
     assert.strictEqual(result.messages.length, 1)
-    assert.strictEqual(result.messages[0]!.role, 'system')
+    assert.strictEqual(result.messages[0]!.role, Role.SYSTEM)
   })
 })

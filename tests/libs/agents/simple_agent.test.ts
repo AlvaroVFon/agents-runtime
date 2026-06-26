@@ -3,7 +3,7 @@ import assert from 'node:assert'
 
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 import { SimpleAgent } from '@/libs/agents/simple_agent.js'
 
 function createMockModel(chat: (messages: Message[]) => Promise<ModelResponse>): Model {
@@ -51,18 +51,18 @@ describe('SimpleAgent', () => {
     })
 
     const agent = new SimpleAgent('test', 'You are a helpful bot', '...', [])
-    await agent.execute([{ role: 'user', content: 'hello world' }], model)
+    await agent.execute([{ role: Role.USER, content: 'hello world' }], model)
 
     assert.strictEqual(captured.length, 2)
-    assert.deepStrictEqual(captured[0], { role: 'system', content: 'You are a helpful bot' })
-    assert.deepStrictEqual(captured[1], { role: 'user', content: 'hello world' })
+    assert.deepStrictEqual(captured[0], { role: Role.SYSTEM, content: 'You are a helpful bot' })
+    assert.deepStrictEqual(captured[1], { role: Role.USER, content: 'hello world' })
   })
 
   it('returns the ModelResponse from model.chat', async () => {
     const model = createMockModel(async () => stubResponse)
     const agent = new SimpleAgent('test', 'sys', 'desc', [])
 
-    const result = await agent.execute([{ role: 'user', content: 'prompt' }], model)
+    const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
 
     assert.strictEqual(result, stubResponse)
   })
