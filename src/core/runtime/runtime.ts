@@ -2,7 +2,6 @@ import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
-import type { ModelResponse } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role } from '@/core/types/message.js'
 import type { Agent } from '@/core/agent/agent.js'
@@ -15,28 +14,19 @@ import {
   StopReason,
 } from './runtime.interfaces.js'
 
-function emptyResponse(modelId: string): ModelResponse {
-  return {
-    content: '',
-    usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-    finishReason: 'stop' as const,
-    modelId,
-  }
-}
-
-const INITIAL_STATE: RuntimeState = {
-  status: RuntimeStatus.IDLE,
-  agentName: null,
-  task: null,
-  modelId: null,
-  currentIteration: 0,
-  toolCallsExecuted: 0,
-  startTime: null,
-  accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-}
-
 export class Runtime {
-  private state: RuntimeState = { ...INITIAL_STATE }
+  private static readonly INITIAL_STATE: RuntimeState = {
+    status: RuntimeStatus.IDLE,
+    agentName: null,
+    task: null,
+    modelId: null,
+    currentIteration: 0,
+    toolCallsExecuted: 0,
+    startTime: null,
+    accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+  }
+
+  private state: RuntimeState = { ...Runtime.INITIAL_STATE }
 
   constructor(
     private readonly providers: Provider[],
@@ -78,7 +68,7 @@ export class Runtime {
       this.state.status = RuntimeStatus.ERROR
       return {
         iteration: this.state.currentIteration,
-        response: emptyResponse(this.state.modelId ?? this.config.defaultModelId),
+        response: this.emptyResponse(this.state.modelId ?? this.config.defaultModelId),
         toolResults: [],
         shouldContinue: false,
         stopReason: StopReason.NO_AGENT,
@@ -99,7 +89,7 @@ export class Runtime {
       this.state.status = RuntimeStatus.ERROR
       return {
         iteration: this.state.currentIteration,
-        response: emptyResponse(modelId),
+        response: this.emptyResponse(modelId),
         toolResults: [],
         shouldContinue: false,
         stopReason: StopReason.NO_PROVIDER,
@@ -108,7 +98,7 @@ export class Runtime {
 
     return {
       iteration: this.state.currentIteration,
-      response: emptyResponse(modelId),
+      response: this.emptyResponse(modelId),
       toolResults: [],
       shouldContinue: false,
       stopReason: null,
@@ -141,6 +131,15 @@ export class Runtime {
   }
 
   reset(): void {
-    this.state = { ...INITIAL_STATE }
+    this.state = { ...Runtime.INITIAL_STATE }
+  }
+
+  private emptyResponse(modelId: string) {
+    return {
+      content: '',
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      finishReason: 'stop' as const,
+      modelId,
+    }
   }
 }
