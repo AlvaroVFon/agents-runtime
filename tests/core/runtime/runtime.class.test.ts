@@ -109,6 +109,10 @@ describe('Runtime class', () => {
     assert.throws(() => runtime.start('test-agent', 'another'), { message: /already started/i })
   })
 
+  it('start() throws if agent does not exist', () => {
+    assert.throws(() => runtime.start('unknown', 'task'), { message: /not found/i })
+  })
+
   it('step() throws if not running', async () => {
     await assert.rejects(() => runtime.step(), { message: /not running/i })
   })

@@ -35,6 +35,11 @@ export class Runtime {
       throw new Error('Runtime already started')
     }
 
+    const agent = this.agents.find(a => a.name === agentName)
+    if (!agent) {
+      throw new Error(`Agent '${agentName}' not found`)
+    }
+
     this.state = {
       status: RuntimeStatus.RUNNING,
       agentName,
