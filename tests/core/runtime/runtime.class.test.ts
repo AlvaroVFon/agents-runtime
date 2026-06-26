@@ -11,12 +11,23 @@ import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
 import { RuntimeStatus } from '@/core/runtime/runtime.interfaces.js'
 import { Role } from '@/core/types/message.js'
 import { HealthStatus } from '@/core/provider/types.js'
+import type { Model } from '@/core/model/model.interface.js'
 
 function createMockProvider(): Provider {
+  const getModel = async (): Promise<Model> => ({
+    modelId: 'test-model',
+    providerId: 'mock',
+    capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 },
+    tools: [],
+    chat: async () => ({ content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: 'stop' as const, modelId: 'test-model' }),
+    chatStream: async function* () {},
+    countTokens: async () => 0,
+    getInfo: () => ({ modelId: 'test-model', providerId: 'mock', capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 } }),
+  })
   return {
     providerId: 'mock',
     toolRegistry: { register: () => {}, getAll: () => [], get: () => { throw new Error('not implemented') } } as unknown as ToolRegistry,
-    getModel: async () => { throw new Error('not implemented') },
+    getModel,
     listModels: async () => [],
     health: async () => ({ status: HealthStatus.OK }),
   }

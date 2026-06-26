@@ -1,6 +1,8 @@
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
+import type { Model } from '@/core/model/model.interface.js'
+import type { ModelResponse } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role } from '@/core/types/message.js'
 import type { Agent } from '@/core/agent/agent.js'
@@ -12,6 +14,15 @@ import {
   RuntimeStatus,
   StopReason,
 } from './runtime.interfaces.js'
+
+function emptyResponse(modelId: string): ModelResponse {
+  return {
+    content: '',
+    usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    finishReason: 'stop' as const,
+    modelId,
+  }
+}
 
 const INITIAL_STATE: RuntimeState = {
   status: RuntimeStatus.IDLE,
@@ -62,14 +73,42 @@ export class Runtime {
 
     this.state.currentIteration++
 
+    const agent = this.agents.find(a => a.name === this.state.agentName)
+    if (!agent) {
+      this.state.status = RuntimeStatus.ERROR
+      return {
+        iteration: this.state.currentIteration,
+        response: emptyResponse(this.state.modelId ?? this.config.defaultModelId),
+        toolResults: [],
+        shouldContinue: false,
+        stopReason: StopReason.NO_AGENT,
+      }
+    }
+
+    const modelId = this.state.modelId ?? this.config.defaultModelId
+    let model: Model | null = null
+    for (const provider of this.providers) {
+      try {
+        model = await provider.getModel(modelId)
+        break
+      } catch {
+        continue
+      }
+    }
+    if (!model) {
+      this.state.status = RuntimeStatus.ERROR
+      return {
+        iteration: this.state.currentIteration,
+        response: emptyResponse(modelId),
+        toolResults: [],
+        shouldContinue: false,
+        stopReason: StopReason.NO_PROVIDER,
+      }
+    }
+
     return {
       iteration: this.state.currentIteration,
-      response: {
-        content: '',
-        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-        finishReason: 'stop' as const,
-        modelId: this.state.modelId ?? this.config.defaultModelId,
-      },
+      response: emptyResponse(modelId),
       toolResults: [],
       shouldContinue: false,
       stopReason: null,
