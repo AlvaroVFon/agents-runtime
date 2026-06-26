@@ -8,4 +8,5 @@ specs/*
 vscode/*
 !vscode/settings.json
 logs/
+sessions/
 *.log

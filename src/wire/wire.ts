@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import Ollama from 'ollama'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
@@ -11,6 +12,7 @@ import { Context } from '@/core/context/context.js'
 import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.js'
 import { JsonlHistory } from '@/adapters/history/jsonl_history.js'
 import { JsonlLogger } from '@/adapters/logger/adapters/jsonl_logger.adapter.js'
+import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
 import { InMemoryEventBus } from '@/adapters/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/adapters/events/event_store.adapter.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
@@ -22,15 +24,20 @@ import { BashTool } from '@/adapters/tools/system/bash.tool.js'
 import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent_definitions.js'
 import { StepLoop } from '@/adapters/loops/step_loop.adapter.js'
 
+const SESSIONS_DIR = 'sessions'
+
 export function bootstrap(): Runtime {
+  const sessionId = randomUUID()
   const tools = registerTools()
   const providers = registerProviders()
   const agents = registerAgents(tools)
-  const { context, history } = wireContextAndHistory()
-  const eventBus = wireEventBus()
-  const config = { defaultModelId: 'llama3:latest' }
+  const { context, history } = wireContextAndHistory(sessionId)
+  const eventBus = wireEventBus(sessionId)
+  const config = { defaultModelId: 'llama3:latest', maxIterations: 3 }
   const stateStore = new InMemoryStateStore()
   const executionContext = new ExecutionContext(config)
+
+  console.log(`Session: ${sessionId}`)
 
   return new Runtime(
     providers.getAll(),
@@ -77,16 +84,17 @@ function registerAgents(tools: ToolRegistry): AgentsRegistry {
   return agents
 }
 
-function wireContextAndHistory(): { context: Context; history: JsonlHistory } {
-  const logger = new JsonlLogger()
-  const contextManager = new SlidingWindowContextManager()
-  const history = new JsonlHistory(logger)
+function wireContextAndHistory(sessionId: string): { context: Context; history: JsonlHistory } {
+  const historyPath = `${SESSIONS_DIR}/${sessionId}_history.jsonl`
+  const consoleLogger = new ConsoleLogger('history')
+  const history = new JsonlHistory(consoleLogger, historyPath)
 
-  return { context: new Context(history, contextManager), history }
+  return { context: new Context(history, new SlidingWindowContextManager()), history }
 }
 
-function wireEventBus(): InMemoryEventBus {
-  const logger = new JsonlLogger()
+function wireEventBus(sessionId: string): InMemoryEventBus {
+  const eventsPath = `${SESSIONS_DIR}/${sessionId}_events.jsonl`
+  const logger = new JsonlLogger({ filePath: eventsPath })
   const eventStore = new InMemoryEventStore()
   return new InMemoryEventBus({ logger, eventStore })
 }
