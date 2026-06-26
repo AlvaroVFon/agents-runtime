@@ -18,9 +18,11 @@ import {
   StopReason,
 } from './runtime.interfaces.js'
 import { RuntimeStateMachine } from './state_machine.js'
+import { ExecutionContext } from './execution_context.js'
 
 export class Runtime {
   private readonly stateMachine = new RuntimeStateMachine()
+  private executionContext: ExecutionContext | undefined
 
   constructor(
     private readonly providers: Provider[],
@@ -38,6 +40,7 @@ export class Runtime {
       throw new Error(`Agent '${agentName}' not found`)
     }
 
+    this.executionContext = ExecutionContext.create(this.config)
     this.stateMachine.start(agentName, task, modelId)
     this.eventBus.emit(EventType.RUNTIME_START, {})
 
@@ -46,6 +49,9 @@ export class Runtime {
 
   async step(): Promise<StepResult> {
     this.assertRunning()
+    if (this.executionContext?.isCancelled) {
+      throw new Error('Runtime was cancelled')
+    }
     this.stateMachine.incrementIteration()
 
     const agent = this.resolveAgent()
@@ -104,6 +110,7 @@ export class Runtime {
     }
 
     this.stateMachine.setIdle()
+    this.executionContext = undefined
 
     return result
   }
@@ -114,6 +121,7 @@ export class Runtime {
 
   reset(): void {
     this.stateMachine.reset()
+    this.executionContext = undefined
   }
 
   private assertRunning(): void {
@@ -157,6 +165,10 @@ export class Runtime {
     })
 
     return response
+  }
+
+  cancel(): void {
+    this.executionContext?.cancel()
   }
 
   private recordAssistantResponse(response: ModelResponse): void {
