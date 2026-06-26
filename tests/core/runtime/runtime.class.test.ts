@@ -129,7 +129,7 @@ describe('Runtime class', () => {
 
   it('start() throws if already running', () => {
     runtime.start('test-agent', 'task')
-    assert.throws(() => runtime.start('test-agent', 'another'), { message: /already started/i })
+    assert.throws(() => runtime.start('test-agent', 'another'), { message: /idle/i })
   })
 
   it('start() throws if agent does not exist', () => {

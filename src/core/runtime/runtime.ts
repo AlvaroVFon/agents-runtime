@@ -17,9 +17,10 @@ import {
   RuntimeStatus,
   StopReason,
 } from './runtime.interfaces.js'
+import { RuntimeStateMachine } from './state_machine.js'
 
 export class Runtime {
-  private state: RuntimeState = this.initialState()
+  private readonly stateMachine = new RuntimeStateMachine()
 
   constructor(
     private readonly providers: Provider[],
@@ -32,40 +33,26 @@ export class Runtime {
   ) {}
 
   start(agentName: string, task: string, modelId?: string): void {
-    if (this.state.status !== RuntimeStatus.IDLE) {
-      throw new Error('Runtime already started')
-    }
-
     const agent = this.agents.find((a) => a.name === agentName)
     if (!agent) {
       throw new Error(`Agent '${agentName}' not found`)
     }
 
+    this.stateMachine.start(agentName, task, modelId)
     this.eventBus.emit(EventType.RUNTIME_START, {})
-
-    this.state = {
-      status: RuntimeStatus.RUNNING,
-      agentName,
-      task,
-      modelId: modelId ?? null,
-      currentIteration: 0,
-      toolCallsExecuted: 0,
-      startTime: Date.now(),
-      accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-    }
 
     this.history.add({ role: Role.USER, content: task })
   }
 
   async step(): Promise<StepResult> {
     this.assertRunning()
-    this.state.currentIteration++
+    this.stateMachine.incrementIteration()
 
     const agent = this.resolveAgent()
     const model = await this.resolveModel()
 
     this.eventBus.emit(EventType.AGENT_STEP, {
-      step: this.state.currentIteration,
+      step: this.stateMachine.getState().currentIteration,
       action: 'execute',
     })
     const response = await this.executeAgent(agent, model)
@@ -84,13 +71,13 @@ export class Runtime {
       stopReason = outcome.stopReason
     }
 
-    if (this.state.currentIteration >= (this.config.maxIterations ?? 25)) {
+    if (this.stateMachine.getState().currentIteration >= (this.config.maxIterations ?? 25)) {
       shouldContinue = false
       stopReason = StopReason.MAX_ITERATIONS
     }
 
     return {
-      iteration: this.state.currentIteration,
+      iteration: this.stateMachine.getState().currentIteration,
       response,
       toolResults,
       shouldContinue,
@@ -99,52 +86,54 @@ export class Runtime {
   }
 
   finish(): RuntimeResult {
-    if (this.state.status !== RuntimeStatus.RUNNING) {
+    if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
       throw new Error('Runtime is not running')
     }
 
     this.eventBus.emit(EventType.RUNTIME_STOP, {})
-    const durationMs = this.state.startTime !== null ? Date.now() - this.state.startTime : 0
+    const finalState = this.stateMachine.getState()
+    const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
     const result: RuntimeResult = {
       output: '',
       stopReason: StopReason.COMPLETED,
-      iterations: this.state.currentIteration,
-      toolCallsExecuted: this.state.toolCallsExecuted,
-      usage: { ...this.state.accumulatedUsage },
+      iterations: finalState.currentIteration,
+      toolCallsExecuted: finalState.toolCallsExecuted,
+      usage: { ...finalState.accumulatedUsage },
       durationMs,
     }
 
-    this.state.status = RuntimeStatus.IDLE
+    this.stateMachine.setIdle()
 
     return result
   }
 
   getState(): RuntimeState {
-    return { ...this.state }
+    return this.stateMachine.getState()
   }
 
   reset(): void {
-    this.state = this.initialState()
+    this.stateMachine.reset()
   }
 
   private assertRunning(): void {
-    if (this.state.status !== RuntimeStatus.RUNNING) {
+    if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
       throw new Error('Runtime is not running')
     }
   }
 
   private resolveAgent(): Agent {
-    const agent = this.agents.find((a) => a.name === this.state.agentName)
+    const agentName = this.stateMachine.getState().agentName
+    const agent = this.agents.find((a) => a.name === agentName)
     if (!agent) {
-      this.state.status = RuntimeStatus.ERROR
-      throw new Error(`Agent '${this.state.agentName}' not found`)
+      this.stateMachine.setError()
+      throw new Error(`Agent '${agentName}' not found`)
     }
     return agent
   }
 
   private async resolveModel(): Promise<Model> {
-    const modelId = this.state.modelId ?? this.config.defaultModelId
+    const modelId = this.stateMachine.getState().modelId ?? this.config.defaultModelId
     for (const provider of this.providers) {
       try {
         return await provider.getModel(modelId, { tools: this.tools })
@@ -152,7 +141,7 @@ export class Runtime {
         continue
       }
     }
-    this.state.status = RuntimeStatus.ERROR
+    this.stateMachine.setError()
     throw new Error(`No provider found for model '${modelId}'`)
   }
 
@@ -178,9 +167,11 @@ export class Runtime {
     }
     this.history.add(assistantMsg as Message, response.usage.totalTokens)
 
-    this.state.accumulatedUsage.promptTokens += response.usage.promptTokens
-    this.state.accumulatedUsage.completionTokens += response.usage.completionTokens
-    this.state.accumulatedUsage.totalTokens += response.usage.totalTokens
+    this.stateMachine.accumulateUsage(
+      response.usage.promptTokens,
+      response.usage.completionTokens,
+      response.usage.totalTokens,
+    )
   }
 
   private determineStopReason(response: ModelResponse): {
@@ -227,7 +218,7 @@ export class Runtime {
       }),
     )
 
-    this.state.toolCallsExecuted += results.length
+    this.stateMachine.addToolCalls(results.length)
 
     for (const tr of results) {
       this.history.add({
@@ -238,19 +229,6 @@ export class Runtime {
     }
 
     return results
-  }
-
-  private initialState(): RuntimeState {
-    return {
-      status: RuntimeStatus.IDLE,
-      agentName: null,
-      task: null,
-      modelId: null,
-      currentIteration: 0,
-      toolCallsExecuted: 0,
-      startTime: null,
-      accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-    }
   }
 
   private emptyResponse(modelId: string) {

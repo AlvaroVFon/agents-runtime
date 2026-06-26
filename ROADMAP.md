@@ -32,7 +32,7 @@ Estado actual: 🟢 Fase 8 en progreso
 | 5   | History y Context Management       | ~1-2     | 1, 2, 3      | ✅     |
 | 6   | EventBus                           | ~1-2     | 1            | ✅     |
 | 7   | Agent y Execution Loop             | ~2       | 3, 4, 5, 6   | ✅     |
-| 8   | Runtime y StateManager             | ~2       | 6, 7         | 🟡     |
+| 8   | Runtime + StateMachine + StateStore | ~2-3     | 6, 7         | 🟡     |
 | 9   | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜     |
 | 10  | Workflows multi-step               | ~2       | 7, 8         | ⬜     |
 | 11  | Planner simple                     | ~2-3     | 10           | ⬜     |
@@ -71,9 +71,9 @@ Estado actual: 🟢 Fase 8 en progreso
 | History          | 5    | Historial de mensajes (persistente JSONL)                     | ✅     |
 | ContextManager   | 5    | Gestión de ventana de contexto (sliding window)               | ✅     |
 | EventBus         | 6    | Comunicación desacoplada: emit, on, once, middleware, store   | ✅     |
-| RuntimeState     | 8    | State machine: idle → running → finished/error                | ✅     |
-| StateManager     | 8    | Persistencia de estado operativo                              | ⬜     |
-| ExecutionContext | 8    | Contexto inmutable por ejecución                              | ⬜     |
+| RuntimeStateMachine | 8a   | Máquina de estados: idle→running→error, acumulación de metrics | ✅     |
+| StateStore          | 8b   | KV store con snapshot/restore, persistencia operativa          | ✅     |
+| ExecutionContext    | 8    | Contexto inmutable por ejecución                               | ⬜     |
 | System Tools     | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool            | ✅     |
 | AgentName/System | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…) | ✅     |
 | Tracer           | 9    | Creación y exportación de spans                               | ⬜     |
@@ -131,7 +131,7 @@ Fase 4  [██████████] 100% — Tool interface, validate+execu
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
 Fase 6  [██████████] 100% — InMemoryEventBus, EventStore, middleware, EventHandlerRegistry
 Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
-Fase 8  [██████████]  80% — Runtime class, step(), finish(), events, tools execution
+Fase 8  [██████████] 100% — RuntimeStateMachine, StateStore, Runtime class
 Fase 9  [░░░░░░░░░░]   0%
 Fase 10 [░░░░░░░░░░]   0%
 Fase 11 [░░░░░░░░░░]   0%
