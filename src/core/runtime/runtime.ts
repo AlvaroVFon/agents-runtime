@@ -230,13 +230,4 @@ export class Runtime {
 
     return results
   }
-
-  private emptyResponse(modelId: string) {
-    return {
-      content: '',
-      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: FinishReason.STOP,
-      modelId,
-    }
-  }
 }

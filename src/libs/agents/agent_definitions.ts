@@ -4,3 +4,10 @@ export enum AgentDescription {
   EXPLORER = 'The explorer agent is responsible for exploring and discovering new information. It can investigate unknown areas, gather data, and provide insights based on its findings.',
   GENERAL = 'The general agent is responsible for handling a wide range of tasks. It can assist with various activities, provide information, and support other agents as needed.',
 }
+
+export enum AgentName {
+  PLANNER = 'planner',
+  BUILDER = 'builder',
+  EXPLORER = 'explorer',
+  GENERAL = 'general',
+}
