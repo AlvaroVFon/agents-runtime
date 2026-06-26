@@ -1,5 +1,6 @@
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
+import { EventType, type Event } from '@/core/events/types.js'
 import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
@@ -40,6 +41,8 @@ export class Runtime {
       throw new Error(`Agent '${agentName}' not found`)
     }
 
+    this.emitEvent(EventType.RUNTIME_START, {})
+
     this.state = {
       status: RuntimeStatus.RUNNING,
       agentName,
@@ -60,6 +63,8 @@ export class Runtime {
 
     const agent = this.resolveAgent()
     const model = await this.resolveModel()
+
+    this.emitEvent(EventType.AGENT_STEP, { step: this.state.currentIteration, action: 'execute' })
     const response = await this.executeAgent(agent, model)
     this.recordAssistantResponse(response)
 
@@ -95,6 +100,7 @@ export class Runtime {
       throw new Error('Runtime is not running')
     }
 
+    this.emitEvent(EventType.RUNTIME_STOP, {})
     const durationMs = this.state.startTime !== null ? Date.now() - this.state.startTime : 0
 
     const result: RuntimeResult = {
@@ -149,7 +155,13 @@ export class Runtime {
 
   private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
     const window = this.context.getWindow(model.capabilities.contextWindow)
-    return agent.execute(window.messages, model)
+
+    this.emitEvent(EventType.MODEL_REQUEST, { modelId: model.modelId })
+    const modelStart = Date.now()
+    const response = await agent.execute(window.messages, model)
+    this.emitEvent(EventType.MODEL_RESPONSE, { modelId: model.modelId, durationMs: Date.now() - modelStart })
+
+    return response
   }
 
   private recordAssistantResponse(response: ModelResponse): void {
@@ -188,10 +200,16 @@ export class Runtime {
         if (!tool) {
           return { toolCallId: tc.id, output: `Error: tool "${tc.name}" not found` }
         }
+
+        this.emitEvent(EventType.TOOL_START, { toolName: tc.name, args: tc.arguments })
+        const toolStart = Date.now()
         try {
-          return await tool.execute(tc.arguments, tc.id)
+          const result = await tool.execute(tc.arguments, tc.id)
+          this.emitEvent(EventType.TOOL_COMPLETE, { toolName: tc.name, durationMs: Date.now() - toolStart })
+          return result
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
+          this.emitEvent(EventType.TOOL_ERROR, { toolName: tc.name, error: err instanceof Error ? err : new Error(msg) })
           return { toolCallId: tc.id, output: `Error: ${msg}` }
         }
       }),
@@ -204,6 +222,19 @@ export class Runtime {
     }
 
     return results
+  }
+
+  private emitEvent<P>(type: EventType, payload: P): void {
+    this.eventBus.emit({
+      type,
+      metadata: {
+        traceId: `runtime-${this.state.startTime}`,
+        spanId: `step-${this.state.currentIteration}`,
+        timestamp: new Date().toISOString(),
+        sequence: this.state.currentIteration,
+      },
+      payload,
+    } as Event)
   }
 
   private initialState(): RuntimeState {
