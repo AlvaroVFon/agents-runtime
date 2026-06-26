@@ -157,7 +157,14 @@ describe('Runtime class', () => {
     const result = runtime.finish()
     assert.ok(result.durationMs >= 0)
     assert.strictEqual(result.iterations, 0)
+    assert.strictEqual(result.stopReason, StopReason.COMPLETED)
     assert.strictEqual(runtime.getState().status, RuntimeStatus.IDLE)
+  })
+
+  it('finish() preserves provided stopReason', () => {
+    runtime.start('test-agent', 'task')
+    const result = runtime.finish(StopReason.MAX_ITERATIONS)
+    assert.strictEqual(result.stopReason, StopReason.MAX_ITERATIONS)
   })
 
   it('finish() throws if not running', () => {

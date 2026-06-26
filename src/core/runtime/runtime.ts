@@ -97,7 +97,7 @@ export class Runtime {
     }
   }
 
-  finish(): RuntimeResult {
+  finish(stopReason: StopReason = StopReason.COMPLETED): RuntimeResult {
     if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
       throw new Error('Runtime is not running')
     }
@@ -108,7 +108,7 @@ export class Runtime {
 
     const result: RuntimeResult = {
       output: '',
-      stopReason: StopReason.COMPLETED,
+      stopReason,
       iterations: finalState.currentIteration,
       toolCallsExecuted: finalState.toolCallsExecuted,
       usage: { ...finalState.accumulatedUsage },

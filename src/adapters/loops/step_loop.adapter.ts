@@ -1,6 +1,6 @@
 import type { Loop } from '@/core/loop/loop.interface.js'
 import type { Runtime } from '@/core/runtime/runtime.js'
-import type { RuntimeResult } from '@/core/runtime/runtime.interfaces.js'
+import { StopReason, type RuntimeResult } from '@/core/runtime/runtime.interfaces.js'
 
 export class StepLoop implements Loop {
   constructor(private readonly runtime: Runtime) {}
@@ -13,7 +13,7 @@ export class StepLoop implements Loop {
       while (result.shouldContinue) {
         result = await this.runtime.step()
       }
-      return this.runtime.finish()
+      return this.runtime.finish(result.stopReason ?? StopReason.COMPLETED)
     } catch {
       return this.runtime.stop()
     }

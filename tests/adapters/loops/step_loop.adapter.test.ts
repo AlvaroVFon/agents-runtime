@@ -141,4 +141,27 @@ describe('StepLoop', () => {
     assert.strictEqual(result.iterations, 3)
     assert.strictEqual(result.usage.totalTokens, 30)
   })
+
+  it('passes stopReason from last step to finish', async () => {
+    const runtime = createMockRuntime()
+    runtime.finish = mock.fn(
+      (reason?: StopReason): RuntimeResult =>
+        stubRuntimeResult({ stopReason: reason ?? StopReason.COMPLETED }),
+    )
+    let callCount = 0
+    runtime.step = mock.fn(async (): Promise<StepResult> => {
+      callCount++
+      return stubStepResult({
+        shouldContinue: callCount < 2,
+        stopReason: callCount === 2 ? StopReason.MAX_ITERATIONS : StopReason.COMPLETED,
+        iteration: callCount,
+      })
+    })
+    const loop = new StepLoop(runtime as never)
+
+    await loop.execute('agent', 'task')
+
+    assert.strictEqual(runtime.finish.mock.calls.length, 1)
+    assert.strictEqual(runtime.finish.mock.calls[0]?.arguments[0], StopReason.MAX_ITERATIONS)
+  })
 })
