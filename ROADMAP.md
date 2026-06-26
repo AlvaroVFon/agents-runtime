@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~15-20 sesiones de desarrollo
-Estado actual: 🟢 Fase 5 completada
+Estado actual: 🟢 Fase 8 en progreso
 ```
 
 ## Stack
@@ -28,11 +28,11 @@ Estado actual: 🟢 Fase 5 completada
 | 1   | Sistema de tipos base              | ~1-2     | 0            | ✅     |
 | 2   | Logger y utilidades                | ~1       | 1            | ✅     |
 | 3   | Model Provider (Ollama)            | ~2       | 1, 2         | ✅     |
-| 4   | Sistema de Tools                   | ~2       | 1, 2         | ✅     |
+| 4   | Sistema de Tools                   | ~2-3     | 1, 2         | ✅     |
 | 5   | History y Context Management       | ~1-2     | 1, 2, 3      | ✅     |
-| 6   | EventBus                           | ~1       | 1            | ⬜     |
-| 7   | Agent y Execution Loop             | ~2-3     | 3, 4, 5, 6   | ⬜     |
-| 8   | Runtime y StateManager             | ~2       | 6, 7         | ⬜     |
+| 6   | EventBus                           | ~1-2     | 1            | ✅     |
+| 7   | Agent y Execution Loop             | ~2       | 3, 4, 5, 6   | ✅     |
+| 8   | Runtime y StateManager             | ~2       | 6, 7         | 🟡     |
 | 9   | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜     |
 | 10  | Workflows multi-step               | ~2       | 7, 8         | ⬜     |
 | 11  | Planner simple                     | ~2-3     | 10           | ⬜     |
@@ -63,19 +63,22 @@ Estado actual: 🟢 Fase 5 completada
 
 | Componente       | Fase | Responsabilidad                                  | Estado |
 | ---------------- | ---- | ------------------------------------------------ | ------ |
-| Agent            | 7    | Loop agente: pensar, actuar, producir respuesta  | ⬜     |
-| Runtime          | 8    | Orquestar lifecycle, sesiones, pausa/reanudación | ⬜     |
-| Model            | 3    | Abstracción sobre LLM (Ollama)                   | ✅     |
-| Tool             | 4    | Unidad atómica de capacidad                      | ✅     |
-| ToolRegistry     | 4    | Registro y búsqueda de herramientas              | ✅     |
-| History          | 5    | Historial de mensajes (persistente JSONL)        | ✅     |
-| ContextManager   | 5    | Gestión de ventana de contexto                   | ✅     |
-| StateManager     | 8    | Persistencia de estado operativo                 | ⬜     |
-| EventBus         | 6    | Comunicación desacoplada entre componentes       | ⬜     |
-| ExecutionContext | 8    | Contexto inmutable por ejecución                 | ⬜     |
-| Tracer           | 9    | Creación y exportación de spans                  | ⬜     |
-| WorkflowEngine   | 10   | Composición de tareas multi-step                 | ⬜     |
-| Planner          | 11   | Descomposición de objetivos en pasos             | ⬜     |
+| Agent            | 7    | Loop agente: execute(prompt → messages), system prompt prepend | ✅     |
+| Runtime          | 8    | Orquestar lifecycle, step manual, events, tool execution       | 🟡     |
+| Model            | 3    | Abstracción sobre LLM (Ollama chat/stream, tool calling)      | ✅     |
+| Tool             | 4    | Unidad atómica de capacidad con validate() + execute()        | ✅     |
+| ToolRegistry     | 4    | Registro, búsqueda y generación de schemas para LLM           | ✅     |
+| History          | 5    | Historial de mensajes (persistente JSONL)                     | ✅     |
+| ContextManager   | 5    | Gestión de ventana de contexto (sliding window)               | ✅     |
+| EventBus         | 6    | Comunicación desacoplada: emit, on, once, middleware, store   | ✅     |
+| RuntimeState     | 8    | State machine: idle → running → finished/error                | ✅     |
+| StateManager     | 8    | Persistencia de estado operativo                              | ⬜     |
+| ExecutionContext | 8    | Contexto inmutable por ejecución                              | ⬜     |
+| System Tools     | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool            | ✅     |
+| AgentName/System | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…) | ✅     |
+| Tracer           | 9    | Creación y exportación de spans                               | ⬜     |
+| WorkflowEngine   | 10   | Composición de tareas multi-step                              | ⬜     |
+| Planner          | 11   | Descomposición de objetivos en pasos                          | ⬜     |
 
 ## Dependencias clave
 
@@ -124,11 +127,11 @@ Fase 0  [██████████] 100% — TypeScript, oxlint, oxfmt, tsx
 Fase 1  [██████████] 100% — Message, Role, ToolCall, ToolResult, Model types, Provider interface
 Fase 2  [██████████] 100% — ConsoleLogger, JsonlLogger, AppError base
 Fase 3  [██████████] 100% — Provider interface, OllamaProvider, OllamaModel, adapters
-Fase 4  [██████████] 100% — ToolRegistry, Tool abstract class, ollama wire-up
+Fase 4  [██████████] 100% — Tool interface, validate+execute, BashTool, Read/Write/ListDir
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
-Fase 6  [░░░░░░░░░░]   0%
-Fase 7  [░░░░░░░░░░]   0%
-Fase 8  [░░░░░░░░░░]   0%
+Fase 6  [██████████] 100% — InMemoryEventBus, EventStore, middleware, EventHandlerRegistry
+Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
+Fase 8  [██████████]  80% — Runtime class, step(), finish(), events, tools execution
 Fase 9  [░░░░░░░░░░]   0%
 Fase 10 [░░░░░░░░░░]   0%
 Fase 11 [░░░░░░░░░░]   0%
@@ -137,4 +140,4 @@ Fase 11 [░░░░░░░░░░]   0%
 ---
 
 _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/phases/`._
-_Próximo paso: Fase 6 — EventBus._
+_Próximo paso: Fase 9 — Observabilidad (Tracing + Metrics)._
