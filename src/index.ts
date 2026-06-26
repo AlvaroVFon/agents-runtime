@@ -1,9 +1,9 @@
 import { AgentName } from '@/core/agent/agent_definitions.js'
-import { createLoop } from './wire/wire.js'
+import { Wire } from './wire/wire.js'
 
 async function main() {
   const modelId = process.argv[2] ?? 'llama3.2:3b'
-  const loop = createLoop()
+  const loop = new Wire().createLoop()
 
   console.log(`Starting loop with agent=${AgentName.BUILDER} model=${modelId}`)
   const result = await loop.execute(

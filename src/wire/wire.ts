@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import Ollama from 'ollama'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
+import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
 import { OllamaProvider } from '@/adapters/providers/ollama/provider.adapter.js'
 import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
@@ -16,7 +17,6 @@ import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter
 import { InMemoryEventBus } from '@/adapters/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/adapters/events/event_store.adapter.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
-
 import { ReadFileTool } from '@/adapters/tools/system/read_file.tool.js'
 import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
 import { ListDirTool } from '@/adapters/tools/system/list_dir.tool.js'
@@ -26,91 +26,103 @@ import { StepLoop } from '@/adapters/loops/step_loop.adapter.js'
 
 const SESSIONS_DIR = 'sessions'
 
-export function bootstrap(): Runtime {
-  const sessionId = randomUUID()
-  const tools = registerTools()
-  const providers = registerProviders()
-  const agents = registerAgents(tools)
-  const { context, history } = wireContextAndHistory(sessionId)
-  const eventBus = wireEventBus(sessionId)
-  const config = { defaultModelId: 'llama3:latest', maxIterations: 3 }
-  const stateStore = new InMemoryStateStore()
-  const executionContext = new ExecutionContext(config)
-
-  console.log(`Session: ${sessionId}`)
-
-  return new Runtime(
-    providers.getAll(),
-    agents.getAll(),
-    context,
-    history,
-    eventBus,
-    tools.getAll(),
-    config,
-    stateStore,
-    executionContext,
-  )
+export interface WireConfig {
+  sessionsDir?: string
+  defaultModelId?: string
+  maxIterations?: number
 }
 
-function registerProviders(): ProvidersRegistry {
-  const providers = new ProvidersRegistry()
-  providers.register(new OllamaProvider(ProviderId.Ollama, Ollama))
+export class Wire {
+  readonly sessionId: string
 
-  return providers
-}
+  private readonly runtime: Runtime
 
-function registerAgents(tools: ToolRegistry): AgentsRegistry {
-  const allTools = tools.getAll()
-  const agents = new AgentsRegistry()
-  agents
-    .register(
-      new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, allTools),
+  constructor(config: WireConfig = {}) {
+    this.sessionId = randomUUID()
+
+    const tools = this.registerTools()
+    const providers = this.registerProviders()
+    const agents = this.registerAgents(tools)
+    const sessionDir = config.sessionsDir ?? SESSIONS_DIR
+    const { context, history } = this.wireContextAndHistory(sessionDir)
+    const eventBus = this.wireEventBus(sessionDir)
+    const defaultModelId = config.defaultModelId ?? 'llama3:latest'
+    const maxIterations = config.maxIterations ?? 3
+    const runtimeConfig: RuntimeConfig = { defaultModelId, maxIterations }
+    const stateStore = new InMemoryStateStore()
+    const executionContext = new ExecutionContext(runtimeConfig)
+
+    console.log(`Session: ${this.sessionId}`)
+
+    this.runtime = new Runtime(
+      providers.getAll(),
+      agents.getAll(),
+      context,
+      history,
+      eventBus,
+      tools.getAll(),
+      runtimeConfig,
+      stateStore,
+      executionContext,
     )
-    .register(
-      new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, allTools),
-    )
-    .register(
-      new SimpleAgent(
-        AgentName.EXPLORER,
-        AgentSystem.EXPLORER,
-        AgentDescription.EXPLORER,
-        allTools,
-      ),
-    )
-    .register(
-      new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, allTools),
-    )
+  }
 
-  return agents
-}
+  createLoop(): StepLoop {
+    return new StepLoop(this.runtime)
+  }
 
-function wireContextAndHistory(sessionId: string): { context: Context; history: JsonlHistory } {
-  const historyPath = `${SESSIONS_DIR}/${sessionId}_history.jsonl`
-  const consoleLogger = new ConsoleLogger('history')
-  const history = new JsonlHistory(consoleLogger, historyPath)
+  private registerProviders(): ProvidersRegistry {
+    const providers = new ProvidersRegistry()
+    providers.register(new OllamaProvider(ProviderId.Ollama, Ollama))
+    return providers
+  }
 
-  return { context: new Context(history, new SlidingWindowContextManager()), history }
-}
+  private registerAgents(tools: ToolRegistry): AgentsRegistry {
+    const allTools = tools.getAll()
+    const agents = new AgentsRegistry()
+    agents
+      .register(
+        new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, allTools),
+      )
+      .register(
+        new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, allTools),
+      )
+      .register(
+        new SimpleAgent(
+          AgentName.EXPLORER,
+          AgentSystem.EXPLORER,
+          AgentDescription.EXPLORER,
+          allTools,
+        ),
+      )
+      .register(
+        new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, allTools),
+      )
+    return agents
+  }
 
-function wireEventBus(sessionId: string): InMemoryEventBus {
-  const eventsPath = `${SESSIONS_DIR}/${sessionId}_events.jsonl`
-  const logger = new JsonlLogger({ filePath: eventsPath })
-  const eventStore = new InMemoryEventStore()
-  return new InMemoryEventBus({ logger, eventStore })
-}
+  private wireContextAndHistory(sessionDir: string): { context: Context; history: JsonlHistory } {
+    const historyPath = `${sessionDir}/${this.sessionId}_history.jsonl`
+    const consoleLogger = new ConsoleLogger('history')
+    const history = new JsonlHistory(consoleLogger, historyPath)
+    return { context: new Context(history, new SlidingWindowContextManager()), history }
+  }
 
-function registerTools(): ToolRegistry {
-  const toolRegistry = new ToolRegistry()
-  const [read_file, write_file, list_dir, bash] = [
-    new ReadFileTool(),
-    new WriteFileTool(),
-    new ListDirTool(),
-    new BashTool(),
-  ]
+  private wireEventBus(sessionDir: string): InMemoryEventBus {
+    const eventsPath = `${sessionDir}/${this.sessionId}_events.jsonl`
+    const logger = new JsonlLogger({ filePath: eventsPath })
+    const eventStore = new InMemoryEventStore()
+    return new InMemoryEventBus({ logger, eventStore })
+  }
 
-  return toolRegistry.register(read_file).register(write_file).register(list_dir).register(bash)
-}
-
-export function createLoop(): StepLoop {
-  return new StepLoop(bootstrap())
+  private registerTools(): ToolRegistry {
+    const toolRegistry = new ToolRegistry()
+    const [read_file, write_file, list_dir, bash] = [
+      new ReadFileTool(),
+      new WriteFileTool(),
+      new ListDirTool(),
+      new BashTool(),
+    ]
+    return toolRegistry.register(read_file).register(write_file).register(list_dir).register(bash)
+  }
 }
