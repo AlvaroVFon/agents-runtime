@@ -2,17 +2,20 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
-import { Tool } from '@/core/tool/tool.js'
-import type { ToolResult } from '@/core/tool/types.js'
+import type { Tool } from '@/core/tool/tool.js'
+import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
 
-class StubTool extends Tool {
+class StubTool implements Tool {
   readonly name: string
   readonly description = 'A stub tool'
-  readonly parameters = {}
+  readonly parameters: ToolParameters = { properties: {} }
 
   constructor(name: string) {
-    super()
     this.name = name
+  }
+
+  validate(): ValidationResult<Record<string, unknown>> {
+    return { ok: true, args: {} }
   }
 
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {

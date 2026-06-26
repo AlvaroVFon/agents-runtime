@@ -1,16 +1,20 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.js'
+import type { ToolParameters, ValidationResult } from '@/core/tool/types.js'
 import { toolAdapter } from '@/libs/providers/ollama/tool.adapter.js'
-class TestTool extends Tool {
+class TestTool implements Tool {
   readonly name = 'test_func'
   readonly description = 'A test function'
-  readonly parameters = {
-    type: 'object' as const,
+  readonly parameters: ToolParameters = {
     properties: {
-      input: { type: 'string' as const },
+      input: { type: 'string' },
     },
+  }
+
+  validate(args: Record<string, unknown>): ValidationResult<Record<string, unknown>> {
+    return { ok: true, args }
   }
 
   async execute(
@@ -34,6 +38,113 @@ describe('ToolAdapter', () => {
     it('returns empty array for no tools', () => {
       const result = toolAdapter.toOllama([])
       assert.deepStrictEqual(result, [])
+    })
+
+    it('translates ToolParameters to JSON Schema with required field', () => {
+      class RequiredTool implements Tool {
+        readonly name = 'with_required'
+        readonly description = 'has required'
+        readonly parameters: ToolParameters = {
+          properties: {
+            name: { type: 'string', description: 'the name' },
+            age: { type: 'number' },
+          },
+          required: ['name'],
+        }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new RequiredTool()])
+
+      assert.strictEqual(result[0]!.function.parameters?.type, 'object')
+      assert.deepStrictEqual(result[0]!.function.parameters?.required, ['name'])
+      assert.ok(result[0]!.function.parameters?.properties)
+    })
+
+    it('translates nested object properties', () => {
+      class NestedTool implements Tool {
+        readonly name = 'nested'
+        readonly description = 'has nested'
+        readonly parameters: ToolParameters = {
+          properties: {
+            user: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                age: { type: 'number' },
+              },
+            },
+          },
+        }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new NestedTool()])
+      const user = result[0]!.function.parameters?.properties?.['user'] as Record<string, unknown>
+
+      assert.ok(user)
+      assert.strictEqual(user['type'], 'object')
+      assert.ok(user['properties'])
+    })
+
+    it('translates array items', () => {
+      class ArrayTool implements Tool {
+        readonly name = 'arr'
+        readonly description = 'has array'
+        readonly parameters: ToolParameters = {
+          properties: {
+            tags: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+          },
+        }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new ArrayTool()])
+      const tags = result[0]!.function.parameters?.properties?.['tags'] as Record<string, unknown>
+
+      assert.strictEqual(tags['type'], 'array')
+      assert.ok(tags['items'])
+    })
+
+    it('translates enum values', () => {
+      class EnumTool implements Tool {
+        readonly name = 'with_enum'
+        readonly description = 'has enum'
+        readonly parameters: ToolParameters = {
+          properties: {
+            color: { type: 'string', enum: ['red', 'green', 'blue'] },
+          },
+        }
+        validate(): ValidationResult<Record<string, unknown>> {
+          return { ok: true, args: {} }
+        }
+        async execute() {
+          return { toolCallId: '', output: '' }
+        }
+      }
+
+      const result = toolAdapter.toOllama([new EnumTool()])
+      const color = result[0]!.function.parameters?.properties?.['color'] as Record<string, unknown>
+
+      assert.deepStrictEqual(color['enum'], ['red', 'green', 'blue'])
     })
   })
 

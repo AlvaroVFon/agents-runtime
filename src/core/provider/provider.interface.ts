@@ -1,13 +1,17 @@
-import type { ToolRegistry } from '@/core/tool/tool_registry.js'
+import type { Tool } from '@/core/tool/tool.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelInfo, ModelOptions } from '@/core/model/types.js'
 import type { ProviderHealth } from './types.js'
 
+export interface GetModelConfig {
+  tools: Tool<unknown>[]
+  modelOptions?: ModelOptions
+}
+
 export interface Provider {
   readonly providerId: string
-  readonly toolRegistry: ToolRegistry
 
-  getModel(modelId: string, options?: ModelOptions): Promise<Model>
+  getModel(modelId: string, config: GetModelConfig): Promise<Model>
   listModels(): Promise<ModelInfo[]>
   health(): Promise<ProviderHealth>
 }

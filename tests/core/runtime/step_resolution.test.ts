@@ -8,15 +8,11 @@ import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import type { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { FinishReason } from '@/core/model/types.js'
-
-const noopToolRegistry = { register: () => {}, getAll: () => [], get: () => { throw new Error('not implemented') } } as unknown as ToolRegistry
 
 function mockProvider(id: string, hasModel: boolean): Provider {
   return {
     providerId: id,
-    toolRegistry: noopToolRegistry,
     getModel: async (modelId: string) => {
       if (!hasModel) throw new Error(`model ${modelId} not found on ${id}`)
       return createMockModel(id, modelId)
@@ -84,7 +80,7 @@ describe('step() — agent and model resolution', () => {
   it('resolves an existing agent and model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', true)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, { defaultModelId: 'llama3' })
+    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'llama3' })
     runtime.start('alice', 'hello')
     const result = await runtime.step()
     assert.strictEqual(result.stopReason, null)
@@ -94,7 +90,7 @@ describe('step() — agent and model resolution', () => {
   it('returns no_agent when agent is not found', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', true)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, { defaultModelId: 'llama3' })
+    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'llama3' })
     runtime.start('bob', 'hello')
     const result = await runtime.step()
     assert.strictEqual(result.stopReason, StopReason.NO_AGENT)
@@ -104,7 +100,7 @@ describe('step() — agent and model resolution', () => {
   it('returns no_provider when no provider has the model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', false)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, { defaultModelId: 'nonexistent' })
+    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'nonexistent' })
     runtime.start('alice', 'hello')
     const result = await runtime.step()
     assert.strictEqual(result.stopReason, StopReason.NO_PROVIDER)
@@ -115,19 +111,17 @@ describe('step() — agent and model resolution', () => {
     const callOrder: string[] = []
     const p1: Provider = {
       providerId: 'p1',
-      toolRegistry: noopToolRegistry,
       getModel: async (id: string) => { callOrder.push('p1'); throw new Error('not found') },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
     const p2: Provider = {
       providerId: 'p2',
-      toolRegistry: noopToolRegistry,
       getModel: async (id: string) => { callOrder.push('p2'); return createMockModel('p2', id) },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
-    const runtime = new Runtime([p1, p2], [mockAgent('alice')], context, history as never, eventBus, { defaultModelId: 'm' })
+    const runtime = new Runtime([p1, p2], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'm' })
     runtime.start('alice', 'hi')
     const result = await runtime.step()
     assert.deepStrictEqual(callOrder, ['p1', 'p2'])
@@ -138,12 +132,11 @@ describe('step() — agent and model resolution', () => {
     let capturedModelId = ''
     const provider: Provider = {
       providerId: 'p',
-      toolRegistry: noopToolRegistry,
       getModel: async (id: string) => { capturedModelId = id; return createMockModel('p', id) },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
-    const runtime = new Runtime([provider], [mockAgent('alice')], context, history as never, eventBus, { defaultModelId: 'default' })
+    const runtime = new Runtime([provider], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'default' })
     runtime.start('alice', 'hi', 'custom-llm')
     await runtime.step()
     assert.strictEqual(capturedModelId, 'custom-llm')
@@ -153,26 +146,25 @@ describe('step() — agent and model resolution', () => {
     let capturedModelId = ''
     const provider: Provider = {
       providerId: 'p',
-      toolRegistry: noopToolRegistry,
       getModel: async (id: string) => { capturedModelId = id; return createMockModel('p', id) },
       listModels: async () => [],
       health: async () => ({ status: HealthStatus.OK }),
     }
-    const runtime = new Runtime([provider], [mockAgent('alice')], context, history as never, eventBus, { defaultModelId: 'fallback-model' })
+    const runtime = new Runtime([provider], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'fallback-model' })
     runtime.start('alice', 'hi')
     await runtime.step()
     assert.strictEqual(capturedModelId, 'fallback-model')
   })
 
   it('sets status to error on no_agent', async () => {
-    const runtime = new Runtime([mockProvider('p', true)], [mockAgent('alice')], context, history as never, eventBus, { defaultModelId: 'm' })
+    const runtime = new Runtime([mockProvider('p', true)], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'm' })
     runtime.start('bob', 'hi')
     await runtime.step()
     assert.strictEqual(runtime.getState().status, RuntimeStatus.ERROR)
   })
 
   it('sets status to error on no_provider', async () => {
-    const runtime = new Runtime([mockProvider('p', false)], [mockAgent('alice')], context, history as never, eventBus, { defaultModelId: 'm' })
+    const runtime = new Runtime([mockProvider('p', false)], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'm' })
     runtime.start('alice', 'hi')
     await runtime.step()
     assert.strictEqual(runtime.getState().status, RuntimeStatus.ERROR)

@@ -13,19 +13,36 @@ import { JsonlHistory } from '@/libs/history/jsonl_history.js'
 import { JsonlLogger } from '@/libs/logger/adapters/jsonl_logger.adapter.js'
 import { InMemoryEventBus } from '@/libs/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/libs/events/event_store.adapter.js'
+import { AgentSystem } from '@/libs/agents/agent_system.js'
+import { AgentDescription } from '@/libs/agents/agent_description.js'
+import { ReadFileTool } from '@/libs/tools/system/read_file.tool.js'
+import { WriteFileTool } from '@/libs/tools/system/write_file.tool.js'
+import { ListDirTool } from '@/libs/tools/system/list_dir.tool.js'
+import { BashTool } from '@/libs/tools/system/bash.tool.js'
 
 export function bootstrap(): Runtime {
-  const providers = registerProviders()
-  const agents = registerAgents()
-  const { context, history } = wireContextAndHistory()
-  const eventBus = wireEventBus()
+  const [providers, agents, { context, history }, eventBus, tools] = [
+    registerProviders(),
+    registerAgents(),
+    wireContextAndHistory(),
+    wireEventBus(),
+    registerTools(),
+  ]
 
-  return new Runtime(providers.getAll(), agents.getAll(), context, history, eventBus, { defaultModelId: 'llama3:latest' })
+  return new Runtime(
+    providers.getAll(),
+    agents.getAll(),
+    context,
+    history,
+    eventBus,
+    tools.getAll(),
+    { defaultModelId: 'llama3:latest' },
+  )
 }
 
 function registerProviders(): ProvidersRegistry {
   const providers = new ProvidersRegistry()
-  providers.register(new OllamaProvider(ProviderId.Ollama, Ollama, new ToolRegistry()))
+  providers.register(new OllamaProvider(ProviderId.Ollama, Ollama))
 
   return providers
 }
@@ -33,38 +50,12 @@ function registerProviders(): ProvidersRegistry {
 function registerAgents(): AgentsRegistry {
   const agents = new AgentsRegistry()
   agents
+    .register(new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, []))
+    .register(new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, []))
     .register(
-      new SimpleAgent(
-        AgentName.PLANNER,
-        'You are a planner agent that can create plans and strategies to achieve goals.',
-        'The planner agent is responsible for creating plans and strategies to achieve goals. It can break down complex tasks into smaller, manageable steps and provide guidance on how to execute them.',
-        [],
-      ),
+      new SimpleAgent(AgentName.EXPLORER, AgentSystem.EXPLORER, AgentDescription.EXPLORER, []),
     )
-    .register(
-      new SimpleAgent(
-        AgentName.BUILDER,
-        'You are a builder agent that can create and build solutions to problems.',
-        'The builder agent is responsible for creating and building solutions to problems. It can take plans and strategies created by the planner agent and turn them into actionable steps, providing guidance on how to execute them.',
-        [],
-      ),
-    )
-    .register(
-      new SimpleAgent(
-        AgentName.EXPLORER,
-        'You are an explorer agent that can explore and discover new information.',
-        'The explorer agent is responsible for exploring and discovering new information. It can investigate unknown areas, gather data, and provide insights based on its findings.',
-        [],
-      ),
-    )
-    .register(
-      new SimpleAgent(
-        AgentName.GENERAL,
-        'You are a general agent that can perform a variety of tasks.',
-        'The general agent is responsible for handling a wide range of tasks. It can assist with various activities, provide information, and support other agents as needed.',
-        [],
-      ),
-    )
+    .register(new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, []))
 
   return agents
 }
@@ -81,4 +72,16 @@ function wireEventBus(): InMemoryEventBus {
   const logger = new JsonlLogger()
   const eventStore = new InMemoryEventStore()
   return new InMemoryEventBus({ logger, eventStore })
+}
+
+function registerTools(): ToolRegistry {
+  const toolRegistry = new ToolRegistry()
+  const [read_file, write_file, list_dir, bash] = [
+    new ReadFileTool(),
+    new WriteFileTool(),
+    new ListDirTool(),
+    new BashTool(),
+  ]
+
+  return toolRegistry.register(read_file).register(write_file).register(list_dir).register(bash)
 }

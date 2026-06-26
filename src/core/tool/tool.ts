@@ -1,9 +1,10 @@
-import type { ToolResult } from '@/core/tool/types.js'
+import type { ToolParameters, ToolResult, ValidationResult } from './types.js'
 
-export abstract class Tool {
-  abstract readonly name: string
-  abstract readonly description: string
-  abstract readonly parameters: Record<string, unknown>
+export interface Tool<TArgs = unknown> {
+  readonly name: string
+  readonly description: string
+  readonly parameters: ToolParameters
 
-  abstract execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult>
+  validate(args: Record<string, unknown>): ValidationResult<TArgs>
+  execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult>
 }

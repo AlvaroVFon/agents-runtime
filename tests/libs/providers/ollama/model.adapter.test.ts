@@ -2,8 +2,9 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Ollama, ChatResponse } from 'ollama'
-import { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
+import type { ToolParameters } from '@/core/tool/types.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OllamaModel } from '@/libs/providers/ollama/model.adapter.js'
 import { Role } from '@/core/types/message.js'
@@ -238,10 +239,11 @@ describe('OllamaModel', () => {
     it('reflects the tools passed from registry', () => {
       const client = createMockClient({})
       const registry = new ToolRegistry()
-      const stub = new (class extends Tool {
+      const stub = new (class implements Tool {
         readonly name = 'ping'
         readonly description = 'A ping tool'
-        readonly parameters = {}
+        readonly parameters: ToolParameters = { properties: {} }
+        validate = (): { ok: true; args: Record<string, unknown> } => ({ ok: true, args: {} })
         execute = async (args: Record<string, unknown>, toolCallId: string) => ({
           toolCallId,
           output: 'pong',

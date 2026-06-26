@@ -6,6 +6,7 @@ import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role } from '@/core/types/message.js'
 import { FinishReason } from '@/core/model/types.js'
 import type { Agent } from '@/core/agent/agent.js'
+import type { Tool } from '@/core/tool/tool.js'
 import {
   type RuntimeConfig,
   type RuntimeState,
@@ -24,6 +25,7 @@ export class Runtime {
     private readonly context: Context,
     private readonly history: History,
     private readonly eventBus: EventBus,
+    private readonly tools: Tool[],
     private readonly config: RuntimeConfig,
   ) {}
 
@@ -69,7 +71,7 @@ export class Runtime {
     let model: Model | null = null
     for (const provider of this.providers) {
       try {
-        model = await provider.getModel(modelId)
+        model = await provider.getModel(modelId, { tools: this.tools })
         break
       } catch {
         continue

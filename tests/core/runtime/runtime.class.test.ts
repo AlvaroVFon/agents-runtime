@@ -6,7 +6,6 @@ import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import type { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
 import { RuntimeStatus } from '@/core/runtime/runtime.interfaces.js'
 import { Role } from '@/core/types/message.js'
@@ -27,7 +26,6 @@ function createMockProvider(): Provider {
   })
   return {
     providerId: 'mock',
-    toolRegistry: { register: () => {}, getAll: () => [], get: () => { throw new Error('not implemented') } } as unknown as ToolRegistry,
     getModel,
     listModels: async () => [],
     health: async () => ({ status: HealthStatus.OK }),
@@ -72,6 +70,7 @@ function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
     createMockContext(),
     createMockContext().history as unknown as History,
     createMockEventBus(),
+    [],
     { defaultModelId: 'test-model', ...config },
   )
 }
@@ -150,6 +149,7 @@ describe('Runtime class', () => {
     const r = new Runtime(
       [createMockProvider()], [createMockAgent()],
       createMockContext(), history, createMockEventBus(),
+      [],
       { defaultModelId: 'm' },
     )
     r.start('test-agent', 'hello there')
