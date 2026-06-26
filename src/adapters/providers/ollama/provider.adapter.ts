@@ -54,7 +54,7 @@ export class OllamaProvider implements Provider {
   }
 
   private findContextLength(info: ShowResponse): number {
-    for (const [key, value] of info.model_info) {
+    for (const [key, value] of Object.entries(info.model_info)) {
       if (typeof value === 'number' && /context_length|num_ctx/i.test(key)) {
         return value
       }

@@ -21,6 +21,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Fatal error:', err)
+  console.error('Fatal error:', err instanceof Error ? err.message : err)
+  if (err instanceof Error && err.stack) {
+    console.error('Stack:', err.stack)
+  }
   process.exit(1)
 })
