@@ -21,13 +21,11 @@ import { ListDirTool } from '@/libs/tools/system/list_dir.tool.js'
 import { BashTool } from '@/libs/tools/system/bash.tool.js'
 
 export function bootstrap(): Runtime {
-  const [providers, agents, { context, history }, eventBus, tools] = [
-    registerProviders(),
-    registerAgents(),
-    wireContextAndHistory(),
-    wireEventBus(),
-    registerTools(),
-  ]
+  const tools = registerTools()
+  const providers = registerProviders()
+  const agents = registerAgents(tools)
+  const { context, history } = wireContextAndHistory()
+  const eventBus = wireEventBus()
 
   return new Runtime(
     providers.getAll(),
@@ -47,15 +45,16 @@ function registerProviders(): ProvidersRegistry {
   return providers
 }
 
-function registerAgents(): AgentsRegistry {
+function registerAgents(tools: ToolRegistry): AgentsRegistry {
+  const allTools = tools.getAll()
   const agents = new AgentsRegistry()
   agents
-    .register(new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, []))
-    .register(new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, []))
+    .register(new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, allTools))
+    .register(new SimpleAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, allTools))
     .register(
-      new SimpleAgent(AgentName.EXPLORER, AgentSystem.EXPLORER, AgentDescription.EXPLORER, []),
+      new SimpleAgent(AgentName.EXPLORER, AgentSystem.EXPLORER, AgentDescription.EXPLORER, allTools),
     )
-    .register(new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, []))
+    .register(new SimpleAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, allTools))
 
   return agents
 }

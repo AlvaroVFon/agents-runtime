@@ -5,7 +5,7 @@ import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role, type Message } from '@/core/types/message.js'
 import { FinishReason, type ModelResponse } from '@/core/model/types.js'
-import type { ToolResult } from '@/core/tool/types.js'
+import type { ToolCall, ToolResult } from '@/core/tool/types.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { Tool } from '@/core/tool/tool.js'
 import {
@@ -63,7 +63,23 @@ export class Runtime {
     const response = await this.executeAgent(agent, model)
     this.recordAssistantResponse(response)
 
-    const { shouldContinue, stopReason, toolResults } = this.determineStepOutcome(response)
+    let toolResults: ToolResult[] = []
+    let shouldContinue = false
+    let stopReason: StopReason | null = null
+
+    if (response.toolCalls && response.toolCalls.length > 0) {
+      toolResults = await this.executeTools(agent, response.toolCalls)
+      shouldContinue = true
+    } else {
+      const outcome = this.determineStopReason(response)
+      shouldContinue = outcome.shouldContinue
+      stopReason = outcome.stopReason
+    }
+
+    if (this.state.currentIteration >= (this.config.maxIterations ?? 25)) {
+      shouldContinue = false
+      stopReason = StopReason.MAX_ITERATIONS
+    }
 
     return {
       iteration: this.state.currentIteration,
@@ -149,25 +165,45 @@ export class Runtime {
     this.state.accumulatedUsage.totalTokens += response.usage.totalTokens
   }
 
-  private determineStepOutcome(response: ModelResponse): {
-    shouldContinue: boolean
-    stopReason: StopReason | null
-    toolResults: ToolResult[]
+  private determineStopReason(response: ModelResponse): {
+    shouldContinue: false
+    stopReason: StopReason
   } {
-    if (response.toolCalls && response.toolCalls.length > 0) {
-      return { shouldContinue: true, stopReason: null, toolResults: [] }
-    }
-
     switch (response.finishReason) {
       case FinishReason.STOP:
-        return { shouldContinue: false, stopReason: StopReason.COMPLETED, toolResults: [] }
+        return { shouldContinue: false, stopReason: StopReason.COMPLETED }
       case FinishReason.LENGTH:
-        return { shouldContinue: false, stopReason: StopReason.MAX_TOKENS, toolResults: [] }
+        return { shouldContinue: false, stopReason: StopReason.MAX_TOKENS }
       case FinishReason.ERROR:
-        return { shouldContinue: false, stopReason: StopReason.ERROR, toolResults: [] }
+        return { shouldContinue: false, stopReason: StopReason.ERROR }
       default:
-        return { shouldContinue: false, stopReason: null, toolResults: [] }
+        return { shouldContinue: false, stopReason: StopReason.ERROR }
     }
+  }
+
+  private async executeTools(agent: Agent, toolCalls: ToolCall[]): Promise<ToolResult[]> {
+    const results = await Promise.all(
+      toolCalls.map(async (tc) => {
+        const tool = agent.tools.find((t) => t.name === tc.name)
+        if (!tool) {
+          return { toolCallId: tc.id, output: `Error: tool "${tc.name}" not found` }
+        }
+        try {
+          return await tool.execute(tc.arguments, tc.id)
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          return { toolCallId: tc.id, output: `Error: ${msg}` }
+        }
+      }),
+    )
+
+    this.state.toolCallsExecuted += results.length
+
+    for (const tr of results) {
+      this.history.add({ role: Role.TOOL, toolCallId: tr.toolCallId, content: tr.output } as Message)
+    }
+
+    return results
   }
 
   private initialState(): RuntimeState {
