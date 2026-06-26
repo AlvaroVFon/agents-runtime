@@ -34,6 +34,9 @@ export class Runtime {
     private readonly tools: Tool[],
     private readonly config: RuntimeConfig,
     private readonly store: StateStore,
+    private readonly createExecutionContext: (
+      config: RuntimeConfig,
+    ) => ExecutionContext = ExecutionContext.create,
   ) {}
 
   start(agentName: string, task: string, modelId?: string): void {
@@ -42,7 +45,7 @@ export class Runtime {
       throw new Error(`Agent '${agentName}' not found`)
     }
 
-    this.executionContext = ExecutionContext.create(this.config)
+    this.executionContext = this.createExecutionContext(this.config)
     this.stateMachine.start(agentName, task, modelId)
     this.eventBus.emit(EventType.RUNTIME_START, {}, this.eventContext)
 

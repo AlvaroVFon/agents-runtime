@@ -1,5 +1,6 @@
 import Ollama from 'ollama'
 import { Runtime } from '@/core/runtime/runtime.js'
+import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { OllamaProvider } from '@/adapters/providers/ollama/provider.adapter.js'
 import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
@@ -26,6 +27,8 @@ export function bootstrap(): Runtime {
   const agents = registerAgents(tools)
   const { context, history } = wireContextAndHistory()
   const eventBus = wireEventBus()
+  const config = { defaultModelId: 'llama3:latest' }
+  const stateStore = new InMemoryStateStore()
 
   return new Runtime(
     providers.getAll(),
@@ -34,8 +37,9 @@ export function bootstrap(): Runtime {
     history,
     eventBus,
     tools.getAll(),
-    { defaultModelId: 'llama3:latest' },
-    new InMemoryStateStore(),
+    config,
+    stateStore,
+    ExecutionContext.create,
   )
 }
 
