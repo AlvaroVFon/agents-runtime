@@ -4,6 +4,7 @@ import type { History } from '@/core/history/history.js'
 import type { ModelResponse } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import type { ToolResult } from '@/core/tool/types.js'
+import type { Message } from '@/core/types/message.js'
 import type { Agent } from '@/core/agent/agent.js'
 
 export type StopReason = 'completed' | 'max_iterations' | 'cancelled' | 'error' | 'no_agent' | 'no_provider'
@@ -50,12 +51,95 @@ export interface RuntimeConfig {
   stopOnError?: boolean
 }
 
+const INITIAL_STATE: RuntimeState = {
+  status: 'idle',
+  agentName: null,
+  task: null,
+  modelId: null,
+  currentIteration: 0,
+  toolCallsExecuted: 0,
+  startTime: null,
+  accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+}
+
 export class Runtime {
+  private state: RuntimeState = { ...INITIAL_STATE }
+
   constructor(
-    public readonly providers: Provider[],
-    public readonly agents: Agent[],
-    public readonly context: Context,
-    public readonly history: History,
-    public readonly eventBus: EventBus,
+    private readonly providers: Provider[],
+    private readonly agents: Agent[],
+    private readonly context: Context,
+    private readonly history: History,
+    private readonly eventBus: EventBus,
+    private readonly config: RuntimeConfig,
   ) {}
+
+  start(agentName: string, task: string, modelId?: string): void {
+    if (this.state.status !== 'idle') {
+      throw new Error('Runtime already started')
+    }
+
+    this.state = {
+      status: 'running',
+      agentName,
+      task,
+      modelId: modelId ?? null,
+      currentIteration: 0,
+      toolCallsExecuted: 0,
+      startTime: Date.now(),
+      accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    }
+
+    this.history.add({ role: 'user', content: task } satisfies Message)
+  }
+
+  async step(): Promise<StepResult> {
+    if (this.state.status !== 'running') {
+      throw new Error('Runtime is not running')
+    }
+
+    this.state.currentIteration++
+
+    return {
+      iteration: this.state.currentIteration,
+      response: {
+        content: '',
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        finishReason: 'stop' as const,
+        modelId: this.state.modelId ?? this.config.defaultModelId,
+      },
+      toolResults: [],
+      shouldContinue: false,
+      stopReason: null,
+    }
+  }
+
+  finish(): RuntimeResult {
+    if (this.state.status !== 'running') {
+      throw new Error('Runtime is not running')
+    }
+
+    const durationMs = this.state.startTime !== null ? Date.now() - this.state.startTime : 0
+
+    const result: RuntimeResult = {
+      output: '',
+      stopReason: 'completed',
+      iterations: this.state.currentIteration,
+      toolCallsExecuted: this.state.toolCallsExecuted,
+      usage: { ...this.state.accumulatedUsage },
+      durationMs,
+    }
+
+    this.state.status = 'idle'
+
+    return result
+  }
+
+  getState(): RuntimeState {
+    return { ...this.state }
+  }
+
+  reset(): void {
+    this.state = { ...INITIAL_STATE }
+  }
 }

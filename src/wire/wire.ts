@@ -20,7 +20,7 @@ export function bootstrap(): Runtime {
   const { context, history } = wireContextAndHistory()
   const eventBus = wireEventBus()
 
-  return new Runtime(providers.getAll(), agents.getAll(), context, history, eventBus)
+  return new Runtime(providers.getAll(), agents.getAll(), context, history, eventBus, { defaultModelId: 'llama3:latest' })
 }
 
 function registerProviders(): ProvidersRegistry {

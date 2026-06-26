@@ -1,0 +1,146 @@
+import { describe, it, beforeEach } from 'node:test'
+import assert from 'node:assert'
+import { Runtime } from '@/core/runtime/runtime.js'
+import type { Agent } from '@/core/agent/agent.js'
+import type { Context } from '@/core/context/context.js'
+import type { EventBus } from '@/core/events/event_bus.interface.js'
+import type { History } from '@/core/history/history.js'
+import type { Provider } from '@/core/provider/provider.interface.js'
+import type { ToolRegistry } from '@/core/tool/tool_registry.js'
+import type { RuntimeConfig } from '@/core/runtime/runtime.js'
+
+function createMockProvider(): Provider {
+  return {
+    providerId: 'mock',
+    toolRegistry: { register: () => {}, getAll: () => [], get: () => { throw new Error('not implemented') } } as unknown as ToolRegistry,
+    getModel: async () => { throw new Error('not implemented') },
+    listModels: async () => [],
+    health: async () => ({ status: 'ok' }),
+  }
+}
+
+function createMockAgent(name = 'test-agent'): Agent {
+  return {
+    name,
+    system: '',
+    description: '',
+    tools: [],
+    execute: async () => ({ content: '', usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 }, finishReason: 'stop', modelId: 'mock' }),
+  }
+}
+
+function createMockContext(): Context {
+  return {
+    history: { messages: [], messageTokens: [], totalTokens: 0, length: 0, add: () => {}, clear: () => {} },
+    contextManager: { trim: () => ({ messages: [], tokens: [] }) },
+    getWindow: () => ({ messages: [], tokens: [] }),
+    addAndWindow: () => ({ messages: [], tokens: [] }),
+  }
+}
+
+function createMockEventBus(): EventBus {
+  return {
+    emit: () => {},
+    on: () => ({ [Symbol.dispose]: () => {} }),
+    once: () => ({ [Symbol.dispose]: () => {} }),
+    off: () => {},
+    removeAllListeners: () => {},
+    use: () => ({ [Symbol.dispose]: () => {} }),
+    getStore: () => undefined,
+  }
+}
+
+function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
+  return new Runtime(
+    [createMockProvider()],
+    [createMockAgent()],
+    createMockContext(),
+    createMockContext().history as unknown as History,
+    createMockEventBus(),
+    { defaultModelId: 'test-model', ...config },
+  )
+}
+
+describe('Runtime class', () => {
+  let runtime: Runtime
+
+  beforeEach(() => { runtime = makeRuntime() })
+
+  it('starts in idle state', () => {
+    const s = runtime.getState()
+    assert.strictEqual(s.status, 'idle')
+    assert.strictEqual(s.currentIteration, 0)
+  })
+
+  it('start() transitions to running', () => {
+    runtime.start('test-agent', 'do something')
+    const s = runtime.getState()
+    assert.strictEqual(s.status, 'running')
+    assert.strictEqual(s.agentName, 'test-agent')
+    assert.strictEqual(s.task, 'do something')
+  })
+
+  it('start() with modelId stores it', () => {
+    runtime.start('test-agent', 'task', 'custom-model')
+    assert.strictEqual(runtime.getState().modelId, 'custom-model')
+  })
+
+  it('start() without modelId leaves it null', () => {
+    runtime.start('test-agent', 'task')
+    assert.strictEqual(runtime.getState().modelId, null)
+  })
+
+  it('start() throws if already running', () => {
+    runtime.start('test-agent', 'task')
+    assert.throws(() => runtime.start('test-agent', 'another'), { message: /already started/i })
+  })
+
+  it('step() throws if not running', async () => {
+    await assert.rejects(() => runtime.step(), { message: /not running/i })
+  })
+
+  it('step() increments iteration', async () => {
+    runtime.start('test-agent', 'task')
+    await runtime.step()
+    assert.strictEqual(runtime.getState().currentIteration, 1)
+    await runtime.step()
+    assert.strictEqual(runtime.getState().currentIteration, 2)
+  })
+
+  it('finish() returns RuntimeResult and resets to idle', () => {
+    runtime.start('test-agent', 'task', 'm1')
+    const result = runtime.finish()
+    assert.ok(result.durationMs >= 0)
+    assert.strictEqual(result.iterations, 0)
+    assert.strictEqual(runtime.getState().status, 'idle')
+  })
+
+  it('finish() throws if not running', () => {
+    assert.throws(() => runtime.finish(), { message: /not running/i })
+  })
+
+  it('reset() clears state to idle defaults', () => {
+    runtime.start('test-agent', 'task')
+    runtime.reset()
+    const s = runtime.getState()
+    assert.strictEqual(s.status, 'idle')
+    assert.strictEqual(s.agentName, null)
+    assert.strictEqual(s.currentIteration, 0)
+  })
+
+  it('start() adds user message to history', () => {
+    const history = createMockContext().history as unknown as History
+    const called: unknown[] = []
+    history.add = (msg: unknown) => { called.push(msg) }
+    const r = new Runtime(
+      [createMockProvider()], [createMockAgent()],
+      createMockContext(), history, createMockEventBus(),
+      { defaultModelId: 'm' },
+    )
+    r.start('test-agent', 'hello there')
+    assert.strictEqual(called.length, 1)
+    const msg = called[0] as { role: string; content: string }
+    assert.strictEqual(msg.role, 'user')
+    assert.strictEqual(msg.content, 'hello there')
+  })
+})
