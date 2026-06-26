@@ -120,6 +120,30 @@ export class Runtime {
     return result
   }
 
+  stop(): RuntimeResult {
+    const currentStatus = this.stateMachine.getState().status
+    if (currentStatus !== RuntimeStatus.RUNNING && currentStatus !== RuntimeStatus.ERROR) {
+      throw new Error('Runtime is not running')
+    }
+
+    this.executionContext.cancel()
+    this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
+
+    const finalState = this.stateMachine.getState()
+    const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
+
+    this.stateMachine.setIdle()
+
+    return {
+      output: '',
+      stopReason: StopReason.CANCELLED,
+      iterations: finalState.currentIteration,
+      toolCallsExecuted: finalState.toolCallsExecuted,
+      usage: { ...finalState.accumulatedUsage },
+      durationMs,
+    }
+  }
+
   getState(): RuntimeState {
     return this.stateMachine.getState()
   }

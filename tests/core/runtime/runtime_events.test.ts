@@ -136,6 +136,23 @@ describe('Runtime events', () => {
     assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_STOP))
   })
 
+  it('emits RUNTIME_STOP on stop()', () => {
+    const runtime = new Runtime(
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [makeAgent(async () => stubResponse())],
+      makeContext(history),
+      history,
+      makeEventBus(),
+      [],
+      { defaultModelId: 'm' },
+      new InMemoryStateStore(),
+      new ExecutionContext({ defaultModelId: 'm' }),
+    )
+    runtime.start('a', 'task')
+    runtime.stop()
+    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_STOP))
+  })
+
   it('emits AGENT_STEP, MODEL_REQUEST, MODEL_RESPONSE during step()', async () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],

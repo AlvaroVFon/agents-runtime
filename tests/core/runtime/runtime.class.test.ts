@@ -9,7 +9,7 @@ import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
-import { RuntimeStatus } from '@/core/runtime/runtime.interfaces.js'
+import { RuntimeStatus, StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { Role } from '@/core/types/message.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import type { Model } from '@/core/model/model.interface.js'
@@ -162,6 +162,23 @@ describe('Runtime class', () => {
 
   it('finish() throws if not running', () => {
     assert.throws(() => runtime.finish(), { message: /not running/i })
+  })
+
+  it('stop() returns result with StopReason.CANCELLED', () => {
+    runtime.start('test-agent', 'task')
+    const result = runtime.stop()
+    assert.strictEqual(result.stopReason, StopReason.CANCELLED)
+    assert.ok(result.durationMs >= 0)
+  })
+
+  it('stop() sets status to IDLE', () => {
+    runtime.start('test-agent', 'task')
+    runtime.stop()
+    assert.strictEqual(runtime.getState().status, RuntimeStatus.IDLE)
+  })
+
+  it('stop() throws if runtime is idle', () => {
+    assert.throws(() => runtime.stop(), { message: /not running/i })
   })
 
   it('reset() clears state to idle defaults', () => {
