@@ -35,6 +35,7 @@
     logger/        — Logger interface
     model/         — Model interface + ModelOptions, ModelResponse, StreamChunk types
     provider/      — Provider interface + ProviderHealth types + ProviderId enum
+    loop/          — Loop interface
     runtime/       — Runtime
     state/         — StateStore interface
     tool/          — Tool abstract class + ToolRegistry + ToolCall, ToolResult types
@@ -51,6 +52,7 @@
     events/        — InMemoryEventBus, InMemoryEventStore, EventHandlerRegistry
     history/       — JsonlHistory, async utilities
     logger/        — ConsoleLogger, JsonlLogger adapters
+    loops/         — StepLoop
     providers/     — Provider implementations (ollama/, future providers)
     state/         — InMemoryStateStore
     tools/         — System tool implementations (ReadFile, WriteFile, Bash, ListDir)

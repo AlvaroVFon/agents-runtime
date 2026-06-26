@@ -20,6 +20,7 @@ import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
 import { ListDirTool } from '@/adapters/tools/system/list_dir.tool.js'
 import { BashTool } from '@/adapters/tools/system/bash.tool.js'
 import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent_definitions.js'
+import { StepLoop } from '@/adapters/loops/step_loop.adapter.js'
 
 export function bootstrap(): Runtime {
   const tools = registerTools()
@@ -100,4 +101,8 @@ function registerTools(): ToolRegistry {
   ]
 
   return toolRegistry.register(read_file).register(write_file).register(list_dir).register(bash)
+}
+
+export function createLoop(): StepLoop {
+  return new StepLoop(bootstrap())
 }
