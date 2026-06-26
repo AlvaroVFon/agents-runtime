@@ -94,14 +94,12 @@ describe('step() — agent and model resolution', () => {
     assert.throws(() => runtime.start('bob', 'hello'), { message: /not found/i })
   })
 
-  it('returns no_provider when no provider has the model', async () => {
+  it('rejects step() when no provider has the model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', false)]
     const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'nonexistent' })
     runtime.start('alice', 'hello')
-    const result = await runtime.step()
-    assert.strictEqual(result.stopReason, StopReason.NO_PROVIDER)
-    assert.strictEqual(result.shouldContinue, false)
+    await assert.rejects(() => runtime.step())
   })
 
   it('tries providers in order until one succeeds', async () => {
@@ -156,7 +154,7 @@ describe('step() — agent and model resolution', () => {
   it('sets status to error on no_provider', async () => {
     const runtime = new Runtime([mockProvider('p', false)], [mockAgent('alice')], context, history as never, eventBus, [], { defaultModelId: 'm' })
     runtime.start('alice', 'hi')
-    await runtime.step()
+    await assert.rejects(() => runtime.step())
     assert.strictEqual(runtime.getState().status, RuntimeStatus.ERROR)
   })
 })

@@ -4,7 +4,7 @@ import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role, type Message } from '@/core/types/message.js'
-import { FinishReason } from '@/core/model/types.js'
+import { FinishReason, type ModelResponse } from '@/core/model/types.js'
 import type { ToolResult } from '@/core/tool/types.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { Tool } from '@/core/tool/tool.js'
@@ -55,76 +55,15 @@ export class Runtime {
   }
 
   async step(): Promise<StepResult> {
-    if (this.state.status !== RuntimeStatus.RUNNING) {
-      throw new Error('Runtime is not running')
-    }
-
+    this.assertRunning()
     this.state.currentIteration++
 
-    const agent = this.agents.find(a => a.name === this.state.agentName)
-    if (!agent) {
-      this.state.status = RuntimeStatus.ERROR
-      return {
-        iteration: this.state.currentIteration,
-        response: this.emptyResponse(this.state.modelId ?? this.config.defaultModelId),
-        toolResults: [],
-        shouldContinue: false,
-        stopReason: StopReason.NO_AGENT,
-      }
-    }
+    const agent = this.resolveAgent()
+    const model = await this.resolveModel()
+    const response = await this.executeAgent(agent, model)
+    this.recordAssistantResponse(response)
 
-    const modelId = this.state.modelId ?? this.config.defaultModelId
-    let model: Model | null = null
-    for (const provider of this.providers) {
-      try {
-        model = await provider.getModel(modelId, { tools: this.tools })
-        break
-      } catch {
-        continue
-      }
-    }
-    if (!model) {
-      this.state.status = RuntimeStatus.ERROR
-      return {
-        iteration: this.state.currentIteration,
-        response: this.emptyResponse(modelId),
-        toolResults: [],
-        shouldContinue: false,
-        stopReason: StopReason.NO_PROVIDER,
-      }
-    }
-
-    const window = this.context.getWindow(model.capabilities.contextWindow)
-    const response = await agent.execute(window.messages, model)
-
-    const assistantMsg = {
-      role: Role.ASSISTANT,
-      content: response.content,
-      ...(response.toolCalls ? { toolCalls: response.toolCalls } : {}),
-    }
-    this.history.add(assistantMsg as Message, response.usage.totalTokens)
-
-    this.state.accumulatedUsage.promptTokens += response.usage.promptTokens
-    this.state.accumulatedUsage.completionTokens += response.usage.completionTokens
-    this.state.accumulatedUsage.totalTokens += response.usage.totalTokens
-
-    let shouldContinue = false
-    let stopReason: StopReason | null = null
-    const toolResults: ToolResult[] = []
-
-    if (response.toolCalls && response.toolCalls.length > 0) {
-      shouldContinue = true
-    } else {
-      switch (response.finishReason) {
-        case FinishReason.STOP:
-        case FinishReason.LENGTH:
-          stopReason = StopReason.COMPLETED
-          break
-        case FinishReason.ERROR:
-          stopReason = StopReason.ERROR
-          break
-      }
-    }
+    const { shouldContinue, stopReason, toolResults } = this.determineStepOutcome(response)
 
     return {
       iteration: this.state.currentIteration,
@@ -162,6 +101,72 @@ export class Runtime {
 
   reset(): void {
     this.state = this.initialState()
+  }
+
+  private assertRunning(): void {
+    if (this.state.status !== RuntimeStatus.RUNNING) {
+      throw new Error('Runtime is not running')
+    }
+  }
+
+  private resolveAgent(): Agent {
+    const agent = this.agents.find(a => a.name === this.state.agentName)
+    if (!agent) {
+      this.state.status = RuntimeStatus.ERROR
+      throw new Error(`Agent '${this.state.agentName}' not found`)
+    }
+    return agent
+  }
+
+  private async resolveModel(): Promise<Model> {
+    const modelId = this.state.modelId ?? this.config.defaultModelId
+    for (const provider of this.providers) {
+      try {
+        return await provider.getModel(modelId, { tools: this.tools })
+      } catch {
+        continue
+      }
+    }
+    this.state.status = RuntimeStatus.ERROR
+    throw new Error(`No provider found for model '${modelId}'`)
+  }
+
+  private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
+    const window = this.context.getWindow(model.capabilities.contextWindow)
+    return agent.execute(window.messages, model)
+  }
+
+  private recordAssistantResponse(response: ModelResponse): void {
+    const assistantMsg = {
+      role: Role.ASSISTANT,
+      content: response.content,
+      ...(response.toolCalls ? { toolCalls: response.toolCalls } : {}),
+    }
+    this.history.add(assistantMsg as Message, response.usage.totalTokens)
+
+    this.state.accumulatedUsage.promptTokens += response.usage.promptTokens
+    this.state.accumulatedUsage.completionTokens += response.usage.completionTokens
+    this.state.accumulatedUsage.totalTokens += response.usage.totalTokens
+  }
+
+  private determineStepOutcome(response: ModelResponse): {
+    shouldContinue: boolean
+    stopReason: StopReason | null
+    toolResults: ToolResult[]
+  } {
+    if (response.toolCalls && response.toolCalls.length > 0) {
+      return { shouldContinue: true, stopReason: null, toolResults: [] }
+    }
+
+    switch (response.finishReason) {
+      case FinishReason.STOP:
+      case FinishReason.LENGTH:
+        return { shouldContinue: false, stopReason: StopReason.COMPLETED, toolResults: [] }
+      case FinishReason.ERROR:
+        return { shouldContinue: false, stopReason: StopReason.ERROR, toolResults: [] }
+      default:
+        return { shouldContinue: false, stopReason: null, toolResults: [] }
+    }
   }
 
   private initialState(): RuntimeState {
