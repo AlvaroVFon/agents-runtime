@@ -47,7 +47,7 @@ export class Wire {
     const { context, history } = this.wireContextAndHistory(sessionDir)
     const eventBus = this.wireEventBus(sessionDir)
     const defaultModelId = config.defaultModelId ?? 'llama3:latest'
-    const maxIterations = config.maxIterations ?? 3
+    const maxIterations = config.maxIterations ?? 15
     const runtimeConfig: RuntimeConfig = { defaultModelId, maxIterations }
     const stateStore = new InMemoryStateStore()
     const executionContext = new ExecutionContext(runtimeConfig)

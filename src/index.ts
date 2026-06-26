@@ -8,7 +8,7 @@ async function main() {
   console.log(`Starting loop with agent=${AgentName.BUILDER} model=${modelId}`)
   const result = await loop.execute(
     AgentName.BUILDER,
-    'Make a simple script in python to calculate IMC',
+    'Review index.ts and wire.ts and provide a code evaluation of the code quality, maintainability, and potential improvements. Expected output is a markdown report with a summary and detailed analysis.',
     modelId,
   )
 
