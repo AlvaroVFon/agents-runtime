@@ -3,8 +3,9 @@ import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import { Role } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 import { FinishReason } from '@/core/model/types.js'
+import type { ToolResult } from '@/core/tool/types.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { Tool } from '@/core/tool/tool.js'
 import {
@@ -88,12 +89,44 @@ export class Runtime {
       }
     }
 
+    const window = this.context.getWindow(model.capabilities.contextWindow)
+    const response = await agent.execute(window.messages, model)
+
+    const assistantMsg = {
+      role: Role.ASSISTANT,
+      content: response.content,
+      ...(response.toolCalls ? { toolCalls: response.toolCalls } : {}),
+    }
+    this.history.add(assistantMsg as Message, response.usage.totalTokens)
+
+    this.state.accumulatedUsage.promptTokens += response.usage.promptTokens
+    this.state.accumulatedUsage.completionTokens += response.usage.completionTokens
+    this.state.accumulatedUsage.totalTokens += response.usage.totalTokens
+
+    let shouldContinue = false
+    let stopReason: StopReason | null = null
+    const toolResults: ToolResult[] = []
+
+    if (response.toolCalls && response.toolCalls.length > 0) {
+      shouldContinue = true
+    } else {
+      switch (response.finishReason) {
+        case FinishReason.STOP:
+        case FinishReason.LENGTH:
+          stopReason = StopReason.COMPLETED
+          break
+        case FinishReason.ERROR:
+          stopReason = StopReason.ERROR
+          break
+      }
+    }
+
     return {
       iteration: this.state.currentIteration,
-      response: this.emptyResponse(modelId),
-      toolResults: [],
-      shouldContinue: false,
-      stopReason: null,
+      response,
+      toolResults,
+      shouldContinue,
+      stopReason,
     }
   }
 

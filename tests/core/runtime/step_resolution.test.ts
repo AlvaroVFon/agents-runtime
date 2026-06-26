@@ -83,7 +83,7 @@ describe('step() — agent and model resolution', () => {
     const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], { defaultModelId: 'llama3' })
     runtime.start('alice', 'hello')
     const result = await runtime.step()
-    assert.strictEqual(result.stopReason, null)
+    assert.strictEqual(result.stopReason, StopReason.COMPLETED)
     assert.strictEqual(result.iteration, 1)
   })
 
@@ -125,7 +125,7 @@ describe('step() — agent and model resolution', () => {
     runtime.start('alice', 'hi')
     const result = await runtime.step()
     assert.deepStrictEqual(callOrder, ['p1', 'p2'])
-    assert.strictEqual(result.stopReason, null)
+    assert.strictEqual(result.stopReason, StopReason.COMPLETED)
   })
 
   it('uses state.modelId when set (from start param)', async () => {
