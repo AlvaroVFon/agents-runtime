@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
-import { ProviderId } from '@/libs/providers/provider_id.js'
+import { ProviderId } from '@/core/provider/provider_id.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { HealthStatus } from '@/core/provider/types.js'
 

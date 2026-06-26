@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { InMemoryStateStore } from '@/libs/state/in_memory_store.js'
+import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 
 describe('InMemoryStateStore', () => {
   it('starts empty', () => {

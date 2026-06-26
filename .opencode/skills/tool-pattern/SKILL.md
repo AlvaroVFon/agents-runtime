@@ -13,10 +13,10 @@ src/core/tool/
   types.ts                # ToolCall, ToolResult, ToolParam, ToolParameters, ToolParamType, ValidationResult
   tool_registry.ts        # ToolRegistry (register / get / getAll)
 
-src/libs/tools/<category>/
+src/adapters/tools/<category>/
   <snake_case>.tool.ts    # Tool implementations
 
-tests/libs/tools/<category>/
+tests/adapters/tools/<category>/
   <snake_case>.tool.test.ts
 ```
 
@@ -59,7 +59,7 @@ All params accept an optional `description` — always set it; the LLM uses it t
 
 ## File naming and location
 
-- Path: `src/libs/tools/<category>/<snake_case>.tool.ts`
+- Path: `src/adapters/tools/<category>/<snake_case>.tool.ts`
 - Class: `PascalCaseTool` and `implements Tool<XxxArgs>`
 - Typed args interface: `XxxArgs` defined above the class, scoped to the file
 - All three metadata fields are `readonly`
@@ -190,7 +190,7 @@ Mirror the source path under `tests/`. Use `node:test` + `node:assert` — no th
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert'
 
-import { ExampleTool } from '@/libs/tools/<category>/example.tool.js'
+import { ExampleTool } from '@/adapters/tools/<category>/example.tool.js'
 ```
 
 Structure the suite as three nested `describe` blocks under the tool name:
@@ -223,4 +223,4 @@ Use `mock.method()` from `node:test` only when you need to spy on injected depen
 
 ## Example
 
-Canonical reference: `src/libs/tools/system/read_file.tool.ts` and its test at `tests/libs/tools/system/read_file.tool.test.ts`. Together they exemplify the full pattern: `implements Tool<XxxArgs>`, dedicated `validate()` method that returns `ValidationResult` and normalizes args, `execute()` that delegates to `validate` then runs, `Error: ...` strings on failure, `toolCallId` echoed back, and a test suite with `metadata` / `validate` / `execute` describe blocks.
+Canonical reference: `src/adapters/tools/system/read_file.tool.ts` and its test at `tests/adapters/tools/system/read_file.tool.test.ts`. Together they exemplify the full pattern: `implements Tool<XxxArgs>`, dedicated `validate()` method that returns `ValidationResult` and normalizes args, `execute()` that delegates to `validate` then runs, `Error: ...` strings on failure, `toolCallId` echoed back, and a test suite with `metadata` / `validate` / `execute` describe blocks.

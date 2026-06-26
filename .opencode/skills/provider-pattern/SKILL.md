@@ -5,10 +5,10 @@ description: Use when creating, modifying, or reviewing a provider module. Each 
 
 # Provider Pattern
 
-Each provider lives in `src/libs/providers/<provider>/` and follows this structure:
+Each provider lives in `src/adapters/providers/<provider>/` and follows this structure:
 
 ```
-src/libs/providers/<provider>/
+src/adapters/providers/<provider>/
   provider.adapter.ts    # Implements Provider interface (receives client via DI)
   model.adapter.ts       # Implements Model interface for that provider
   message.adapter.ts     # MessageAdapter class — maps Message ↔ wire format
@@ -29,7 +29,7 @@ export const xxxAdapter = new XxxAdapter()
 
 - `model.adapter.ts` — constructor receives `capabilities: ModelCapabilities` as the third parameter. The provider fetches them via API before building the model.
 - `chatStream()` in model.adapter returns `AsyncIterable<StreamChunk>` using the `mapAsyncIterable` helper. Does not use `async *` or `yield`.
-- Tests mirror the same path: `tests/libs/providers/<provider>/<name>.adapter.test.ts`
+- Tests mirror the same path: `tests/adapters/providers/<provider>/<name>.adapter.test.ts`
 
 ## Adapter naming
 

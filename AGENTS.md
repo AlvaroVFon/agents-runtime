@@ -26,29 +26,39 @@
 
   ```
   src/core/
+    agent/         — Agent interface + AgentsRegistry + AgentName, AgentDescription enums
     context/       — Context class + ContextManager interface
+    estimator/     — TokenEstimator interface
     events/        — EventBus interface, EventStore interface, Event types
     exceptions/    — AppError abstract base class
     history/       — History interface
+    logger/        — Logger interface
     model/         — Model interface + ModelOptions, ModelResponse, StreamChunk types
-    provider/      — Provider interface + ProviderHealth types
+    provider/      — Provider interface + ProviderHealth types + ProviderId enum
+    runtime/       — Runtime
+    state/         — StateStore interface
     tool/          — Tool abstract class + ToolRegistry + ToolCall, ToolResult types
     types/         — Shared domain types: Message, Role
   ```
 
-- `src/libs/` — infrastructure implementations (adapters, providers, loggers, utilities)
+- `src/adapters/` — concrete implementations of core contracts (providers, loggers, tools, utilities)
 
   ```
-  src/libs/
+  src/adapters/
+    agents/        — SimpleAgent, AgentSystem
     context/       — SlidingWindowContextManager
+    estimator/     — CharDiv4TokenEstimator
     events/        — InMemoryEventBus, InMemoryEventStore, EventHandlerRegistry
-    helpers/       — Utilities (mapAsyncIterable)
-    history/       — JsonlHistory
-    logger/        — Logger interface + ConsoleLogger, JsonlLogger adapters
+    history/       — JsonlHistory, async utilities
+    logger/        — ConsoleLogger, JsonlLogger adapters
     providers/     — Provider implementations (ollama/, future providers)
+    state/         — InMemoryStateStore
+    tools/         — System tool implementations (ReadFile, WriteFile, Bash, ListDir)
   ```
 
-- `tests/` — mirrors the same path as `src/` (e.g. `src/libs/events/` → `tests/libs/events/`)
+- `src/wire/` — dependency injection / composition root (assembles core + adapters)
+
+- `tests/` — mirrors the same path as `src/` (e.g. `src/adapters/events/` → `tests/adapters/events/`)
 
 ## Conventions
 

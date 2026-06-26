@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'
-import { AgentName } from '@/libs/agents/agent_definitions.js'
+import { AgentName } from '@/core/agent/agent_definitions.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { ModelResponse } from '@/core/model/types.js'
 import { FinishReason } from '@/core/model/types.js'

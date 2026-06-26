@@ -14,12 +14,12 @@ src/core/events/
   types.ts                    # EventType enum, Event<T>, EventMetadata, EventPayloads,
                               # EventHandler, EventMiddleware, EventStore interface
 
-src/libs/events/
+src/adapters/events/
   in_memory_event_bus.adapter.ts   # InMemoryEventBus (EventEmitter wrapper)
   event_store.adapter.ts           # InMemoryEventStore (circular buffer)
   event_handler_registry.ts        # EventHandlerRegistry (fluent handler grouping)
 
-tests/libs/events/
+tests/adapters/events/
   in_memory_event_bus.adapter.test.ts
   event_store.adapter.test.ts
   event_handler_registry.test.ts
@@ -95,7 +95,7 @@ function run() {
 Group handlers per module and attach/detach in bulk:
 
 ```ts
-import { EventHandlerRegistry } from '@/libs/events/event_handler_registry.js'
+import { EventHandlerRegistry } from '@/adapters/events/event_handler_registry.js'
 
 const myHandlers = new EventHandlerRegistry()
   .on(EventType.MODEL_REQUEST, handleRequest)
