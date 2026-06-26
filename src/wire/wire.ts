@@ -12,6 +12,7 @@ import { JsonlHistory } from '@/adapters/history/jsonl_history.js'
 import { JsonlLogger } from '@/adapters/logger/adapters/jsonl_logger.adapter.js'
 import { InMemoryEventBus } from '@/adapters/events/in_memory_event_bus.adapter.js'
 import { InMemoryEventStore } from '@/adapters/events/event_store.adapter.js'
+import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 
 import { ReadFileTool } from '@/adapters/tools/system/read_file.tool.js'
 import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
@@ -34,6 +35,7 @@ export function bootstrap(): Runtime {
     eventBus,
     tools.getAll(),
     { defaultModelId: 'llama3:latest' },
+    new InMemoryStateStore(),
   )
 }
 

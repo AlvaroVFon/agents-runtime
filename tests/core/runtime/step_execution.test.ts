@@ -1,6 +1,7 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 import { Runtime } from '@/core/runtime/runtime.js'
+import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { FinishReason } from '@/core/model/types.js'
 import { HealthStatus } from '@/core/provider/types.js'
@@ -90,7 +91,16 @@ function makeRuntime(
   history: History,
   eventBus: EventBus,
 ): Runtime {
-  return new Runtime(providers, agents, context, history, eventBus, [], { defaultModelId: 'm' })
+  return new Runtime(
+    providers,
+    agents,
+    context,
+    history,
+    eventBus,
+    [],
+    { defaultModelId: 'm' },
+    new InMemoryStateStore(),
+  )
 }
 
 describe('step() — core execution', () => {

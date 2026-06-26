@@ -1,6 +1,7 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 import { Runtime } from '@/core/runtime/runtime.js'
+import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
@@ -110,6 +111,7 @@ describe('Runtime events', () => {
       makeEventBus(),
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('a', 'task')
     assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_START))
@@ -124,6 +126,7 @@ describe('Runtime events', () => {
       makeEventBus(),
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('a', 'task')
     runtime.finish()
@@ -139,6 +142,7 @@ describe('Runtime events', () => {
       makeEventBus(),
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('a', 'task')
     await runtime.step()
@@ -175,6 +179,7 @@ describe('Runtime events', () => {
       makeEventBus(),
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('a', 'task')
     await runtime.step()
@@ -224,6 +229,7 @@ describe('Runtime events', () => {
       makeEventBus(),
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('a', 'task')
     await runtime.step()
@@ -240,6 +246,7 @@ describe('Runtime events', () => {
       makeEventBus(),
       [],
       { defaultModelId: 'llama3' },
+      new InMemoryStateStore(),
     )
     runtime.start('a', 'task')
     await runtime.step()

@@ -1,6 +1,7 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 import { Runtime } from '@/core/runtime/runtime.js'
+import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import type { Agent } from '@/core/agent/agent.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
@@ -93,6 +94,7 @@ function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
     createMockEventBus(),
     [],
     { defaultModelId: 'test-model', ...config },
+    new InMemoryStateStore(),
   )
 }
 
@@ -183,6 +185,7 @@ describe('Runtime class', () => {
       createMockEventBus(),
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     r.start('test-agent', 'hello there')
     assert.strictEqual(called.length, 1)

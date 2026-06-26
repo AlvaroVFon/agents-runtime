@@ -1,6 +1,7 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 import { Runtime } from '@/core/runtime/runtime.js'
+import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { RuntimeStatus, StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import type { Agent } from '@/core/agent/agent.js'
@@ -108,9 +109,18 @@ describe('step() — agent and model resolution', () => {
   it('resolves an existing agent and model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', true)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], {
-      defaultModelId: 'llama3',
-    })
+    const runtime = new Runtime(
+      providers,
+      agents,
+      context,
+      history as never,
+      eventBus,
+      [],
+      {
+        defaultModelId: 'llama3',
+      },
+      new InMemoryStateStore(),
+    )
     runtime.start('alice', 'hello')
     const result = await runtime.step()
     assert.strictEqual(result.stopReason, StopReason.COMPLETED)
@@ -120,18 +130,36 @@ describe('step() — agent and model resolution', () => {
   it('start() throws when agent is not found', () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', true)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], {
-      defaultModelId: 'llama3',
-    })
+    const runtime = new Runtime(
+      providers,
+      agents,
+      context,
+      history as never,
+      eventBus,
+      [],
+      {
+        defaultModelId: 'llama3',
+      },
+      new InMemoryStateStore(),
+    )
     assert.throws(() => runtime.start('bob', 'hello'), { message: /not found/i })
   })
 
   it('rejects step() when no provider has the model', async () => {
     const agents = [mockAgent('alice')]
     const providers = [mockProvider('ollama', false)]
-    const runtime = new Runtime(providers, agents, context, history as never, eventBus, [], {
-      defaultModelId: 'nonexistent',
-    })
+    const runtime = new Runtime(
+      providers,
+      agents,
+      context,
+      history as never,
+      eventBus,
+      [],
+      {
+        defaultModelId: 'nonexistent',
+      },
+      new InMemoryStateStore(),
+    )
     runtime.start('alice', 'hello')
     await assert.rejects(() => runtime.step())
   })
@@ -164,6 +192,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('alice', 'hi')
     const result = await runtime.step()
@@ -190,6 +219,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'default' },
+      new InMemoryStateStore(),
     )
     runtime.start('alice', 'hi', 'custom-llm')
     await runtime.step()
@@ -215,6 +245,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'fallback-model' },
+      new InMemoryStateStore(),
     )
     runtime.start('alice', 'hi')
     await runtime.step()
@@ -230,6 +261,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'm' },
+      new InMemoryStateStore(),
     )
     runtime.start('alice', 'hi')
     await assert.rejects(() => runtime.step())
