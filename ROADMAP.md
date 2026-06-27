@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~15-20 sesiones de desarrollo
-Estado actual: 🟢 Fase 8 completada — Sesión actual: Planificación provider OpenAI-compatible
+Estado actual: 🟢 Fase 3b completada — Próximo: Test e2e u Observabilidad
 ```
 
 ## Stack
@@ -28,7 +28,7 @@ Estado actual: 🟢 Fase 8 completada — Sesión actual: Planificación provide
 | 1   | Sistema de tipos base               | ~1-2     | 0            | ✅     |
 | 2   | Logger y utilidades                 | ~1       | 1            | ✅     |
 | 3   | Model Provider (Ollama)             | ~2       | 1, 2         | ✅     |
-| 3b  | Model Provider (OpenAI-compatible)  | ~2       | 1, 2, 3      | 🔄     |
+| 3b  | Model Provider (OpenAI-compatible)  | ~2       | 1, 2, 3      | ✅     |
 | 4   | Sistema de Tools                    | ~2-3     | 1, 2         | ✅     |
 | 5   | History y Context Management        | ~1-2     | 1, 2, 3      | ✅     |
 | 6   | EventBus                            | ~1-2     | 1            | ✅     |
@@ -67,7 +67,7 @@ Estado actual: 🟢 Fase 8 completada — Sesión actual: Planificación provide
 | Agent               | 7    | Loop agente: execute(prompt → messages), system prompt prepend              | ✅     |
 | Runtime             | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
 | Model (Ollama)      | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
-| Model (OpenAI)      | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | 🔄     |
+| Model (OpenAI)      | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
 | Tool                | 4    | Unidad atómica de capacidad con validate() + execute()                      | ✅     |
 | ToolRegistry        | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
 | History             | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
@@ -129,7 +129,7 @@ Fase 0  [██████████] 100% — TypeScript, oxlint, oxfmt, tsx
 Fase 1  [██████████] 100% — Message, Role, ToolCall, ToolResult, Model types, Provider interface
 Fase 2  [██████████] 100% — ConsoleLogger, JsonlLogger
 Fase 3  [██████████] 100% — Provider interface, OllamaProvider, OllamaModel, adapters
-Fase 3b [░░░░░░░░░░]   0% — OpenAI-compatible provider (OpenCode Go/Zen)
+Fase 3b [██████████] 100% — OpenAI-compatible provider (OpenCode Go/Zen, OpenAI, OpenRouter)
 Fase 4  [██████████] 100% — Tool interface, validate+execute, BashTool, Read/Write/ListDir
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
 Fase 6  [██████████] 100% — InMemoryEventBus, EventStore, middleware, EventHandlerRegistry
@@ -146,22 +146,23 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 ## Pendiente próxima sesión
 
-| Prioridad | Tarea                                   | Detalle                                                                                     |
-| --------- | --------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1         | **Fase 3b: Provider OpenAI-compatible** | Adaptador 4-capas (provider, model, message, tool). OpenCode Go/Zen (`https://opencode.ai/zen/go/v1` + API key). Soporte OpenAI, OpenRouter, etc. |
-| 2         | **Test e2e real**                       | Probar `pnpm start` con Ollama local (`llama3.2:3b`, 3 iteraciones max)                     |
-| 3         | **Fase 9: Observabilidad**              | Tracer (spans), MetricsRegistry (counters/histograms)                                       |
+| Prioridad | Tarea                      | Detalle                                                                                        |
+| --------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1         | **Test e2e real**          | Probar `pnpm start` con Ollama local (`llama3.2:3b`, 3 iteraciones max)                        |
+| 2         | **Test e2e OpenAI**        | Probar con `OPENAI_API_KEY` y `OPENAI_BASE_URL` configurados (OpenCode Go, OpenAI, OpenRouter) |
+| 3         | **Fase 9: Observabilidad** | Tracer (spans), MetricsRegistry (counters/histograms)                                          |
 
-_Próximo paso: implementar Fase 3b — Provider OpenAI-compatible._
+_Próximo paso: test e2e real con Ollama o directamente con OpenAI-compatible._
 
 ## Completado en sesiones recientes
 
-| Tarea                        | Sesión                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| **Graceful shutdown**        | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                              |
-| **Session isolation**        | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl` |
-| **Lightweight defaults**     | Modelo por defecto `llama3.2:3b`, `maxIterations: 3`                                 |
-| **History logging separado** | `ConsoleLogger` para errores internos del history, datos a archivo aparte            |
-| **StateStore en Runtime**    | `InMemoryStateStore` inyectado en Runtime                                            |
-| **Wire class**               | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor       |
-| **Remove AppError**          | Eliminado `exceptions/` — abstracción prematura sin uso real                         |
+| Tarea                        | Sesión                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| **Graceful shutdown**        | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                               |
+| **Session isolation**        | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl`  |
+| **Lightweight defaults**     | Modelo por defecto `llama3.2:3b`, `maxIterations: 3`                                  |
+| **History logging separado** | `ConsoleLogger` para errores internos del history, datos a archivo aparte             |
+| **StateStore en Runtime**    | `InMemoryStateStore` inyectado en Runtime                                             |
+| **Wire class**               | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor        |
+| **Remove AppError**          | Eliminado `exceptions/` — abstracción prematura sin uso real                          |
+| **Fase 3b: Provider OpenAI** | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests |

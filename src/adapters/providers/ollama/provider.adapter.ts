@@ -4,14 +4,13 @@ import type { Model } from '@/core/model/model.interface.js'
 import type { ModelCapabilities, ModelInfo } from '@/core/model/types.js'
 import type { GetModelConfig, Provider } from '@/core/provider/provider.interface.js'
 import { HealthStatus, type ProviderHealth } from '@/core/provider/types.js'
-import { CharDiv4TokenEstimator } from '@/adapters/estimator/char_div4_token_estimator.js'
 import { OllamaModel } from './model.adapter.js'
 
 export class OllamaProvider implements Provider {
   constructor(
     public readonly providerId: string,
     private readonly client: Ollama,
-    private readonly tokenEstimator: TokenEstimator = new CharDiv4TokenEstimator(),
+    private readonly tokenEstimator: TokenEstimator,
   ) {}
 
   async getModel(modelId: string, config: GetModelConfig): Promise<Model> {

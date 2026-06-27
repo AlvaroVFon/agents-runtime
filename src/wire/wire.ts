@@ -7,6 +7,8 @@ import { OllamaProvider } from '@/adapters/providers/ollama/provider.adapter.js'
 import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'
+import OpenAI from 'openai'
+import { OpenAIProvider } from '@/adapters/providers/openai/provider.adapter.js'
 import { ProviderId } from '@/core/provider/provider_id.js'
 import { SimpleAgent } from '@/adapters/agents/simple_agent.js'
 import { Context } from '@/core/context/context.js'
@@ -22,6 +24,7 @@ import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
 import { ListDirTool } from '@/adapters/tools/system/list_dir.tool.js'
 import { BashTool } from '@/adapters/tools/system/bash.tool.js'
 import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent_definitions.js'
+import { CharDiv4TokenEstimator } from '@/adapters/estimator/char_div4_token_estimator.js'
 import { StepLoop } from '@/adapters/loops/step_loop.adapter.js'
 
 const SESSIONS_DIR = 'sessions'
@@ -73,7 +76,16 @@ export class Wire {
 
   private registerProviders(): ProvidersRegistry {
     const providers = new ProvidersRegistry()
-    providers.register(new OllamaProvider(ProviderId.Ollama, Ollama))
+    const tokenEstimator = new CharDiv4TokenEstimator()
+    providers.register(new OllamaProvider(ProviderId.Ollama, Ollama, tokenEstimator))
+    const openaiApiKey = process.env.OPENAI_API_KEY ?? ''
+    if (openaiApiKey) {
+      const openaiClient = new OpenAI({
+        apiKey: openaiApiKey,
+        baseURL: process.env.OPENAI_BASE_URL,
+      })
+      providers.register(new OpenAIProvider(ProviderId.OpenAI, openaiClient, tokenEstimator))
+    }
     return providers
   }
 

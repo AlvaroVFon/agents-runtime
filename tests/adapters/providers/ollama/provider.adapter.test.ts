@@ -2,7 +2,10 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import type { Ollama } from 'ollama'
+import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OllamaProvider } from '@/adapters/providers/ollama/provider.adapter.js'
+
+const defaultEstimator: TokenEstimator = { estimate: () => 1 }
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
   return {
@@ -15,7 +18,7 @@ function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
 }
 
 function createProvider(client: Ollama) {
-  return new OllamaProvider('ollama', client)
+  return new OllamaProvider('ollama', client, defaultEstimator)
 }
 
 describe('OllamaProvider', () => {

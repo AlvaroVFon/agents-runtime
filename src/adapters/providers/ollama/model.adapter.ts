@@ -13,7 +13,6 @@ import {
 } from '@/core/model/types.js'
 import type { Message } from '@/core/types/message.js'
 import { mapAsyncIterable } from '@/adapters/history/async_iterable.js'
-import { CharDiv4TokenEstimator } from '@/adapters/estimator/char_div4_token_estimator.js'
 import { toolAdapter } from './tool.adapter.js'
 import { messageAdapter } from './message.adapter.js'
 
@@ -27,7 +26,7 @@ export class OllamaModel implements Model {
     private readonly client: Ollama,
     capabilities: ModelCapabilities,
     tools: Tool[],
-    private readonly tokenEstimator: TokenEstimator = new CharDiv4TokenEstimator(),
+    private readonly tokenEstimator: TokenEstimator,
   ) {
     this.capabilities = capabilities
     this.tools = tools

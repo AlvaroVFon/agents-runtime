@@ -34,6 +34,7 @@ const testCapabilities = {
   contextWindow: 4096,
 }
 const testTools: Tool[] = []
+const defaultEstimator: TokenEstimator = { estimate: () => 1 }
 
 function createMockClient(overrides: Partial<Record<string, unknown>>): Ollama {
   return {
@@ -51,7 +52,13 @@ describe('OllamaModel', () => {
       const client = createMockClient({
         chat: () => Promise.resolve(createChatResponse()),
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       const response = await model.chat([{ role: Role.USER, content: 'Hello' }])
 
@@ -83,7 +90,13 @@ describe('OllamaModel', () => {
             }),
           ),
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       const response = await model.chat([{ role: Role.USER, content: 'Weather in London?' }])
 
@@ -102,7 +115,13 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       await model.chat([{ role: Role.USER, content: 'Hi' }], {
         temperature: 0.5,
@@ -119,7 +138,13 @@ describe('OllamaModel', () => {
       const client = createMockClient({
         chat: () => Promise.resolve(createChatResponse({ done_reason: FinishReason.LENGTH })),
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       const response = await model.chat([{ role: Role.USER, content: 'Hi' }])
 
@@ -134,7 +159,13 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       await model.chat([{ role: Role.USER, content: 'Hi' }], { topP: 0.9 })
 
@@ -151,7 +182,13 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       await model.chat([{ role: Role.USER, content: 'Hi' }], { stop: ['\n', '###'] })
 
@@ -167,7 +204,13 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       await model.chat([{ role: Role.USER, content: 'Hi' }])
 
@@ -199,7 +242,13 @@ describe('OllamaModel', () => {
           return Promise.resolve(createChatResponse())
         },
       })
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       const chunks: string[] = []
       for await (const chunk of model.chatStream([{ role: Role.USER, content: 'Hi' }])) {
@@ -217,7 +266,13 @@ describe('OllamaModel', () => {
   describe('getInfo()', () => {
     it('returns model info', () => {
       const client = createMockClient({})
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        testTools,
+        defaultEstimator,
+      )
 
       const info = model.getInfo()
 
@@ -231,7 +286,7 @@ describe('OllamaModel', () => {
   describe('tools', () => {
     it('returns empty array when no tools registered', () => {
       const client = createMockClient({})
-      const model = new OllamaModel('test-model', client, testCapabilities, [])
+      const model = new OllamaModel('test-model', client, testCapabilities, [], defaultEstimator)
 
       assert.deepStrictEqual(model.tools, [])
     })
@@ -250,7 +305,13 @@ describe('OllamaModel', () => {
         })
       })()
       registry.register(stub)
-      const model = new OllamaModel('test-model', client, testCapabilities, registry.getAll())
+      const model = new OllamaModel(
+        'test-model',
+        client,
+        testCapabilities,
+        registry.getAll(),
+        defaultEstimator,
+      )
 
       assert.strictEqual(model.tools.length, 1)
       assert.strictEqual(model.tools[0]!.name, 'ping')
@@ -258,14 +319,6 @@ describe('OllamaModel', () => {
   })
 
   describe('countTokens()', () => {
-    it('uses default CharDiv4TokenEstimator when none injected', async () => {
-      const client = createMockClient({})
-      const model = new OllamaModel('test-model', client, testCapabilities, testTools)
-
-      assert.strictEqual(await model.countTokens('abcd'), 1)
-      assert.strictEqual(await model.countTokens('abcde'), 2)
-    })
-
     it('delegates to injected TokenEstimator', async () => {
       const client = createMockClient({})
       const fakeEstimator: TokenEstimator = { estimate: (text: string) => text.length * 2 }
