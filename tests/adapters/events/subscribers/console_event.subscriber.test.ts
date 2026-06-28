@@ -1,7 +1,7 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert'
 
-import { ConsoleEventSubscriber } from '@/adapters/events/console_event.subscriber.js'
+import { ConsoleEventSubscriber } from '@/adapters/events/subscribers/console_event.subscriber.js'
 import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
 import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
 import { EventType } from '@/core/events/types.js'
