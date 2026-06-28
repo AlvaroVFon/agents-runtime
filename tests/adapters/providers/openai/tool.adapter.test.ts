@@ -18,6 +18,7 @@ const stubTool = new (class implements Tool {
   }
   validate = () => ({ ok: true, args: {} }) as const
   execute = async () => ({ toolCallId: '', output: '' })
+  safe = (args: unknown) => ({ ok: true, args }) as const
 })()
 
 describe('ToolAdapter', () => {

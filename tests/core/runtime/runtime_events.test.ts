@@ -47,6 +47,7 @@ function makeTool(name: string): Tool {
     description: '',
     parameters: { properties: {} },
     validate: () => ({ ok: true, args: {} }),
+    safe: (args: unknown) => ({ ok: true, args }),
     execute: async (_args, id) => ({ toolCallId: id, output: 'ok' }),
   } as Tool
 }
@@ -214,6 +215,7 @@ describe('Runtime events', () => {
       description: '',
       parameters: { properties: {} },
       validate: () => ({ ok: true, args: {} }),
+      safe: (args: unknown) => ({ ok: true, args }),
       execute: async () => {
         throw new Error('kaboom')
       },

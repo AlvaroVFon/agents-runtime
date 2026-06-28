@@ -52,6 +52,7 @@ function makeTool(
     description: `tool ${name}`,
     parameters: { properties: {} },
     validate: () => ({ ok: true, args: {} }),
+    safe: (args: unknown) => ({ ok: true, args }),
     execute: executeFn ?? (async (_args, id) => ({ toolCallId: id, output: `${name} executed` })),
   } as Tool
 }

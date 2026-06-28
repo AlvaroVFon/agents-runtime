@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
 import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
+import { DESTRUCTIVE_BASH_PATTERNS } from '@/core/tool/patterns.js'
 
 const execAsync = promisify(exec)
 
@@ -68,6 +69,16 @@ export class BashTool implements Tool<BashArgs> {
     }
 
     return { ok: true, args: { command, cwd, timeout_ms: timeout } }
+  }
+
+  safe(args: BashArgs): ValidationResult<BashArgs> {
+    for (const { regex, message } of DESTRUCTIVE_BASH_PATTERNS) {
+      if (regex.test(args.command)) {
+        return { ok: false, error: message }
+      }
+    }
+
+    return { ok: true, args }
   }
 
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {

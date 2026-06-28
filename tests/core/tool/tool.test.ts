@@ -16,6 +16,9 @@ class StubTool implements Tool {
   validate(args: Record<string, unknown>): ValidationResult<Record<string, unknown>> {
     return { ok: true, args }
   }
+  safe(args: unknown): ValidationResult<unknown> {
+    return { ok: true, args }
+  }
 
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
     return { toolCallId, output: `executed: ${String(args['msg'])}` }

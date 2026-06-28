@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
 import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
+import { SENSITIVE_FILE_PATTERNS } from '@/core/tool/patterns.js'
 
 interface ReadFileArgs {
   path: string
@@ -26,6 +27,15 @@ export class ReadFileTool implements Tool<ReadFileArgs> {
       return { ok: false, error: '"path" must be a non-empty string' }
     }
     return { ok: true, args: { path } }
+  }
+
+  safe(args: ReadFileArgs): ValidationResult<ReadFileArgs> {
+    for (const { regex, message } of SENSITIVE_FILE_PATTERNS) {
+      if (regex.test(args.path)) {
+        return { ok: false, error: message }
+      }
+    }
+    return { ok: true, args }
   }
 
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {

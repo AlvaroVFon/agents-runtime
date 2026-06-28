@@ -9,7 +9,7 @@ import { DefaultConfigService } from '@/adapters/config/config_service.adapter.j
 describe('DefaultConfigService', () => {
   it('returns default values when no file or overrides', () => {
     const cs = new DefaultConfigService()
-    assert.strictEqual(cs.get('defaultModelId'), 'llama3:latest')
+    assert.strictEqual(cs.get('defaultModelId'), 'deepseek-v4-flash')
     assert.strictEqual(cs.get('maxIterations'), 15)
     assert.strictEqual(cs.get('sessionsDir'), 'sessions')
     assert.strictEqual(cs.get('ollamaBaseUrl'), 'http://127.0.0.1:11434')
@@ -56,7 +56,7 @@ describe('DefaultConfigService', () => {
 
   it('handles missing config file gracefully', () => {
     const cs = new DefaultConfigService(undefined, '/nonexistent/config.json')
-    assert.strictEqual(cs.get('defaultModelId'), 'llama3:latest')
+    assert.strictEqual(cs.get('defaultModelId'), 'deepseek-v4-flash')
   })
 
   it('handles invalid JSON file gracefully', () => {
@@ -64,7 +64,7 @@ describe('DefaultConfigService', () => {
     writeFileSync(path, 'not valid json')
 
     const cs = new DefaultConfigService(undefined, path)
-    assert.strictEqual(cs.get('defaultModelId'), 'llama3:latest')
+    assert.strictEqual(cs.get('defaultModelId'), 'deepseek-v4-flash')
 
     unlinkSync(path)
   })

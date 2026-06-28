@@ -28,6 +28,10 @@ export class ListDirTool implements Tool<ListDirArgs> {
     return { ok: true, args: { path } }
   }
 
+  safe(args: ListDirArgs): ValidationResult<ListDirArgs> {
+    return { ok: true, args }
+  }
+
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
     const result = this.validate(args)
     if (!result.ok) {

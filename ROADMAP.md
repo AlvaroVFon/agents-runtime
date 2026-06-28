@@ -37,6 +37,9 @@ Estado actual: 🟢 Fase 11 completada — Próximo: Test e2e | ConfigService av
 | 9   | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜     |
 | 10  | Workflows multi-step               | ~2       | 7, 8         | ⬜     |
 | 11  | Planner simple                     | ~2-3     | 10           | ⬜     |
+| 12  | Guardrails tool safety             | ~1       | 4            | ✅     |
+| 13  | Output determinista (agentes)      | ~2       | 7, 8, 12     | ⬜     |
+| 14  | Pipeline agentic loop              | ~2       | 13           | ⬜     |
 
 **Total estimado**: ~15-20 sesiones
 
@@ -68,7 +71,7 @@ Estado actual: 🟢 Fase 11 completada — Próximo: Test e2e | ConfigService av
 | Runtime             | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
 | Model (Ollama)      | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
 | Model (OpenAI)      | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
-| Tool                | 4    | Unidad atómica de capacidad con validate() + execute()                      | ✅     |
+| Tool                | 4    | Unidad atómica de capacidad con validate() + safe() + execute()          | ✅     |
 | ToolRegistry        | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
 | History             | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
 | ContextManager      | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
@@ -139,11 +142,12 @@ Fase 5  [██████████] 100% — History, JsonlHistory, Context
 Fase 6  [██████████] 100% — EventBusAdapter, FileEventStore, subscribers, EventHandlerRegistry
 Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
 Fase 8  [██████████] 100% — RuntimeStateMachine, ExecutionContext, AbortSignal propagation
-Fase 9  [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry)
+Fase 9  [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry) — aplazada
 Fase 10 [██████████] 100% — docs/components/ (13 módulos, skill component-docs)
 Fase 11 [██████████] 100% — ConfigService (JSON file + env vars + defaults)
-Fase 12 [░░░░░░░░░░]   0% — Workflows multi-step
-Fase 13 [░░░░░░░░░░]   0% — Planner simple
+Fase 12 [██████████] 100% — Guardrails: safe() en Tool interface, BashTool blocklist, hook en Runtime
+Fase 13 [░░░░░░░░░░]   0% — Output determinista de agentes (tipos PlanOutput, ReviewOutput)
+Fase 14 [░░░░░░░░░░]   0% — Pipeline agentic loop (ReviewLoop reusable, workflow events)
 ```
 
 ---
@@ -152,14 +156,14 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 ## Pendiente próxima sesión
 
-| Prioridad | Tarea                          | Detalle                                                                                                                         |
-| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1         | **Test e2e real**              | `pnpm start` con Ollama local, validar que todo funciona integrado                                                              |
-| 2         | **ConfigService avanzado**     | BashTool options, FileEventStore max, validación de tipos y rangos                                                              |
-| 3         | **Fase 9: Observabilidad**     | Tracer (spans), MetricsRegistry (counters / histograms)                                                                         |
-| 4         | **Estudio de ContextManagers** | Investigar sliding window, hybrid summary, relevance-based, role-aware. Ver `docs/learnings/002-context-trim-tool-integrity.md` |
+| Prioridad | Tarea                                 | Detalle                                                                                                       |
+| --------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1         | **Output determinista de agentes**    | Tipos PlanOutput, ReviewOutput por agente. System prompt fuerza JSON. Parser valida esquema.                  |
+| 2         | **Pipeline agentic loop reutilizable**| ReviewLoop como ciudadano de primera clase, no en index.ts. Workflow events emitidos.                         |
+| 3         | **Fase 9: Observabilidad**            | Tracer (spans), MetricsRegistry (counters / histograms). Aplazada hasta tener pipeline estable.              |
+| 4         | **Test e2e real**                     | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review con approval loop.                |
 
-_Próximo paso: test e2e real para validar que todo lo construido funciona junto._
+_Próximo paso: output determinista de agentes — tipos estructurados por rol para parsear respuestas._
 
 ## Investigaciones pendientes
 

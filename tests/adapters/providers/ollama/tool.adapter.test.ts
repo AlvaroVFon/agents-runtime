@@ -16,6 +16,9 @@ class TestTool implements Tool {
   validate(args: Record<string, unknown>): ValidationResult<Record<string, unknown>> {
     return { ok: true, args }
   }
+  safe(args: unknown): ValidationResult<unknown> {
+    return { ok: true, args }
+  }
 
   async execute(
     args: Record<string, unknown>,
@@ -54,6 +57,9 @@ describe('ToolAdapter', () => {
         validate(): ValidationResult<Record<string, unknown>> {
           return { ok: true, args: {} }
         }
+        safe(args: unknown): ValidationResult<unknown> {
+          return { ok: true, args }
+        }
         async execute() {
           return { toolCallId: '', output: '' }
         }
@@ -84,6 +90,9 @@ describe('ToolAdapter', () => {
         validate(): ValidationResult<Record<string, unknown>> {
           return { ok: true, args: {} }
         }
+        safe(args: unknown): ValidationResult<unknown> {
+          return { ok: true, args }
+        }
         async execute() {
           return { toolCallId: '', output: '' }
         }
@@ -112,6 +121,9 @@ describe('ToolAdapter', () => {
         validate(): ValidationResult<Record<string, unknown>> {
           return { ok: true, args: {} }
         }
+        safe(args: unknown): ValidationResult<unknown> {
+          return { ok: true, args }
+        }
         async execute() {
           return { toolCallId: '', output: '' }
         }
@@ -135,6 +147,9 @@ describe('ToolAdapter', () => {
         }
         validate(): ValidationResult<Record<string, unknown>> {
           return { ok: true, args: {} }
+        }
+        safe(args: unknown): ValidationResult<unknown> {
+          return { ok: true, args }
         }
         async execute() {
           return { toolCallId: '', output: '' }

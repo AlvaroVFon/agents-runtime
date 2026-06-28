@@ -257,6 +257,7 @@ describe('OpenAIModel', () => {
         readonly parameters: ToolParameters = { properties: {} }
         validate = () => ({ ok: true, args: {} }) as const
         execute = async () => ({ toolCallId: '', output: 'pong' })
+        safe = (args: unknown) => ({ ok: true, args }) as const
       })()
       registry.register(stub)
 

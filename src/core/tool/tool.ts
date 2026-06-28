@@ -6,5 +6,6 @@ export interface Tool<TArgs = unknown> {
   readonly parameters: ToolParameters
 
   validate(args: Record<string, unknown>): ValidationResult<TArgs>
+  safe(args: TArgs): ValidationResult<TArgs>
   execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult>
 }

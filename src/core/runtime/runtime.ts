@@ -239,6 +239,16 @@ export class Runtime {
           return { toolCallId: tc.id, output: `Error: tool "${tc.name}" not found` }
         }
 
+        const validation = tool.validate(tc.arguments)
+        if (!validation.ok) {
+          return { toolCallId: tc.id, output: `Validation error: ${validation.error}` }
+        }
+
+        const safety = tool.safe(validation.args)
+        if (!safety.ok) {
+          return { toolCallId: tc.id, output: `Safety error: ${safety.error}` }
+        }
+
         this.eventBus.emit(
           EventType.TOOL_START,
           { toolName: tc.name, args: tc.arguments },
