@@ -13,7 +13,7 @@ export class StepLoop implements Loop {
       while (result.shouldContinue) {
         result = await this.runtime.step()
       }
-      return this.runtime.finish(result.stopReason ?? StopReason.COMPLETED)
+      return this.runtime.finish(result.stopReason ?? StopReason.COMPLETED, result.response.content)
     } catch (err) {
       console.error('StepLoop error:', err)
       return this.runtime.stop()
