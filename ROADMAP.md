@@ -33,7 +33,7 @@ Estado actual: 🟢 Fase 3b completada — Próximo: Test e2e u Observabilidad
 | 5   | History y Context Management        | ~1-2     | 1, 2, 3      | ✅     |
 | 6   | EventBus                            | ~1-2     | 1            | ✅     |
 | 7   | Agent y Execution Loop              | ~2       | 3, 4, 5, 6   | ✅     |
-| 8   | Runtime + StateMachine + StateStore | ~3       | 6, 7         | ✅     |
+ | 8   | Runtime + StateMachine | ~3       | 6, 7         | ✅     |
 | 9   | Observabilidad (Tracing + Metrics)  | ~1-2     | 6            | ⬜     |
 | 10  | Workflows multi-step                | ~2       | 7, 8         | ⬜     |
 | 11  | Planner simple                      | ~2-3     | 10           | ⬜     |
@@ -74,7 +74,7 @@ Estado actual: 🟢 Fase 3b completada — Próximo: Test e2e u Observabilidad
 | ContextManager      | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
 | EventBus            | 6    | Comunicación desacoplada: emit, on, once, middleware, store                 | ✅     |
 | RuntimeStateMachine | 8a   | Máquina de estados: idle→running→error, acumulación de metrics              | ✅     |
-| StateStore          | 8b   | KV store con snapshot/restore, persistencia operativa                       | ✅     |
+| StateMachine        | 8a   | RuntimeStateMachine, transiciones IDLE→RUNNING→ERROR                        | ✅     |
 | ExecutionContext    | 8    | Contexto inmutable por ejecución (traceId, sessionId, abortSignal)          | ✅     |
 | System Tools        | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool                          | ✅     |
 | AgentName/System    | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…)               | ✅     |
@@ -136,7 +136,7 @@ Fase 4  [██████████] 100% — Tool interface, validate+execu
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
 Fase 6  [██████████] 100% — EventBusAdapter, FileEventStore, middleware, EventHandlerRegistry
 Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
-Fase 8  [██████████] 100% — RuntimeStateMachine, StateStore, ExecutionContext, AbortSignal propagation
+Fase 8  [██████████] 100% — RuntimeStateMachine, ExecutionContext, AbortSignal propagation
 Fase 9  [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry)
 Fase 10 [░░░░░░░░░░]   0% — Documentación de componentes (docs/components/)
 Fase 11 [██████████] 100% — ConfigService (JSON file + env vars + defaults)
@@ -166,7 +166,7 @@ _Próximo paso: integrar config en BashTool y FileEventStore, luego documentaci�
 | **Session isolation**                  | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl`  |
 | **Lightweight defaults**               | Modelo por defecto `llama3.2:3b`, `maxIterations: 3`                                  |
 | **History logging separado**           | `ConsoleLogger` para errores internos del history, datos a archivo aparte             |
-| **StateStore en Runtime**              | `InMemoryStateStore` inyectado en Runtime                                             |
+| **StateStore eliminado**               | Removido por YAGNI — 0 usos en Runtime                                                |
 | **Wire class**                         | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor        |
 | **Remove AppError**                    | Eliminado `exceptions/` — abstracción prematura sin uso real                          |
 | **Fase 3b: Provider OpenAI**           | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests |

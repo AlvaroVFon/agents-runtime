@@ -35,8 +35,7 @@
     model/         — Model interface + ModelOptions, ModelResponse, StreamChunk types
     provider/      — Provider interface + ProviderHealth types + ProviderId enum
     loop/          — Loop interface
-    runtime/       — Runtime
-    state/         — StateStore interface
+    runtime/       — Runtime (incl. RuntimeStateMachine, ExecutionContext)
     tool/          — Tool abstract class + ToolRegistry + ToolCall, ToolResult types
     types/         — Shared domain types: Message, Role
   ```
@@ -53,7 +52,6 @@
     logger/        — ConsoleLogger, JsonlLogger adapters
     loops/         — StepLoop
     providers/     — Provider implementations (ollama/, future providers)
-    state/         — InMemoryStateStore
     tools/         — System tool implementations (ReadFile, WriteFile, Bash, ListDir)
   ```
 

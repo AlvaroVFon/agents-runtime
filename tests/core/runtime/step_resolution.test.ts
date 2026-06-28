@@ -2,7 +2,6 @@ import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
-import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { RuntimeStatus, StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import type { Agent } from '@/core/agent/agent.js'
@@ -120,7 +119,7 @@ describe('step() — agent and model resolution', () => {
       {
         defaultModelId: 'llama3',
       },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hello')
@@ -142,7 +141,7 @@ describe('step() — agent and model resolution', () => {
       {
         defaultModelId: 'llama3',
       },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     assert.throws(() => runtime.start('bob', 'hello'), { message: /not found/i })
@@ -161,7 +160,7 @@ describe('step() — agent and model resolution', () => {
       {
         defaultModelId: 'nonexistent',
       },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hello')
@@ -196,7 +195,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'm' },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi')
@@ -224,7 +223,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'default' },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi', 'custom-llm')
@@ -251,7 +250,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'fallback-model' },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi')
@@ -268,7 +267,7 @@ describe('step() — agent and model resolution', () => {
       eventBus,
       [],
       { defaultModelId: 'm' },
-      new InMemoryStateStore(),
+
       new ExecutionContext({ defaultModelId: 'm' }),
     )
     runtime.start('alice', 'hi')

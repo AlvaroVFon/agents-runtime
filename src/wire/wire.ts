@@ -17,7 +17,6 @@ import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter
 import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
 import { FileEventStore } from '@/adapters/events/event_store.adapter.js'
 import { ConsoleEventSubscriber } from '@/adapters/events/console_event.subscriber.js'
-import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { ReadFileTool } from '@/adapters/tools/system/read_file.tool.js'
 import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
 import { ListDirTool } from '@/adapters/tools/system/list_dir.tool.js'
@@ -53,7 +52,6 @@ export class Wire {
       defaultModelId: this.config.get('defaultModelId'),
       maxIterations: this.config.get('maxIterations'),
     }
-    const stateStore = new InMemoryStateStore()
     const executionContext = new ExecutionContext(runtimeConfig)
 
     console.log(`Session: ${this.sessionId}
@@ -69,7 +67,6 @@ export class Wire {
       eventBus,
       tools.getAll(),
       runtimeConfig,
-      stateStore,
       executionContext,
     )
   }

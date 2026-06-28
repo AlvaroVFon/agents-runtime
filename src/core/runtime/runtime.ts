@@ -4,7 +4,6 @@ import { EventType } from '@/core/events/types.js'
 import type { History } from '@/core/history/history.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-import type { StateStore } from '@/core/state/store.interface.js'
 import { Role, type Message } from '@/core/types/message.js'
 import { FinishReason, type ModelResponse } from '@/core/model/types.js'
 import type { ToolCall, ToolResult } from '@/core/tool/types.js'
@@ -32,7 +31,6 @@ export class Runtime {
     private readonly eventBus: EventBus,
     private readonly tools: Tool[],
     private readonly config: RuntimeConfig,
-    private readonly store: StateStore,
     private readonly executionContext: ExecutionContext,
   ) {}
 
