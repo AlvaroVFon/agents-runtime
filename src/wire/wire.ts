@@ -17,6 +17,7 @@ import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter
 import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
 import { FileEventStore } from '@/adapters/events/event_store.adapter.js'
 import { ConsoleEventSubscriber } from '@/adapters/events/subscribers/console_event.subscriber.js'
+import { StatsCollector } from '@/adapters/events/subscribers/stats_collector.subscriber.js'
 import { ReadFileTool } from '@/adapters/tools/system/read_file.tool.js'
 import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
 import { ListDirTool } from '@/adapters/tools/system/list_dir.tool.js'
@@ -131,6 +132,7 @@ export class Wire {
 
   private wireEventSubscribers(bus: EventBusAdapter): void {
     new ConsoleEventSubscriber(bus)
+    new StatsCollector(bus)
   }
 
   private generateSessionId(): string {
