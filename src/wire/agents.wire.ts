@@ -16,6 +16,7 @@ export class AgentsWire {
         new SimpleAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, [
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.LIST_DIR),
+          this.tools.get(ToolName.GREP),
         ]),
       )
       .register(
@@ -28,6 +29,7 @@ export class AgentsWire {
         new SimpleAgent(AgentName.EXPLORER, AgentSystem.EXPLORER, AgentDescription.EXPLORER, [
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.READ_FILE),
+          this.tools.get(ToolName.GREP),
         ]),
       )
       .register(
@@ -35,6 +37,7 @@ export class AgentsWire {
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.WRITE_FILE),
           this.tools.get(ToolName.LIST_DIR),
+          this.tools.get(ToolName.GREP),
           this.tools.get(ToolName.BASH),
         ]),
       )
@@ -42,6 +45,7 @@ export class AgentsWire {
         new SimpleAgent(AgentName.REVIEWER, AgentSystem.REVIEWER, AgentDescription.REVIEWER, [
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.LIST_DIR),
+          this.tools.get(ToolName.GREP),
         ]),
       )
       .getAll()

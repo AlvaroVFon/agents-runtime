@@ -43,6 +43,19 @@ export const BLOCKED_SYSTEM_PREFIXES: string[] = [
   '/opt/',
 ]
 
+export const HIDDEN_DIRS: string[] = [
+  'node_modules',
+  '.git',
+  '.next',
+  'dist',
+  'build',
+  '.cache',
+  'coverage',
+  '.nyc_output',
+  '.vscode',
+  '.idea',
+]
+
 export const SENSITIVE_FILE_PATTERNS: GuardrailPattern[] = [
   { regex: /\.pem$/, message: 'Private key files (.pem) are protected' },
   { regex: /\.key$/, message: 'Key files are protected' },
