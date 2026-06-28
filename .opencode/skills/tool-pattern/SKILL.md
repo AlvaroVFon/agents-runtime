@@ -9,9 +9,11 @@ description: Use when creating, modifying, or reviewing a tool. Covers the Tool 
 
 ```
 src/core/tool/
-  tool.ts                 # Tool interface (with validate + execute)
+  tool.ts                 # Tool interface (with validate + safe + execute)
   types.ts                # ToolCall, ToolResult, ToolParam, ToolParameters, ToolParamType, ValidationResult
   tool_registry.ts        # ToolRegistry (register / get / getAll)
+  tool_definitions.ts     # ToolName and ToolDescription enums
+  patterns.ts             # Shared guardrail patterns (DESTRUCTIVE_BASH_PATTERNS, BLOCKED_SYSTEM_PREFIXES, SENSITIVE_FILE_PATTERNS, HIDDEN_DIRS)
 
 src/adapters/tools/<category>/
   <snake_case>.tool.ts    # Tool implementations
@@ -32,6 +34,7 @@ export interface Tool<TArgs = Record<string, unknown>> {
   readonly parameters: ToolParameters
 
   validate(args: Record<string, unknown>): ValidationResult<TArgs>
+  safe(args: TArgs): ValidationResult<TArgs>
   execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult>
 }
 
@@ -40,7 +43,10 @@ export type ValidationResult<T> = { ok: true; args: T } | { ok: false; error: st
 ```
 
 - The generic `TArgs` flows only from `validate`. `execute` keeps `Record<string, unknown>` because the LLM is the source of args and may send anything.
-- `validate` is the gate: it normalizes input (applies defaults) and returns either typed args or an error string.
+- **Three-phase execution**: `validate()` → `safe()` → `execute()`. The Runtime calls all three in sequence; if `validate` or `safe` returns `ok: false`, execution is skipped and the error is returned to the LLM.
+- `validate` is the format gate: it normalizes input (applies defaults), coerces types, and returns typed args or an error string.
+- `safe` is the security gate: it receives the already-typed args and checks if the operation is safe (destructive commands, system paths, sensitive files). It never transforms args — only accepts or rejects.
+- `execute` is the I/O gate: performs the actual operation.
 - `ToolResult.output` is **always a `string`** — serialize structured data with `JSON.stringify` before returning.
 
 ### ToolParamType reference
@@ -62,21 +68,23 @@ All params accept an optional `description` — always set it; the LLM uses it t
 - Path: `src/adapters/tools/<category>/<snake_case>.tool.ts`
 - Class: `PascalCaseTool` and `implements Tool<XxxArgs>`
 - Typed args interface: `XxxArgs` defined above the class, scoped to the file
-- All three metadata fields are `readonly`
+- Use `ToolName` and `ToolDescription` enums from `tool_definitions.ts` for `name` and `description`. Add new entries to the enums before creating the tool.
+- All metadata fields are `readonly`
 - Imports use `@/core/...` with the `.js` extension and `import type` for type-only imports
 - No comments
 
 ```ts
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
 
 interface ExampleArgs {
   path: string
 }
 
 export class ExampleTool implements Tool<ExampleArgs> {
-  readonly name = 'example'
-  readonly description = 'Short, action-oriented description. What it does and when to use it.'
+  readonly name = ToolName.EXAMPLE
+  readonly description = ToolDescription.EXAMPLE
   readonly parameters: ToolParameters = {
     properties: {
       path: {
@@ -93,6 +101,10 @@ export class ExampleTool implements Tool<ExampleArgs> {
       return { ok: false, error: '"path" must be a non-empty string' }
     }
     return { ok: true, args: { path } }
+  }
+
+  safe(args: ExampleArgs): ValidationResult<ExampleArgs> {
+    return { ok: true, args }
   }
 
   async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
@@ -125,7 +137,46 @@ const cwdRaw = args['cwd']
 const cwd = cwdRaw === undefined ? process.cwd() : cwdRaw
 ```
 
-### 2. Wrap real exceptions as Error strings
+### 2. Check safety in `safe()`, never throw
+
+`safe` returns the same `ValidationResult<TArgs>`. It receives the already-typed args from `validate` and checks whether the operation is safe to execute. The Runtime runs `safe()` after `validate()` and before `execute()`.
+
+```ts
+safe(args: ExampleArgs): ValidationResult<ExampleArgs> {
+  return { ok: true, args }
+}
+```
+
+For tools with security implications (`BashTool`, `WriteFileTool`, `ReadFileTool`, `GrepTool`), import shared guardrails from `src/core/tool/patterns.ts`:
+
+```ts
+import { BLOCKED_SYSTEM_PREFIXES, SENSITIVE_FILE_PATTERNS } from '@/core/tool/patterns.js'
+
+safe(args: WriteFileArgs): ValidationResult<WriteFileArgs> {
+  for (const prefix of BLOCKED_SYSTEM_PREFIXES) {
+    if (args.path.startsWith(prefix)) {
+      return { ok: false, error: `Writing to system path '${args.path}' is blocked` }
+    }
+  }
+  for (const { regex, message } of SENSITIVE_FILE_PATTERNS) {
+    if (regex.test(args.path)) {
+      return { ok: false, error: message }
+    }
+  }
+  return { ok: true, args }
+}
+```
+
+Available shared patterns:
+
+| Export | Type | Used by |
+|--------|------|---------|
+| `DESTRUCTIVE_BASH_PATTERNS` | `GuardrailPattern[]` | `BashTool` |
+| `BLOCKED_SYSTEM_PREFIXES` | `string[]` | `WriteFileTool`, `GrepTool` |
+| `SENSITIVE_FILE_PATTERNS` | `GuardrailPattern[]` | `ReadFileTool`, `WriteFileTool` |
+| `HIDDEN_DIRS` | `string[]` | `GrepTool` |
+
+### 5. Wrap real exceptions as Error strings
 
 Filesystem, network, or parsing failures are caught in `execute` and converted to plain text in `output`:
 
@@ -139,11 +190,11 @@ try {
 }
 ```
 
-### 3. Always echo the `toolCallId`
+### 6. Always echo the `toolCallId`
 
 Whatever the provider passes in, the same id goes back on the `ToolResult`. The provider uses it to correlate results with the originating call.
 
-### 4. Serialize non-string output
+### 7. Serialize non-string output
 
 `output` is typed as `string`. If the tool returns structured data, use `JSON.stringify` and document the shape in the tool description so the LLM can parse it back.
 
@@ -165,8 +216,7 @@ Provider  ────  getAll()  ────>  Model
 ```
 
 - `ToolRegistry` (`src/core/tool/tool_registry.ts`) — `register`, `get`, `getAll`. Throws on duplicate names or unknown lookups.
-- `Provider` exposes `toolRegistry: ToolRegistry` via constructor injection.
-- `Provider.getModel()` passes `this.toolRegistry.getAll()` into the `Model`.
+- `Provider.getModel()` receives `agent.tools` in `GetModelConfig`, so each agent's model only sees the tools that agent is allowed to call.
 - The `Model` feeds the tools to the provider's `ToolAdapter`, which maps the domain `Tool` to the wire format (see `provider-pattern`).
 
 Concrete wiring lives in the composition root (e.g. `src/wire/wire.ts`) and is not part of this pattern.
@@ -216,11 +266,16 @@ Coverage requirements:
 
 1. **Metadata** — assert `name`, non-empty `description`, and the `parameters` shape.
 2. **`validate`** — one `it` per validation rule (missing arg, wrong type, empty string, etc.). Assert on `result.ok` and (when ok) on the typed `result.args`; assert on `result.error` when not ok. Test that defaults are applied for optional args.
-3. **Happy path** — call `execute` with valid args, assert on `output` and that `toolCallId` is echoed back.
-4. **Real error path** — for filesystem tools, exercise the actual failure (e.g. file does not exist) and assert the `Error: ...` prefix plus the underlying message (e.g. `ENOENT`). For network tools, point at a non-routable address.
+3. **`safe`** — one `it` per guardrail rule. For tools with restrictive guardrails (bash, write_file, grep), test that dangerous inputs are rejected and safe ones pass.
+4. **Happy path** — call `execute` with valid args, assert on `output` and that `toolCallId` is echoed back.
+5. **Real error path** — for filesystem tools, exercise the actual failure (e.g. file does not exist) and assert the `Error: ...` prefix plus the underlying message (e.g. `ENOENT`). For network tools, point at a non-routable address.
 
 Use `mock.method()` from `node:test` only when you need to spy on injected dependencies. Pure tools like `read_file` do not need it.
 
-## Example
+## Reference tools
 
-Canonical reference: `src/adapters/tools/system/read_file.tool.ts` and its test at `tests/adapters/tools/system/read_file.tool.test.ts`. Together they exemplify the full pattern: `implements Tool<XxxArgs>`, dedicated `validate()` method that returns `ValidationResult` and normalizes args, `execute()` that delegates to `validate` then runs, `Error: ...` strings on failure, `toolCallId` echoed back, and a test suite with `metadata` / `validate` / `execute` describe blocks.
+| Tool | File | Key features |
+|------|------|-------------|
+| **ReadFileTool** | `src/adapters/tools/system/read_file.tool.ts` | Minimal: validate → safe(passthrough) → execute. Good starting template. |
+| **BashTool** | `src/adapters/tools/system/bash.tool.ts` | Full guardrails: imports `DESTRUCTIVE_BASH_PATTERNS` from `patterns.ts`, validates + normalizes 3 args, handles timeout and non-zero exit codes. |
+| **GrepTool** | `src/adapters/tools/system/grep.tool.ts` | Complex: accepts optional params with defaults, validates regex, guards system paths + hidden dirs, async recursive walk with `opendir`, line-by-line search with `readline`. Best reference for new tools with I/O. |
