@@ -20,7 +20,7 @@ Do NOT write docs for adapters, tests, or trivial types.
 
 ## Format
 
-Each file lives at `docs/components/{name}.md`. Target 5–10 lines.
+Each file lives at `docs/core/{name}.md` or `docs/adapters/{name}.md`. Target 5–10 lines.
 
 ```markdown
 # {Component Name}
@@ -36,8 +36,9 @@ fits in the architecture, who depends on it, and what it enables.
 ## Hard Rules
 
 - **English only**
-- One file per component in `src/core/` subdirectory
-- Do not reference adapters, implementations, or tests
+- One file per component
+- `docs/core/` — one file per module in `src/core/`. Only interfaces, types, and contracts.
+- `docs/adapters/` — adapters that introduce meaningful behavior or design decisions. Skip trivial wrappers.
 - Keep it minimal — no examples, no code blocks, no tutorials
 - Update the doc when the interface or its dependencies change
 - Write in plain text, no markdown extras beyond headings and bold
@@ -58,27 +59,35 @@ When there are no dependencies, write:
 **Dependencies**: None
 ```
 
-## Existing components (`src/core/`)
+## Documentation tree
 
-| Component | File | Status |
-|-----------|------|--------|
-| Agent | `docs/components/agent.md` | Missing |
-| Config | `docs/components/config.md` | Missing |
-| Context | `docs/components/context.md` | Missing |
-| Estimator | `docs/components/estimator.md` | Missing |
-| Events | `docs/components/events.md` | Missing |
-| History | `docs/components/history.md` | Missing |
-| Logger | `docs/components/logger.md` | Missing |
-| Loop | `docs/components/loop.md` | Missing |
-| Model | `docs/components/model.md` | Missing |
-| Provider | `docs/components/provider.md` | Missing |
-| Runtime | `docs/components/runtime.md` | Missing |
-| Tool | `docs/components/tool.md` | Missing |
-| Types | `docs/components/types.md` | Missing |
+```
+docs/
+  core/          ← one per src/core/ module
+    runtime.md
+    events.md
+    model.md
+    provider.md
+    tool.md
+    agent.md
+    history.md
+    context.md
+    loop.md
+    config.md
+    logger.md
+    estimator.md
+    types.md
+  adapters/      ← adapters with meaningful design decisions
+    event-bus.adapter.md
+    file-event-store.adapter.md
+    console-event.subscriber.md
+    stats-collector.subscriber.md
+    jsonl-history.adapter.md
+```
 
 ## Output Contract
 
 Return:
-- Files created or updated under `docs/components/`
-- Whether the doc follows the Responsibility + Role in the system + Dependencies format
+- Files created or updated under `docs/core/` or `docs/adapters/`
+- Whether the doc follows the Responsibility + Role in the system format
 - Any deviation from the pattern (and why)

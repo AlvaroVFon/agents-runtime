@@ -121,8 +121,9 @@
 
 ### Component documentation
 
-- Every module in `src/core/` has a minimal doc in `docs/components/` following the `component-docs` skill pattern.
-- See `.opencode/skills/component-docs/SKILL.md` for the format (Responsibility + Role in system + Dependencies).
+- `docs/core/` — one doc per module in `src/core/` (interfaces and contracts).
+- `docs/adapters/` — adapters with meaningful design decisions.
+- See `.opencode/skills/component-docs/SKILL.md` for the pattern (Responsibility + Role in system).
 
 ### Git
 
