@@ -48,7 +48,7 @@
     agents/        — SimpleAgent, AgentSystem
     context/       — SlidingWindowContextManager
     estimator/     — CharDiv4TokenEstimator
-    events/        — InMemoryEventBus, InMemoryEventStore, EventHandlerRegistry
+    events/        — EventBusAdapter, FileEventStore, EventHandlerRegistry
     history/       — JsonlHistory, async utilities
     logger/        — ConsoleLogger, JsonlLogger adapters
     loops/         — StepLoop
@@ -66,7 +66,7 @@
 ### Dependency Injection
 
 - Providers receive SDK client via constructor
-- Logger is **required** in `InMemoryEventBusOptions` — always inject via constructor, never fallback
+- Logger is **required** in `EventBusOptions` — always inject via constructor, never fallback
 - EventStore is optional — inject via constructor when needed
 - All dependencies are explicit in constructor, no globals, no singletons
 

@@ -3,16 +3,16 @@ import assert from 'node:assert'
 
 import { EventHandlerRegistry } from '@/adapters/events/event_handler_registry.js'
 import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
-import { InMemoryEventBus } from '@/adapters/events/in_memory_event_bus.adapter.js'
+import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
 import { EventType } from '@/core/events/types.js'
 import type { Event } from '@/core/events/types.js'
 
 describe('EventHandlerRegistry', () => {
-  let bus: InMemoryEventBus
+  let bus: EventBusAdapter
   let registry: EventHandlerRegistry
 
   beforeEach(() => {
-    bus = new InMemoryEventBus({
+    bus = new EventBusAdapter({
       logger: new ConsoleLogger('test'),
     })
     registry = new EventHandlerRegistry()

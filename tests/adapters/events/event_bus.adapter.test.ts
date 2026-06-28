@@ -1,15 +1,22 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert'
+import { unlink } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 
-import { InMemoryEventBus } from '@/adapters/events/in_memory_event_bus.adapter.js'
+import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
 import {
   EVENT_BUS_DEFAULT_MAX_LISTENERS,
-  type InMemoryEventBusOptions,
-} from '@/adapters/events/in_memory_event_bus.adapter.js'
-import { InMemoryEventStore } from '@/adapters/events/event_store.adapter.js'
+  type EventBusOptions,
+} from '@/adapters/events/event_bus.adapter.js'
+import { FileEventStore } from '@/adapters/events/event_store.adapter.js'
 import { EventType } from '@/core/events/types.js'
 import type { Event } from '@/core/events/types.js'
 import type { Logger } from '@/core/logger/logger.interface.js'
+
+function tmpPath(): string {
+  return join(tmpdir(), `eventbus_test_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`)
+}
 
 const testLogger: Logger = {
   debug: () => {},
@@ -19,12 +26,12 @@ const testLogger: Logger = {
   child: () => testLogger,
 }
 
-function createBus(options?: Partial<InMemoryEventBusOptions>): InMemoryEventBus {
-  return new InMemoryEventBus({ logger: testLogger, ...options })
+function createBus(options?: Partial<EventBusOptions>): EventBusAdapter {
+  return new EventBusAdapter({ logger: testLogger, ...options })
 }
 
-describe('InMemoryEventBus', () => {
-  let bus: InMemoryEventBus
+describe('EventBusAdapter', () => {
+  let bus: EventBusAdapter
 
   beforeEach(() => {
     bus = createBus()
@@ -207,70 +214,20 @@ describe('InMemoryEventBus', () => {
     })
   })
 
-  describe('middleware', () => {
-    it('intercepts event before handlers', () => {
-      const order: string[] = []
-      bus.use((_event, next) => {
-        order.push('middleware')
-        next()
-      })
-      bus.on(EventType.RUNTIME_START, () => {
-        order.push('handler')
-      })
-
-      bus.emit(EventType.RUNTIME_START)
-
-      assert.deepStrictEqual(order, ['middleware', 'handler'])
-    })
-
-    it('can stop propagation by not calling next', () => {
-      let called = false
-      bus.use((_event, _next) => {
-        // do not call next()
-      })
-      bus.on(EventType.RUNTIME_START, () => {
-        called = true
-      })
-
-      bus.emit(EventType.RUNTIME_START)
-
-      assert.strictEqual(called, false)
-    })
-
-    it('supports multiple middlewares in order', () => {
-      const order: string[] = []
-      bus.use((_event, next) => {
-        order.push('m1')
-        next()
-      })
-      bus.use((_event, next) => {
-        order.push('m2')
-        next()
-      })
-
-      bus.emit(EventType.RUNTIME_START)
-
-      assert.deepStrictEqual(order, ['m1', 'm2'])
-    })
-
-    it('Disposable removes middleware', () => {
-      let called = false
-      const middleware = (_event: Event, next: () => void) => {
-        called = true
-        next()
-      }
-      const disposable = bus.use(middleware)
-
-      disposable[Symbol.dispose]()
-      bus.emit(EventType.RUNTIME_START)
-
-      assert.strictEqual(called, false)
-    })
-  })
-
   describe('EventStore integration', () => {
+    const storePaths: string[] = []
+
+    afterEach(async () => {
+      for (const p of storePaths) {
+        await unlink(p).catch(() => {})
+      }
+      storePaths.length = 0
+    })
+
     it('pushes events to store when configured', () => {
-      const store = new InMemoryEventStore(10)
+      const p = tmpPath()
+      storePaths.push(p)
+      const store = new FileEventStore(p)
       const busWithStore = createBus({ eventStore: store })
 
       busWithStore.emit(EventType.RUNTIME_START)
@@ -280,7 +237,9 @@ describe('InMemoryEventBus', () => {
     })
 
     it('getStore returns configured store', () => {
-      const store = new InMemoryEventStore()
+      const p = tmpPath()
+      storePaths.push(p)
+      const store = new FileEventStore(p)
       const busWithStore = createBus({ eventStore: store })
 
       assert.strictEqual(busWithStore.getStore(), store)
@@ -288,21 +247,6 @@ describe('InMemoryEventBus', () => {
 
     it('getStore returns undefined when no store configured', () => {
       assert.strictEqual(bus.getStore(), undefined)
-    })
-
-    it('store records events after middleware', () => {
-      const store = new InMemoryEventStore(10)
-      const busWithStore = createBus({ eventStore: store })
-      let middlewareRan = false
-
-      busWithStore.use((_event, next) => {
-        middlewareRan = true
-        next()
-      })
-      busWithStore.emit(EventType.RUNTIME_START)
-
-      assert.strictEqual(middlewareRan, true)
-      assert.strictEqual(store.size, 1)
     })
   })
 

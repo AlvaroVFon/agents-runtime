@@ -4,7 +4,6 @@ import type {
   Event,
   EventHandler,
   EventMetadata,
-  EventMiddleware,
   EventType,
   EventPayloads,
 } from '@/core/events/types.js'
@@ -14,23 +13,22 @@ import type { Logger } from '@/core/logger/logger.interface.js'
 
 export const EVENT_BUS_DEFAULT_MAX_LISTENERS = 100
 
-export interface InMemoryEventBusOptions {
+export interface EventBusOptions {
   eventStore?: EventStore
   defaultSessionId?: string
   maxListeners?: number
   logger: Logger
 }
 
-export class InMemoryEventBus implements EventBus {
+export class EventBusAdapter implements EventBus {
   private readonly emitter = new EventEmitter()
-  private readonly middlewares: EventMiddleware[] = []
   private readonly wrappedHandlers = new Map<EventHandler, EventHandler>()
   private sequence = 0
   private readonly eventStore: EventStore | undefined
   private readonly defaultSessionId: string | undefined
   private readonly logger: Logger
 
-  constructor(options: InMemoryEventBusOptions) {
+  constructor(options: EventBusOptions) {
     this.eventStore = options.eventStore
     this.defaultSessionId = options.defaultSessionId
     this.logger = options.logger
@@ -43,8 +41,6 @@ export class InMemoryEventBus implements EventBus {
       metadata: this.createMetadata(context),
       payload,
     } as Event
-
-    if (!this.runMiddleware(event)) return
 
     this.eventStore?.push(event)
 
@@ -91,18 +87,6 @@ export class InMemoryEventBus implements EventBus {
     }
   }
 
-  use(middleware: EventMiddleware): Disposable {
-    this.middlewares.push(middleware)
-    return {
-      [Symbol.dispose]: () => {
-        const index = this.middlewares.indexOf(middleware)
-        if (index !== -1) {
-          this.middlewares.splice(index, 1)
-        }
-      },
-    }
-  }
-
   getStore(): EventStore | undefined {
     return this.eventStore
   }
@@ -119,28 +103,6 @@ export class InMemoryEventBus implements EventBus {
       metadata.sessionId = sessionId
     }
     return metadata
-  }
-
-  private runMiddleware(event: Event): boolean {
-    let cancelled = false
-
-    const run = (index: number): void => {
-      const middleware = this.middlewares[index]
-      if (!middleware) return
-
-      let nextCalled = false
-      middleware(event, () => {
-        nextCalled = true
-        run(index + 1)
-      })
-
-      if (!nextCalled) {
-        cancelled = true
-      }
-    }
-
-    run(0)
-    return !cancelled
   }
 
   private wrapHandler(handler: EventHandler): EventHandler {

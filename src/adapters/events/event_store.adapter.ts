@@ -1,16 +1,23 @@
+import { createWriteStream } from 'node:fs'
+import { truncate } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { finished } from 'node:stream/promises'
 import type { Event, EventType } from '@/core/events/types.js'
 import type { EventStore } from '@/core/events/event_store.interface.js'
 import { EVENT_STORE_DEFAULT_MAX } from '@/core/events/event_store.interface.js'
 
-export class InMemoryEventStore implements EventStore {
+export class FileEventStore implements EventStore {
   private readonly buffer: Event[]
   private readonly max: number
-  private head: number = 0
+  private readonly filePath: string
+  private stream: ReturnType<typeof createWriteStream>
   private count: number = 0
 
-  constructor(max: number = EVENT_STORE_DEFAULT_MAX) {
+  constructor(filePath: string, max: number = EVENT_STORE_DEFAULT_MAX) {
+    this.filePath = resolve(filePath)
     this.max = max
-    this.buffer = Array.from<Event>({ length: max })
+    this.buffer = []
+    this.stream = createWriteStream(this.filePath, { flags: 'a' })
   }
 
   get size(): number {
@@ -18,32 +25,42 @@ export class InMemoryEventStore implements EventStore {
   }
 
   push(event: Event): void {
-    this.buffer[this.head] = event
-    this.head = (this.head + 1) % this.max
-    if (this.count < this.max) {
-      this.count++
+    const line = JSON.stringify(event, FileEventStore.errorSerializer) + '\n'
+    this.stream.write(line)
+
+    this.buffer.push(event)
+    this.count++
+    if (this.buffer.length > this.max) {
+      this.buffer.shift()
+      this.count = this.max
     }
   }
 
   getAll(): Event[] {
-    if (this.count === 0) return []
-    const result: Event[] = []
-    const start = this.count < this.max ? 0 : this.head
-    for (let i = 0; i < this.count; i++) {
-      const idx = (start + i) % this.max
-      const event = this.buffer[idx]
-      if (event) result.push(event)
-    }
-    return result
+    return [...this.buffer]
   }
 
   getByType(type: EventType): Event[] {
-    return this.getAll().filter((e) => e.type === type)
+    return this.buffer.filter((e) => e.type === type)
   }
 
   clear(): void {
-    this.head = 0
+    this.buffer.length = 0
     this.count = 0
-    this.buffer.fill(undefined as unknown as Event)
+    this.stream.close()
+    truncate(this.filePath, 0).catch(() => {})
+    this.stream = createWriteStream(this.filePath, { flags: 'a' })
+  }
+
+  async close(): Promise<void> {
+    this.stream.end()
+    await finished(this.stream)
+  }
+
+  private static errorSerializer(_key: string, value: unknown): unknown {
+    if (value instanceof Error) {
+      return { message: value.message, name: value.name, stack: value.stack }
+    }
+    return value
   }
 }

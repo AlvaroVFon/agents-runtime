@@ -75,5 +75,3 @@ export interface EventPayloads extends Record<string, unknown> {
 }
 
 export type EventHandler<E extends Event = Event> = (event: E) => void | Promise<void>
-
-export type EventMiddleware = (event: Event, next: () => void) => void

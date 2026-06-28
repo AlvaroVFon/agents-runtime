@@ -93,7 +93,7 @@ describe('Runtime events', () => {
       once: () => ({ [Symbol.dispose]: () => {} }),
       off: () => {},
       removeAllListeners: () => {},
-      use: () => ({ [Symbol.dispose]: () => {} }),
+
       getStore: () => undefined,
     }
   }

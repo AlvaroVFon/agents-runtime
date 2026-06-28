@@ -82,7 +82,7 @@ function makeEventBus(): EventBus {
     once: () => ({ [Symbol.dispose]: () => {} }),
     off: () => {},
     removeAllListeners: () => {},
-    use: () => ({ [Symbol.dispose]: () => {} }),
+
     getStore: () => undefined,
   }
 }

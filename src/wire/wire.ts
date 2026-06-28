@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import Ollama from 'ollama'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
@@ -14,10 +13,10 @@ import { SimpleAgent } from '@/adapters/agents/simple_agent.js'
 import { Context } from '@/core/context/context.js'
 import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.js'
 import { JsonlHistory } from '@/adapters/history/jsonl_history.js'
-import { JsonlLogger } from '@/adapters/logger/adapters/jsonl_logger.adapter.js'
 import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
-import { InMemoryEventBus } from '@/adapters/events/in_memory_event_bus.adapter.js'
-import { InMemoryEventStore } from '@/adapters/events/event_store.adapter.js'
+import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
+import { FileEventStore } from '@/adapters/events/event_store.adapter.js'
+import { ConsoleEventSubscriber } from '@/adapters/events/console_event.subscriber.js'
 import { InMemoryStateStore } from '@/adapters/state/in_memory_store.js'
 import { ReadFileTool } from '@/adapters/tools/system/read_file.tool.js'
 import { WriteFileTool } from '@/adapters/tools/system/write_file.tool.js'
@@ -41,7 +40,7 @@ export class Wire {
   private readonly runtime: Runtime
 
   constructor(config: WireConfig = {}) {
-    this.sessionId = randomUUID()
+    this.sessionId = this.generateSessionId()
 
     const tools = this.registerTools()
     const providers = this.registerProviders()
@@ -49,13 +48,16 @@ export class Wire {
     const sessionDir = config.sessionsDir ?? SESSIONS_DIR
     const { context, history } = this.wireContextAndHistory(sessionDir)
     const eventBus = this.wireEventBus(sessionDir)
+    this.wireEventSubscribers(eventBus)
     const defaultModelId = config.defaultModelId ?? 'llama3:latest'
     const maxIterations = config.maxIterations ?? 15
     const runtimeConfig: RuntimeConfig = { defaultModelId, maxIterations }
     const stateStore = new InMemoryStateStore()
     const executionContext = new ExecutionContext(runtimeConfig)
 
-    console.log(`Session: ${this.sessionId}`)
+    console.log(`Session: ${this.sessionId}
+  logs/   → ${sessionDir}/logs/
+  events/ → ${sessionDir}/events/`)
 
     this.runtime = new Runtime(
       providers.getAll(),
@@ -114,17 +116,29 @@ export class Wire {
   }
 
   private wireContextAndHistory(sessionDir: string): { context: Context; history: JsonlHistory } {
-    const historyPath = `${sessionDir}/${this.sessionId}_history.jsonl`
+    const historyPath = `${sessionDir}/logs/${this.sessionId}.jsonl`
     const consoleLogger = new ConsoleLogger('history')
     const history = new JsonlHistory(consoleLogger, historyPath)
     return { context: new Context(history, new SlidingWindowContextManager()), history }
   }
 
-  private wireEventBus(sessionDir: string): InMemoryEventBus {
-    const eventsPath = `${sessionDir}/${this.sessionId}_events.jsonl`
-    const logger = new JsonlLogger({ filePath: eventsPath })
-    const eventStore = new InMemoryEventStore()
-    return new InMemoryEventBus({ logger, eventStore })
+  private wireEventBus(sessionDir: string): EventBusAdapter {
+    const eventsPath = `${sessionDir}/events/${this.sessionId}.jsonl`
+    const logger = new ConsoleLogger('eventbus')
+    const eventStore = new FileEventStore(eventsPath)
+    return new EventBusAdapter({ logger, eventStore })
+  }
+
+  private wireEventSubscribers(bus: EventBusAdapter): void {
+    new ConsoleEventSubscriber(bus)
+  }
+
+  private generateSessionId(): string {
+    const now = new Date()
+    const date = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+    const time = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`
+    const suffix = Math.random().toString(36).slice(2, 5)
+    return `${date}_${time}_${suffix}`
   }
 
   private registerTools(): ToolRegistry {

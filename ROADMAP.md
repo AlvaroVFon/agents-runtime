@@ -132,7 +132,7 @@ Fase 3  [██████████] 100% — Provider interface, OllamaProv
 Fase 3b [██████████] 100% — OpenAI-compatible provider (OpenCode Go/Zen, OpenAI, OpenRouter)
 Fase 4  [██████████] 100% — Tool interface, validate+execute, BashTool, Read/Write/ListDir
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
-Fase 6  [██████████] 100% — InMemoryEventBus, EventStore, middleware, EventHandlerRegistry
+Fase 6  [██████████] 100% — EventBusAdapter, FileEventStore, middleware, EventHandlerRegistry
 Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
 Fase 8  [██████████] 100% — RuntimeStateMachine, StateStore, ExecutionContext, AbortSignal propagation
 Fase 9  [░░░░░░░░░░]   0%

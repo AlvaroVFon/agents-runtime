@@ -1,6 +1,6 @@
 ---
 name: eventbus-pattern
-description: Use when creating, modifying, or reviewing EventBus usage. Covers EventBus interface, InMemoryEventBus adapter, EventStore, middleware, EventHandlerRegistry, and event types.
+description: Use when creating, modifying, or reviewing EventBus usage. Covers EventBus interface, EventBusAdapter, EventStore, EventHandlerRegistry, and event types.
 ---
 
 # EventBus Pattern
@@ -12,15 +12,15 @@ src/core/events/
   event_bus.interface.ts      # EventBus + Disposable interfaces
   event_store.interface.ts    # EventStore interface + EVENT_STORE_DEFAULT_MAX
   types.ts                    # EventType enum, Event<T>, EventMetadata, EventPayloads,
-                              # EventHandler, EventMiddleware, EventStore interface
+                              # EventHandler, EventStore interface
 
 src/adapters/events/
-  in_memory_event_bus.adapter.ts   # InMemoryEventBus (EventEmitter wrapper)
-  event_store.adapter.ts           # InMemoryEventStore (circular buffer)
+  event_bus.adapter.ts             # EventBusAdapter (EventEmitter wrapper)
+  event_store.adapter.ts           # FileEventStore (memory + JSONL persistence)
   event_handler_registry.ts        # EventHandlerRegistry (fluent handler grouping)
 
 tests/adapters/events/
-  in_memory_event_bus.adapter.test.ts
+  event_bus.adapter.test.ts
   event_store.adapter.test.ts
   event_handler_registry.test.ts
 ```
@@ -46,11 +46,10 @@ EventPayloads: {
 
 - Returns `void`. Never await handlers.
 - Async handlers are caught internally via `.catch()` to avoid unhandled rejections.
-- If blocking on handlers is needed, use middleware instead.
 
 ### Subscribe always returns Disposable
 
-- `on()`, `once()`, `use()` all return `Disposable` with `[Symbol.dispose](): void`
+- `on()` and `once()` return `Disposable` with `[Symbol.dispose](): void`
 - Use `using` for automatic cleanup on scope exit:
 
 ```ts
@@ -63,25 +62,16 @@ function run() {
 
 - Manual cleanup: call `disposable[Symbol.dispose]()`
 
-### Middleware
-
-- Synchronous: `(event: Event, next: () => void) => void`
-- Call `next()` to continue propagation to the next middleware and handlers
-- Omit `next()` to stop propagation entirely (event will not reach handlers or EventStore)
-- Middleware can mutate event in-place for performance
-- Multiple middlewares execute in registration order
-
 ### Logger is required
 
-- `InMemoryEventBusOptions.logger: Logger` — always required at compile time
+- `EventBusOptions.logger: Logger` — always required at compile time
 - If there is no logger to inject, the application must create one
 - Errors from async handlers are logged via this logger
 
 ### EventStore
 
-- Optional circular buffer, injected via constructor
+- Optional store, injected via constructor
 - Default size: `EVENT_STORE_DEFAULT_MAX` (1000)
-- Receives events after middleware runs, before handlers
 - Access via `bus.getStore()` — returns `undefined` if not configured
 
 ### Typing

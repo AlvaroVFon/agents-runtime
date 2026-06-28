@@ -1,4 +1,4 @@
-import type { Event, EventHandler, EventMiddleware, EventType, EventPayloads } from './types.js'
+import type { Event, EventHandler, EventType, EventPayloads } from './types.js'
 import type { EventStore } from './event_store.interface.js'
 
 export interface Disposable {
@@ -16,6 +16,5 @@ export interface EventBus {
   once<E extends Event>(type: E['type'], handler: EventHandler<E>): Disposable
   off<E extends Event>(type: E['type'], handler: EventHandler<E>): void
   removeAllListeners(type?: EventType): void
-  use(middleware: EventMiddleware): Disposable
   getStore(): EventStore | undefined
 }
