@@ -8,7 +8,6 @@ import { Role, type Message } from '@/core/types/message.js'
 import { FinishReason, type ModelResponse } from '@/core/model/types.js'
 import type { ToolCall, ToolResult } from '@/core/tool/types.js'
 import type { Agent } from '@/core/agent/agent.js'
-import type { Tool } from '@/core/tool/tool.js'
 import {
   type RuntimeConfig,
   type RuntimeState,
@@ -29,7 +28,6 @@ export class Runtime {
     private readonly context: Context,
     private readonly history: History,
     private readonly eventBus: EventBus,
-    private readonly tools: Tool[],
     private readonly config: RuntimeConfig,
     private readonly executionContext: ExecutionContext,
   ) {}
@@ -55,7 +53,7 @@ export class Runtime {
     this.stateMachine.incrementIteration()
 
     const agent = this.resolveAgent()
-    const model = await this.resolveModel()
+    const model = await this.resolveModel(agent)
 
     this.eventBus.emit(
       EventType.AGENT_STEP,
@@ -166,11 +164,11 @@ export class Runtime {
     return agent
   }
 
-  private async resolveModel(): Promise<Model> {
+  private async resolveModel(agent: Agent): Promise<Model> {
     const modelId = this.stateMachine.getState().modelId ?? this.config.defaultModelId
     for (const provider of this.providers) {
       try {
-        return await provider.getModel(modelId, { tools: this.tools })
+        return await provider.getModel(modelId, { tools: agent.tools })
       } catch {
         continue
       }

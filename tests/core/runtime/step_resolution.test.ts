@@ -115,7 +115,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       {
         defaultModelId: 'llama3',
       },
@@ -137,7 +136,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       {
         defaultModelId: 'llama3',
       },
@@ -156,7 +154,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       {
         defaultModelId: 'nonexistent',
       },
@@ -193,7 +190,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -221,7 +217,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       { defaultModelId: 'default' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -248,7 +243,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       { defaultModelId: 'fallback-model' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -265,7 +259,6 @@ describe('step() — agent and model resolution', () => {
       context,
       history as never,
       eventBus,
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),

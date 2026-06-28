@@ -97,7 +97,6 @@ function makeRuntime(
     context,
     history,
     eventBus,
-    [],
     { defaultModelId: 'm' },
 
     new ExecutionContext({ defaultModelId: 'm' }),

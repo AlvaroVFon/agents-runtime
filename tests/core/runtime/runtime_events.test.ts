@@ -109,7 +109,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -125,7 +124,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -142,7 +140,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -159,7 +156,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -197,7 +193,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -248,7 +243,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),
@@ -266,7 +260,6 @@ describe('Runtime events', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'llama3' },
 
       new ExecutionContext({ defaultModelId: 'm' }),

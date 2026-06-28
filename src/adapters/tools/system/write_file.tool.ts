@@ -1,6 +1,7 @@
 import fs from 'fs'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
 
 interface WriteFileArgs {
   path: string
@@ -8,8 +9,8 @@ interface WriteFileArgs {
 }
 
 export class WriteFileTool implements Tool<WriteFileArgs> {
-  readonly name = 'write_file'
-  readonly description = 'Writes content to a file on the local filesystem'
+  readonly name = ToolName.WRITE_FILE
+  readonly description = ToolDescription.WRITE_FILE
   readonly parameters: ToolParameters = {
     properties: {
       path: {

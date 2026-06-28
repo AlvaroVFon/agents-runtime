@@ -92,7 +92,6 @@ function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
     createMockContext(),
     createMockContext().history as unknown as History,
     createMockEventBus(),
-    [],
     { defaultModelId: 'test-model', ...config },
 
     new ExecutionContext({ defaultModelId: 'm' }),
@@ -208,7 +207,6 @@ describe('Runtime class', () => {
       createMockContext(),
       history,
       createMockEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),

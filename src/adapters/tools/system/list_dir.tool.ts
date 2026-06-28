@@ -1,14 +1,15 @@
 import fs from 'fs'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
 
 interface ListDirArgs {
   path: string
 }
 
 export class ListDirTool implements Tool<ListDirArgs> {
-  readonly name = 'list_dir'
-  readonly description = 'Lists the contents of a directory on the local filesystem'
+  readonly name = ToolName.LIST_DIR
+  readonly description = ToolDescription.LIST_DIR
   readonly parameters: ToolParameters = {
     properties: {
       path: {

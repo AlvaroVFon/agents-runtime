@@ -1,15 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
 
 interface ReadFileArgs {
   path: string
 }
 
 export class ReadFileTool implements Tool<ReadFileArgs> {
-  readonly name = 'read_file'
-  readonly description =
-    'Read the contents of a file at the given path and return them as a string.'
+  readonly name = ToolName.READ_FILE
+  readonly description = ToolDescription.READ_FILE
   readonly parameters: ToolParameters = {
     properties: {
       path: {

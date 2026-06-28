@@ -2,6 +2,7 @@ import { exec } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { Tool } from '@/core/tool/tool.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
 
 const execAsync = promisify(exec)
 
@@ -16,9 +17,8 @@ interface BashArgs {
 }
 
 export class BashTool implements Tool<BashArgs> {
-  readonly name = 'bash'
-  readonly description =
-    'Executes a shell command and returns { stdout, stderr, exitCode } as JSON. Use to run tests, install dependencies, or verify changes. Runs with full local user permissions — no sandboxing.'
+  readonly name = ToolName.BASH
+  readonly description = ToolDescription.BASH
   readonly parameters: ToolParameters = {
     properties: {
       command: {

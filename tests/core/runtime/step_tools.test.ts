@@ -109,7 +109,6 @@ function makeRuntime(
     context,
     history,
     eventBus,
-    [],
     { defaultModelId: 'm' },
 
     new ExecutionContext({ defaultModelId: 'm' }),
@@ -361,7 +360,6 @@ describe('step() — tool execution', () => {
         makeContext(history),
         history,
         makeEventBus(),
-        [],
         { defaultModelId: 'm', maxIterations: 2 },
 
         new ExecutionContext({ defaultModelId: 'm' }),
@@ -385,7 +383,6 @@ describe('step() — tool execution', () => {
         makeContext(history),
         history,
         makeEventBus(),
-        [],
         { defaultModelId: 'm' },
 
         new ExecutionContext({ defaultModelId: 'm' }),
@@ -431,7 +428,6 @@ describe('step() — tool execution', () => {
       makeContext(history),
       history,
       makeEventBus(),
-      [],
       { defaultModelId: 'm' },
 
       new ExecutionContext({ defaultModelId: 'm' }),

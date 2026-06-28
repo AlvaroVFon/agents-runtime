@@ -51,7 +51,6 @@ export class Wire {
       context,
       history,
       eventBus,
-      tools,
       runtimeConfig,
       executionContext,
     )
