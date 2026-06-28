@@ -5,6 +5,7 @@ import type { GetModelConfig, Provider } from '@/core/provider/provider.interfac
 import { HealthStatus, type ProviderHealth } from '@/core/provider/types.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OpenAIModel } from './model.adapter.js'
+import { getCapabilitiesFallback } from './model_capabilities.js'
 
 export class OpenAIProvider implements Provider {
   constructor(
@@ -51,6 +52,7 @@ export class OpenAIProvider implements Provider {
     } catch {
       // ignore
     }
-    return { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 }
+
+    return getCapabilitiesFallback(modelId)
   }
 }

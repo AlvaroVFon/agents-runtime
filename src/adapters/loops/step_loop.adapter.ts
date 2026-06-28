@@ -14,7 +14,8 @@ export class StepLoop implements Loop {
         result = await this.runtime.step()
       }
       return this.runtime.finish(result.stopReason ?? StopReason.COMPLETED)
-    } catch {
+    } catch (err) {
+      console.error('StepLoop error:', err)
       return this.runtime.stop()
     }
   }

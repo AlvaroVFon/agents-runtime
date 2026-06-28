@@ -1,4 +1,4 @@
-import type { Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.js'
 import type { ContextManager } from '@/core/context/context_manager.js'
 
 type Entry = { msg: Message; tokens: number }
@@ -65,7 +65,25 @@ export class SlidingWindowContextManager implements ContextManager {
         used += entry.tokens
       }
     }
-    return candidates.reverse()
+    return this.removeOrphanedToolMessages(candidates.reverse())
+  }
+
+  private removeOrphanedToolMessages(entries: Entry[]): Entry[] {
+    const toolCallIds = new Set<string>()
+    for (const { msg } of entries) {
+      if (msg.role === Role.ASSISTANT && msg.toolCalls) {
+        for (const tc of msg.toolCalls) {
+          toolCallIds.add(tc.id)
+        }
+      }
+    }
+
+    return entries.filter(({ msg }) => {
+      if (msg.role === Role.TOOL && msg.toolCallId) {
+        return toolCallIds.has(msg.toolCallId)
+      }
+      return true
+    })
   }
 }
 

@@ -62,27 +62,27 @@ Estado actual: 🟢 Fase 11 completada — Próximo: Test e2e | ConfigService av
 
 ## Componentes del sistema
 
-| Componente            | Fase | Responsabilidad                                                             | Estado |
-| --------------------- | ---- | --------------------------------------------------------------------------- | ------ |
-| Agent                 | 7    | Loop agente: execute(prompt → messages), system prompt prepend              | ✅     |
-| Runtime               | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
-| Model (Ollama)        | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
-| Model (OpenAI)        | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
-| Tool                  | 4    | Unidad atómica de capacidad con validate() + execute()                      | ✅     |
-| ToolRegistry          | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
-| History               | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
-| ContextManager        | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
-| EventBus              | 6    | EventBusAdapter + FileEventStore + subscribers (ConsoleEventSubscriber)     | ✅     |
-| RuntimeStateMachine   | 8a   | Máquina de estados: idle→running→error, acumulación de metrics              | ✅     |
-| ExecutionContext      | 8    | Contexto inmutable por ejecución (traceId, sessionId, abortSignal)          | ✅     |
-| System Tools          | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool                          | ✅     |
-| AgentName/System      | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…)               | ✅     |
-| ConfigService         | 11   | Config interface + DefaultConfigService (JSON + env + defaults)             | ✅     |
-| Component Docs        | 10   | docs/components/ — 13 archivos, patrón Responsibility/Role/Dependencies     | ✅     |
-| Tracer                | 9    | Creación y exportación de spans                                             | ⬜     |
-| MetricsRegistry       | 9    | Counters y histogramas operacionales                                        | ⬜     |
-| WorkflowEngine        | 12   | Composición de tareas multi-step                                            | ⬜     |
-| Planner               | 13   | Descomposición de objetivos en pasos                                        | ⬜     |
+| Componente          | Fase | Responsabilidad                                                             | Estado |
+| ------------------- | ---- | --------------------------------------------------------------------------- | ------ |
+| Agent               | 7    | Loop agente: execute(prompt → messages), system prompt prepend              | ✅     |
+| Runtime             | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
+| Model (Ollama)      | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
+| Model (OpenAI)      | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
+| Tool                | 4    | Unidad atómica de capacidad con validate() + execute()                      | ✅     |
+| ToolRegistry        | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
+| History             | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
+| ContextManager      | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
+| EventBus            | 6    | EventBusAdapter + FileEventStore + subscribers (ConsoleEventSubscriber)     | ✅     |
+| RuntimeStateMachine | 8a   | Máquina de estados: idle→running→error, acumulación de metrics              | ✅     |
+| ExecutionContext    | 8    | Contexto inmutable por ejecución (traceId, sessionId, abortSignal)          | ✅     |
+| System Tools        | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool                          | ✅     |
+| AgentName/System    | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…)               | ✅     |
+| ConfigService       | 11   | Config interface + DefaultConfigService (JSON + env + defaults)             | ✅     |
+| Component Docs      | 10   | docs/components/ — 13 archivos, patrón Responsibility/Role/Dependencies     | ✅     |
+| Tracer              | 9    | Creación y exportación de spans                                             | ⬜     |
+| MetricsRegistry     | 9    | Counters y histogramas operacionales                                        | ⬜     |
+| WorkflowEngine      | 12   | Composición de tareas multi-step                                            | ⬜     |
+| Planner             | 13   | Descomposición de objetivos en pasos                                        | ⬜     |
 
 ## Dependencias clave
 
@@ -152,13 +152,21 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 ## Pendiente próxima sesión
 
-| Prioridad | Tarea                                  | Detalle                                                                    |
-| --------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| 1         | **Test e2e real**                      | `pnpm start` con Ollama local, validar que todo funciona integrado         |
-| 2         | **ConfigService avanzado**             | BashTool options, FileEventStore max, validación de tipos y rangos         |
-| 3         | **Fase 9: Observabilidad**             | Tracer (spans), MetricsRegistry (counters / histograms)                    |
+| Prioridad | Tarea                          | Detalle                                                                                                                         |
+| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1         | **Test e2e real**              | `pnpm start` con Ollama local, validar que todo funciona integrado                                                              |
+| 2         | **ConfigService avanzado**     | BashTool options, FileEventStore max, validación de tipos y rangos                                                              |
+| 3         | **Fase 9: Observabilidad**     | Tracer (spans), MetricsRegistry (counters / histograms)                                                                         |
+| 4         | **Estudio de ContextManagers** | Investigar sliding window, hybrid summary, relevance-based, role-aware. Ver `docs/learnings/002-context-trim-tool-integrity.md` |
 
 _Próximo paso: test e2e real para validar que todo lo construido funciona junto._
+
+## Investigaciones pendientes
+
+| Tema                          | Detalle                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **ContextManager strategies** | Evaluar sliding window, hybrid summary (resumen periódico), relevance-based, role-aware. Diseñar fase de context management evolutivo |
+| **Thread-safety en Runtime**  | Ver learning 001. Sesiones ligeras con history+context propios, infraestructura compartida                                            |
 
 ## Completado en sesiones recientes
 
@@ -175,5 +183,5 @@ _Próximo paso: test e2e real para validar que todo lo construido funciona junto
 | **InMemoryEventBus → EventBusAdapter** | Renombrado por honestidad — no existe variante no-in-memory                           |
 | **Session con timestamp**              | `sessions/logs/` y `sessions/events/` con ID cronológico vs UUID                      |
 | **Fase 11: ConfigService**             | Config interface, DefaultConfigService con JSON file + env vars + defaults            |
-| **Fase 10: Component Docs**            | docs/components/ (13 archivos) + .opencode/skills/component-docs/SKILL.md               |
-| **StateStore eliminado**               | Interfaz + adapter + tests — 0 usos en Runtime, YAGNI                                  |
+| **Fase 10: Component Docs**            | docs/components/ (13 archivos) + .opencode/skills/component-docs/SKILL.md             |
+| **StateStore eliminado**               | Interfaz + adapter + tests — 0 usos en Runtime, YAGNI                                 |

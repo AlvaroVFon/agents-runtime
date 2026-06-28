@@ -40,7 +40,7 @@ function createMockRuntime() {
   return {
     start: mock.fn(),
     step: mock.fn(async (): Promise<StepResult> => stubStepResult()),
-    finish: mock.fn((): RuntimeResult => stubRuntimeResult()),
+    finish: mock.fn((_reason?: StopReason): RuntimeResult => stubRuntimeResult()),
     stop: mock.fn((): RuntimeResult => stubRuntimeResult({ stopReason: StopReason.CANCELLED })),
   }
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert'
 
 import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.js'
 import { Role, type Message } from '@/core/types/message.js'
+import type { ToolCall } from '@/core/tool/types.js'
 
 describe('SlidingWindowContextManager', () => {
   const ctx = new SlidingWindowContextManager()
@@ -77,5 +78,69 @@ describe('SlidingWindowContextManager', () => {
 
     assert.strictEqual(result.messages.length, 1)
     assert.strictEqual(result.messages[0]!.role, Role.SYSTEM)
+  })
+
+  describe('tool message pairing', () => {
+    const toolCall: ToolCall = { id: 'call_abc', name: 'read_file', arguments: { path: 'x' } }
+    const toolCall2: ToolCall = { id: 'call_def', name: 'write_file', arguments: { path: 'y' } }
+
+    it('keeps assistant + tool pair when both fit', () => {
+      const msgs: Message[] = [
+        { role: Role.USER, content: 'read file x' },
+        { role: Role.ASSISTANT, content: '', toolCalls: [toolCall] },
+        { role: Role.TOOL, toolCallId: 'call_abc', content: 'content of x' },
+      ]
+      const result = ctx.trim(msgs, [5, 5, 5], 20)
+
+      assert.strictEqual(result.messages.length, 3)
+    })
+
+    it('removes orphaned tool when assistant(toolCalls) is dropped', () => {
+      const msgs: Message[] = [
+        { role: Role.USER, content: 'read file x' },
+        { role: Role.ASSISTANT, content: '', toolCalls: [toolCall] },
+        { role: Role.TOOL, toolCallId: 'call_abc', content: 'content of x' },
+        { role: Role.USER, content: 'follow up' },
+      ]
+      const result = ctx.trim(msgs, [5, 5, 5, 5], 12)
+
+      assert.strictEqual(result.messages.length, 1)
+      assert.strictEqual(result.messages[0]!.role, Role.USER)
+      assert.strictEqual(result.messages[0]!.content, 'follow up')
+    })
+
+    it('keeps tool when its paired assistant is also kept', () => {
+      const msgs: Message[] = [
+        { role: Role.USER, content: 'old question' },
+        { role: Role.ASSISTANT, content: '', toolCalls: [toolCall] },
+        { role: Role.TOOL, toolCallId: 'call_abc', content: 'old result' },
+        { role: Role.USER, content: 'new question' },
+      ]
+      const result = ctx.trim(msgs, [5, 5, 5, 5], 18)
+
+      assert.strictEqual(result.messages.length, 3)
+      assert.strictEqual(result.messages[0]!.role, Role.ASSISTANT)
+      assert.strictEqual(result.messages[1]!.role, Role.TOOL)
+      assert.strictEqual(result.messages[2]!.role, Role.USER)
+      assert.strictEqual(result.messages[2]!.content, 'new question')
+    })
+
+    it('removes orphaned tools from middle of multiple exchanges', () => {
+      const msgs: Message[] = [
+        { role: Role.USER, content: 'question' },
+        { role: Role.ASSISTANT, content: '', toolCalls: [toolCall] },
+        { role: Role.TOOL, toolCallId: 'call_abc', content: 'result' },
+        { role: Role.ASSISTANT, content: '', toolCalls: [toolCall2] },
+        { role: Role.TOOL, toolCallId: 'call_def', content: 'result 2' },
+      ]
+      const result = ctx.trim(msgs, [5, 5, 5, 5, 5], 17)
+
+      assert.strictEqual(result.messages.length, 2)
+      assert.strictEqual(result.messages[0]!.role, Role.ASSISTANT)
+      assert.strictEqual(result.messages[0]!.toolCalls?.length, 1)
+      assert.strictEqual(result.messages[0]!.toolCalls![0]!.id, 'call_def')
+      assert.strictEqual(result.messages[1]!.role, Role.TOOL)
+      assert.strictEqual(result.messages[1]!.toolCallId, 'call_def')
+    })
   })
 })
