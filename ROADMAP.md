@@ -114,8 +114,10 @@ Cada fase tiene su documento en `specs/phases/`:
 | `specs/phases/07-agent-loop.md`          | Fase 7 — Agent y Execution Loop               |
 | `specs/phases/08-runtime-state.md`       | Fase 8 — Runtime y StateManager               |
 | `specs/phases/09-observability.md`       | Fase 9 — Observabilidad                       |
-| `specs/phases/10-multistep-workflows.md` | Fase 10 — Workflows multi-step                |
-| `specs/phases/11-planner.md`             | Fase 11 — Planner simple                      |
+| `specs/phases/10-component-docs.md`      | Fase 10 — Documentación de componentes        |
+| `specs/phases/11-config-service.md`      | Fase 11 — ConfigService                       |
+| `specs/phases/12-multistep-workflows.md` | Fase 12 — Workflows multi-step                |
+| `specs/phases/13-planner.md`             | Fase 13 — Planner simple                      |
 | `specs/dependencies.md`                  | Matriz de dependencias entre fases            |
 | `specs/acceptance.md`                    | Criterios de aceptación generales             |
 | `specs/risks.md`                         | Riesgos y mitigaciones                        |
@@ -135,9 +137,11 @@ Fase 5  [██████████] 100% — History, JsonlHistory, Context
 Fase 6  [██████████] 100% — EventBusAdapter, FileEventStore, middleware, EventHandlerRegistry
 Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
 Fase 8  [██████████] 100% — RuntimeStateMachine, StateStore, ExecutionContext, AbortSignal propagation
-Fase 9  [░░░░░░░░░░]   0%
-Fase 10 [░░░░░░░░░░]   0%
-Fase 11 [░░░░░░░░░░]   0%
+Fase 9  [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry)
+Fase 10 [░░░░░░░░░░]   0% — Documentación de componentes (docs/components/)
+Fase 11 [██████████] 100% — ConfigService (JSON file + env vars + defaults)
+Fase 12 [░░░░░░░░░░]   0% — Workflows multi-step
+Fase 13 [░░░░░░░░░░]   0% — Planner simple
 ```
 
 ---
@@ -146,23 +150,27 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 ## Pendiente próxima sesión
 
-| Prioridad | Tarea                      | Detalle                                                                                        |
-| --------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| 1         | **Test e2e real**          | Probar `pnpm start` con Ollama local (`llama3.2:3b`, 3 iteraciones max)                        |
-| 2         | **Test e2e OpenAI**        | Probar con `OPENAI_API_KEY` y `OPENAI_BASE_URL` configurados (OpenCode Go, OpenAI, OpenRouter) |
-| 3         | **Fase 9: Observabilidad** | Tracer (spans), MetricsRegistry (counters/histograms)                                          |
+| Prioridad | Tarea                                  | Detalle                                                                    |
+| --------- | -------------------------------------- | -------------------------------------------------------------------------- |
+| 1         | **ConfigService avanzado**             | BashTool options desde config, FileEventStore max desde config, validación |
+| 2         | **Fase 10: Documentación componentes** | docs/components/ con cada interfaz de core + adapters                      |
+| 3         | **Test e2e real**                      | Probar `pnpm start` con Ollama local                                       |
 
-_Próximo paso: test e2e real con Ollama o directamente con OpenAI-compatible._
+_Próximo paso: integrar config en BashTool y FileEventStore, luego documentación._
 
 ## Completado en sesiones recientes
 
-| Tarea                        | Sesión                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| **Graceful shutdown**        | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                               |
-| **Session isolation**        | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl`  |
-| **Lightweight defaults**     | Modelo por defecto `llama3.2:3b`, `maxIterations: 3`                                  |
-| **History logging separado** | `ConsoleLogger` para errores internos del history, datos a archivo aparte             |
-| **StateStore en Runtime**    | `InMemoryStateStore` inyectado en Runtime                                             |
-| **Wire class**               | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor        |
-| **Remove AppError**          | Eliminado `exceptions/` — abstracción prematura sin uso real                          |
-| **Fase 3b: Provider OpenAI** | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests |
+| Tarea                                  | Sesión                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Graceful shutdown**                  | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                               |
+| **Session isolation**                  | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl`  |
+| **Lightweight defaults**               | Modelo por defecto `llama3.2:3b`, `maxIterations: 3`                                  |
+| **History logging separado**           | `ConsoleLogger` para errores internos del history, datos a archivo aparte             |
+| **StateStore en Runtime**              | `InMemoryStateStore` inyectado en Runtime                                             |
+| **Wire class**                         | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor        |
+| **Remove AppError**                    | Eliminado `exceptions/` — abstracción prematura sin uso real                          |
+| **Fase 3b: Provider OpenAI**           | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests |
+| **EventBus simplificado**              | ConsoleEventSubscriber, FileEventStore unificado, removido middleware (YAGNI)         |
+| **InMemoryEventBus → EventBusAdapter** | Renombrado por honestidad — no existe variante no-in-memory                           |
+| **Session con timestamp**              | `sessions/logs/` y `sessions/events/` con ID cronológico vs UUID                      |
+| **Fase 11: ConfigService**             | Config interface, DefaultConfigService con JSON file + env vars + defaults            |

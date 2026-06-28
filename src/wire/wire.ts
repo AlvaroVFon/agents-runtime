@@ -1,12 +1,12 @@
-import Ollama from 'ollama'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
+import type { ConfigService } from '@/core/config/config.interface.js'
+import { DefaultConfigService } from '@/adapters/config/config_service.adapter.js'
 import { OllamaProvider } from '@/adapters/providers/ollama/provider.adapter.js'
 import { ProvidersRegistry } from '@/core/provider/providers.registry.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'
-import OpenAI from 'openai'
 import { OpenAIProvider } from '@/adapters/providers/openai/provider.adapter.js'
 import { ProviderId } from '@/core/provider/provider_id.js'
 import { SimpleAgent } from '@/adapters/agents/simple_agent.js'
@@ -25,37 +25,39 @@ import { BashTool } from '@/adapters/tools/system/bash.tool.js'
 import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent_definitions.js'
 import { CharDiv4TokenEstimator } from '@/adapters/estimator/char_div4_token_estimator.js'
 import { StepLoop } from '@/adapters/loops/step_loop.adapter.js'
-
-const SESSIONS_DIR = 'sessions'
+import { Ollama } from 'ollama'
+import OpenAI from 'openai'
 
 export interface WireConfig {
-  sessionsDir?: string
-  defaultModelId?: string
-  maxIterations?: number
+  configPath?: string
 }
 
 export class Wire {
   readonly sessionId: string
+  readonly config: ConfigService
 
   private readonly runtime: Runtime
 
   constructor(config: WireConfig = {}) {
     this.sessionId = this.generateSessionId()
+    this.config = new DefaultConfigService(undefined, config.configPath)
 
+    const sessionDir = this.config.get('sessionsDir')
     const tools = this.registerTools()
     const providers = this.registerProviders()
     const agents = this.registerAgents(tools)
-    const sessionDir = config.sessionsDir ?? SESSIONS_DIR
     const { context, history } = this.wireContextAndHistory(sessionDir)
     const eventBus = this.wireEventBus(sessionDir)
     this.wireEventSubscribers(eventBus)
-    const defaultModelId = config.defaultModelId ?? 'llama3:latest'
-    const maxIterations = config.maxIterations ?? 15
-    const runtimeConfig: RuntimeConfig = { defaultModelId, maxIterations }
+    const runtimeConfig: RuntimeConfig = {
+      defaultModelId: this.config.get('defaultModelId'),
+      maxIterations: this.config.get('maxIterations'),
+    }
     const stateStore = new InMemoryStateStore()
     const executionContext = new ExecutionContext(runtimeConfig)
 
     console.log(`Session: ${this.sessionId}
+  config/ → ${this.config.get('sessionsDir')}
   logs/   → ${sessionDir}/logs/
   events/ → ${sessionDir}/events/`)
 
@@ -79,12 +81,13 @@ export class Wire {
   private registerProviders(): ProvidersRegistry {
     const providers = new ProvidersRegistry()
     const tokenEstimator = new CharDiv4TokenEstimator()
-    providers.register(new OllamaProvider(ProviderId.Ollama, Ollama, tokenEstimator))
-    const openaiApiKey = process.env.OPENAI_API_KEY ?? ''
-    if (openaiApiKey) {
+    const ollama = new Ollama({ host: this.config.get('ollamaBaseUrl') })
+    providers.register(new OllamaProvider(ProviderId.Ollama, ollama, tokenEstimator))
+    const apiKey = this.config.get('openaiApiKey')
+    if (apiKey) {
       const openaiClient = new OpenAI({
-        apiKey: openaiApiKey,
-        baseURL: process.env.OPENAI_BASE_URL,
+        apiKey,
+        baseURL: this.config.get('openaiBaseUrl') || undefined,
       })
       providers.register(new OpenAIProvider(ProviderId.OpenAI, openaiClient, tokenEstimator))
     }

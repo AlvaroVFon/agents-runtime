@@ -1,0 +1,13 @@
+{
+  "defaultModelId": "llama3:latest",
+  "maxIterations": 15,
+  "sessionsDir": "sessions",
+  "openaiApiKey": "",
+  "openaiBaseUrl": "",
+  "ollamaBaseUrl": "http://127.0.0.1:11434",
+  "bashDefaultTimeout": 30000,
+  "bashMaxTimeout": 300000,
+  "bashMaxBuffer": 1048576,
+  "eventStoreMax": 1000,
+  "eventBusMaxListeners": 100
+}
