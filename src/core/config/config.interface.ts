@@ -8,6 +8,7 @@ export interface Config {
   bashDefaultTimeout: number
   bashMaxTimeout: number
   bashMaxBuffer: number
+  historyPath: string
   eventStoreMax: number
   eventBusMaxListeners: number
 }

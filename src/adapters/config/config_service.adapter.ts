@@ -17,6 +17,7 @@ function defaults(): Config {
     bashMaxBuffer: 1_048_576,
     eventStoreMax: 1_000,
     eventBusMaxListeners: 100,
+    historyPath: 'logs/history.jsonl',
   }
 }
 
@@ -68,6 +69,9 @@ function loadEnv(): Partial<Config> {
   }
   if (process.env.SESSIONS_DIR) {
     config.sessionsDir = process.env.SESSIONS_DIR
+  }
+  if (process.env.HISTORY_PATH) {
+    config.historyPath = process.env.HISTORY_PATH
   }
 
   return config
