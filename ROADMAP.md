@@ -22,21 +22,21 @@ Estado actual: 🟢 Fase 3b completada — Próximo: Test e2e u Observabilidad
 
 ## Fases del proyecto
 
-| #   | Fase                                | Sesiones | Dependencias | Estado |
-| --- | ----------------------------------- | -------- | ------------ | ------ |
-| 0   | Scaffolding y toolchain             | ~1       | —            | ✅     |
-| 1   | Sistema de tipos base               | ~1-2     | 0            | ✅     |
-| 2   | Logger y utilidades                 | ~1       | 1            | ✅     |
-| 3   | Model Provider (Ollama)             | ~2       | 1, 2         | ✅     |
-| 3b  | Model Provider (OpenAI-compatible)  | ~2       | 1, 2, 3      | ✅     |
-| 4   | Sistema de Tools                    | ~2-3     | 1, 2         | ✅     |
-| 5   | History y Context Management        | ~1-2     | 1, 2, 3      | ✅     |
-| 6   | EventBus                            | ~1-2     | 1            | ✅     |
-| 7   | Agent y Execution Loop              | ~2       | 3, 4, 5, 6   | ✅     |
- | 8   | Runtime + StateMachine | ~3       | 6, 7         | ✅     |
-| 9   | Observabilidad (Tracing + Metrics)  | ~1-2     | 6            | ⬜     |
-| 10  | Workflows multi-step                | ~2       | 7, 8         | ⬜     |
-| 11  | Planner simple                      | ~2-3     | 10           | ⬜     |
+| #   | Fase                               | Sesiones | Dependencias | Estado |
+| --- | ---------------------------------- | -------- | ------------ | ------ |
+| 0   | Scaffolding y toolchain            | ~1       | —            | ✅     |
+| 1   | Sistema de tipos base              | ~1-2     | 0            | ✅     |
+| 2   | Logger y utilidades                | ~1       | 1            | ✅     |
+| 3   | Model Provider (Ollama)            | ~2       | 1, 2         | ✅     |
+| 3b  | Model Provider (OpenAI-compatible) | ~2       | 1, 2, 3      | ✅     |
+| 4   | Sistema de Tools                   | ~2-3     | 1, 2         | ✅     |
+| 5   | History y Context Management       | ~1-2     | 1, 2, 3      | ✅     |
+| 6   | EventBus                           | ~1-2     | 1            | ✅     |
+| 7   | Agent y Execution Loop             | ~2       | 3, 4, 5, 6   | ✅     |
+| 8   | Runtime + StateMachine             | ~3       | 6, 7         | ✅     |
+| 9   | Observabilidad (Tracing + Metrics) | ~1-2     | 6            | ⬜     |
+| 10  | Workflows multi-step               | ~2       | 7, 8         | ⬜     |
+| 11  | Planner simple                     | ~2-3     | 10           | ⬜     |
 
 **Total estimado**: ~15-20 sesiones
 

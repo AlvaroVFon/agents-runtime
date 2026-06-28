@@ -119,6 +119,11 @@
 - Operational errors from `JsonlHistory` use `ConsoleLogger` (stderr), not file I/O
 - Each run is fully isolated — no accumulation across runs
 
+### Component documentation
+
+- Every module in `src/core/` has a minimal doc in `docs/components/` following the `component-docs` skill pattern.
+- See `.opencode/skills/component-docs/SKILL.md` for the format (Responsibility + Role in system + Dependencies).
+
 ### Git
 
 - conventional commits: `feat|fix|chore|refactor|test(scope): message`
