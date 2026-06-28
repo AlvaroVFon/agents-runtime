@@ -6,12 +6,12 @@ const CONFIG_FILE = 'config.json'
 
 function defaults(): Config {
   return {
-    defaultModelId: 'llama3:latest',
+    defaultModelId: 'deepseek-v4-flash',
     maxIterations: 15,
     sessionsDir: 'sessions',
-    openaiApiKey: '',
-    openaiBaseUrl: '',
-    ollamaBaseUrl: 'http://127.0.0.1:11434',
+    openaiApiKey: process.env.OPENAI_API_KEY || '',
+    openaiBaseUrl: process.env.OPENAI_BASE_URL || '',
+    ollamaBaseUrl: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
     bashDefaultTimeout: 30_000,
     bashMaxTimeout: 300_000,
     bashMaxBuffer: 1_048_576,

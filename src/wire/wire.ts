@@ -1,3 +1,4 @@
+process.loadEnvFile()
 import { Runtime } from '@/core/runtime/runtime.js'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
