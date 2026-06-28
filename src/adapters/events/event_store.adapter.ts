@@ -1,6 +1,6 @@
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync } from 'node:fs'
 import { truncate } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { resolve, dirname } from 'node:path'
 import { finished } from 'node:stream/promises'
 import type { Event, EventType } from '@/core/events/types.js'
 import type { EventStore } from '@/core/events/event_store.interface.js'
@@ -17,6 +17,7 @@ export class FileEventStore implements EventStore {
     this.filePath = resolve(filePath)
     this.max = max
     this.buffer = []
+    this.ensureDir()
     this.stream = createWriteStream(this.filePath, { flags: 'a' })
   }
 
@@ -49,7 +50,15 @@ export class FileEventStore implements EventStore {
     this.count = 0
     this.stream.close()
     truncate(this.filePath, 0).catch(() => {})
+    this.ensureDir()
     this.stream = createWriteStream(this.filePath, { flags: 'a' })
+  }
+
+  private ensureDir(): void {
+    const dir = dirname(this.filePath)
+    if (!existsSync(dir)) {
+      mkdirSync(dir, { recursive: true })
+    }
   }
 
   async close(): Promise<void> {
