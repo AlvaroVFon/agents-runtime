@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~15-20 sesiones de desarrollo
-Estado actual: 🟢 Fase 3b completada — Próximo: Test e2e u Observabilidad
+Estado actual: 🟢 Fase 11 completada — Próximo: Test e2e | ConfigService avanzado | Observabilidad
 ```
 
 ## Stack
@@ -62,25 +62,27 @@ Estado actual: 🟢 Fase 3b completada — Próximo: Test e2e u Observabilidad
 
 ## Componentes del sistema
 
-| Componente          | Fase | Responsabilidad                                                             | Estado |
-| ------------------- | ---- | --------------------------------------------------------------------------- | ------ |
-| Agent               | 7    | Loop agente: execute(prompt → messages), system prompt prepend              | ✅     |
-| Runtime             | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
-| Model (Ollama)      | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
-| Model (OpenAI)      | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
-| Tool                | 4    | Unidad atómica de capacidad con validate() + execute()                      | ✅     |
-| ToolRegistry        | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
-| History             | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
-| ContextManager      | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
-| EventBus            | 6    | Comunicación desacoplada: emit, on, once, middleware, store                 | ✅     |
-| RuntimeStateMachine | 8a   | Máquina de estados: idle→running→error, acumulación de metrics              | ✅     |
-| StateMachine        | 8a   | RuntimeStateMachine, transiciones IDLE→RUNNING→ERROR                        | ✅     |
-| ExecutionContext    | 8    | Contexto inmutable por ejecución (traceId, sessionId, abortSignal)          | ✅     |
-| System Tools        | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool                          | ✅     |
-| AgentName/System    | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…)               | ✅     |
-| Tracer              | 9    | Creación y exportación de spans                                             | ⬜     |
-| WorkflowEngine      | 10   | Composición de tareas multi-step                                            | ⬜     |
-| Planner             | 11   | Descomposición de objetivos en pasos                                        | ⬜     |
+| Componente            | Fase | Responsabilidad                                                             | Estado |
+| --------------------- | ---- | --------------------------------------------------------------------------- | ------ |
+| Agent                 | 7    | Loop agente: execute(prompt → messages), system prompt prepend              | ✅     |
+| Runtime               | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
+| Model (Ollama)        | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
+| Model (OpenAI)        | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
+| Tool                  | 4    | Unidad atómica de capacidad con validate() + execute()                      | ✅     |
+| ToolRegistry          | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
+| History               | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
+| ContextManager        | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
+| EventBus              | 6    | EventBusAdapter + FileEventStore + subscribers (ConsoleEventSubscriber)     | ✅     |
+| RuntimeStateMachine   | 8a   | Máquina de estados: idle→running→error, acumulación de metrics              | ✅     |
+| ExecutionContext      | 8    | Contexto inmutable por ejecución (traceId, sessionId, abortSignal)          | ✅     |
+| System Tools          | 4    | BashTool, ReadFileTool, WriteFileTool, ListDirTool                          | ✅     |
+| AgentName/System      | 7    | Enums para agentes predefinidos (Planner, Builder, Explorer…)               | ✅     |
+| ConfigService         | 11   | Config interface + DefaultConfigService (JSON + env + defaults)             | ✅     |
+| Component Docs        | 10   | docs/components/ — 13 archivos, patrón Responsibility/Role/Dependencies     | ✅     |
+| Tracer                | 9    | Creación y exportación de spans                                             | ⬜     |
+| MetricsRegistry       | 9    | Counters y histogramas operacionales                                        | ⬜     |
+| WorkflowEngine        | 12   | Composición de tareas multi-step                                            | ⬜     |
+| Planner               | 13   | Descomposición de objetivos en pasos                                        | ⬜     |
 
 ## Dependencias clave
 
@@ -134,11 +136,11 @@ Fase 3  [██████████] 100% — Provider interface, OllamaProv
 Fase 3b [██████████] 100% — OpenAI-compatible provider (OpenCode Go/Zen, OpenAI, OpenRouter)
 Fase 4  [██████████] 100% — Tool interface, validate+execute, BashTool, Read/Write/ListDir
 Fase 5  [██████████] 100% — History, JsonlHistory, ContextManager, SlidingWindow
-Fase 6  [██████████] 100% — EventBusAdapter, FileEventStore, middleware, EventHandlerRegistry
+Fase 6  [██████████] 100% — EventBusAdapter, FileEventStore, subscribers, EventHandlerRegistry
 Fase 7  [██████████] 100% — Agent interface, SimpleAgent, AgentName/System/Description enums
 Fase 8  [██████████] 100% — RuntimeStateMachine, ExecutionContext, AbortSignal propagation
 Fase 9  [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry)
-Fase 10 [░░░░░░░░░░]   0% — Documentación de componentes (docs/components/)
+Fase 10 [██████████] 100% — docs/components/ (13 módulos, skill component-docs)
 Fase 11 [██████████] 100% — ConfigService (JSON file + env vars + defaults)
 Fase 12 [░░░░░░░░░░]   0% — Workflows multi-step
 Fase 13 [░░░░░░░░░░]   0% — Planner simple
@@ -152,11 +154,11 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 | Prioridad | Tarea                                  | Detalle                                                                    |
 | --------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| 1         | **ConfigService avanzado**             | BashTool options desde config, FileEventStore max desde config, validación |
-| 2         | **Fase 10: Documentación componentes** | docs/components/ con cada interfaz de core + adapters                      |
-| 3         | **Test e2e real**                      | Probar `pnpm start` con Ollama local                                       |
+| 1         | **Test e2e real**                      | `pnpm start` con Ollama local, validar que todo funciona integrado         |
+| 2         | **ConfigService avanzado**             | BashTool options, FileEventStore max, validación de tipos y rangos         |
+| 3         | **Fase 9: Observabilidad**             | Tracer (spans), MetricsRegistry (counters / histograms)                    |
 
-_Próximo paso: integrar config en BashTool y FileEventStore, luego documentación._
+_Próximo paso: test e2e real para validar que todo lo construido funciona junto._
 
 ## Completado en sesiones recientes
 
@@ -166,7 +168,6 @@ _Próximo paso: integrar config en BashTool y FileEventStore, luego documentaci�
 | **Session isolation**                  | UUID por ejecución, `sessions/<uuid>_history.jsonl` y `sessions/<uuid>_events.jsonl`  |
 | **Lightweight defaults**               | Modelo por defecto `llama3.2:3b`, `maxIterations: 3`                                  |
 | **History logging separado**           | `ConsoleLogger` para errores internos del history, datos a archivo aparte             |
-| **StateStore eliminado**               | Removido por YAGNI — 0 usos en Runtime                                                |
 | **Wire class**                         | `wire.ts` convertido de funciones sueltas a clase `Wire` con DI en constructor        |
 | **Remove AppError**                    | Eliminado `exceptions/` — abstracción prematura sin uso real                          |
 | **Fase 3b: Provider OpenAI**           | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests |
@@ -174,3 +175,5 @@ _Próximo paso: integrar config en BashTool y FileEventStore, luego documentaci�
 | **InMemoryEventBus → EventBusAdapter** | Renombrado por honestidad — no existe variante no-in-memory                           |
 | **Session con timestamp**              | `sessions/logs/` y `sessions/events/` con ID cronológico vs UUID                      |
 | **Fase 11: ConfigService**             | Config interface, DefaultConfigService con JSON file + env vars + defaults            |
+| **Fase 10: Component Docs**            | docs/components/ (13 archivos) + .opencode/skills/component-docs/SKILL.md               |
+| **StateStore eliminado**               | Interfaz + adapter + tests — 0 usos en Runtime, YAGNI                                  |
