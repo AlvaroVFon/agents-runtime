@@ -31,10 +31,10 @@ export class Wire {
     const { sessionId, sessionDir } = new SessionWire(this.config).initialize()
     this.sessionId = sessionId
 
-    const { tools: identityTools } = new IdentitiesWire(this.config).initialize()
+    const { tools: identityTools, catalog } = new IdentitiesWire(this.config).initialize()
     const tools = new ToolsWire(identityTools).initialize()
     const providers = new ProvidersWire(this.config).initialize()
-    const agents = new AgentsWire(tools).initialize()
+    const agents = new AgentsWire(tools, catalog).initialize()
     const logger = new ConsoleLogger('eventbus')
     const eventStore = new FileEventStore(`${sessionDir}/events/${this.sessionId}.jsonl`)
     const { context, history } = new HistoryWire(this.config, this.sessionId).initialize()

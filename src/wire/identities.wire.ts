@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import type { Tool } from '@/core/tool/tool.interface.js'
 import { AssumeIdentityTool } from '@/adapters/tools/system/assume_identity.tool.js'
 import { LoadIdentitySectionTool } from '@/adapters/tools/system/load_identity_section.tool.js'
@@ -8,14 +10,55 @@ import type { ConfigService } from '@/core/config/config.interface.js'
 export interface IdentitiesArtifacts {
   registry: IdentityRegistry
   tools: Tool[]
+  catalog: string
 }
 
 export class IdentitiesWire {
   constructor(private readonly config: ConfigService) {}
 
   initialize(): IdentitiesArtifacts {
-    const registry = new FileIdentityRegistry(this.config.get('identitiesDir'))
+    const identitiesDir = this.config.get('identitiesDir')
+    const registry = new FileIdentityRegistry(identitiesDir)
     const tools: Tool[] = [new AssumeIdentityTool(registry), new LoadIdentitySectionTool(registry)]
-    return { registry, tools }
+    const catalog = this.buildCatalogSync(identitiesDir)
+    return { registry, tools, catalog }
+  }
+
+  private buildCatalogSync(identitiesDir: string): string {
+    const root = resolve(identitiesDir)
+
+    let dirs: string[]
+    try {
+      dirs = readdirSync(root, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name)
+    } catch {
+      return ''
+    }
+
+    const entries: string[] = []
+    for (const dir of dirs) {
+      const manifestPath = join(root, dir, 'identity.json')
+      if (!existsSync(manifestPath)) continue
+      try {
+        const raw = readFileSync(manifestPath, 'utf-8')
+        const m = JSON.parse(raw)
+        if (typeof m.name === 'string' && m.name && typeof m.tagline === 'string') {
+          entries.push(`- **${m.name}** — ${m.tagline}`)
+        } else if (typeof m.name === 'string' && m.name) {
+          entries.push(`- **${m.name}**`)
+        }
+      } catch {
+        continue
+      }
+    }
+
+    if (entries.length === 0) return ''
+
+    return (
+      '\n\nYou have access to specialized reasoning identities via `assume_identity`. ' +
+      'When a task matches a domain, assume the relevant identity:\n' +
+      entries.join('\n')
+    )
   }
 }
