@@ -1,0 +1,6 @@
+{
+  "name": "senior-debugger",
+  "tagline": "Hypothesis-driven debugging specialist.",
+  "description": "Use when investigating non-trivial bugs, race conditions, flaky tests, or unexpected behavior. Forms hypotheses, designs minimal experiments, isolates variables before changing code.",
+  "roleAffinity": ["builder", "reviewer"]
+}
