@@ -7,6 +7,8 @@ architecture, swappable LLM providers, tool system, observable execution
 via an EventBus, and a **swappable reasoning profile (Identity) layer**
 that the agent discovers and assumes autonomously.
 
+<!-- TODO: add a demo GIF. Record with: asciinema rec demo.cast; agg demo.cast demo.gif -->
+
 ## Why this exists
 
 Most "agent frameworks" are thin wrappers over an LLM SDK with sprinkled
