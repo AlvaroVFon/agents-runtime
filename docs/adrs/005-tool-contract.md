@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (revised from ROADMAP proposal)
+Accepted
 
 ## Context
 
