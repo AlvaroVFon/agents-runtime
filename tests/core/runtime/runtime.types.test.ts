@@ -38,6 +38,7 @@ describe('Runtime types', () => {
       modelId: null,
       currentIteration: 0,
       toolCallsExecuted: 0,
+      parseRetries: 0,
       startTime: null,
       accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
     }

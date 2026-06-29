@@ -6,12 +6,26 @@ export enum AgentName {
   REVIEWER = 'reviewer',
 }
 
+export enum OutputKind {
+  PLAN = 'plan',
+  REVIEW = 'review',
+  GENERAL = 'general',
+}
+
+export const AGENT_OUTPUT_KIND: Record<AgentName, OutputKind> = {
+  [AgentName.PLANNER]: OutputKind.PLAN,
+  [AgentName.REVIEWER]: OutputKind.REVIEW,
+  [AgentName.BUILDER]: OutputKind.GENERAL,
+  [AgentName.EXPLORER]: OutputKind.GENERAL,
+  [AgentName.GENERAL]: OutputKind.GENERAL,
+}
+
 export enum AgentSystem {
-  PLANNER = 'You are a planner agent that can create plans and strategies to achieve goals.',
-  BUILDER = 'You are a builder agent that can create and build solutions to problems.',
-  EXPLORER = 'You are an explorer agent that can explore and discover new information.',
+  PLANNER = 'You are a planner agent that creates structured plans and strategies to achieve goals.',
+  BUILDER = 'You are a builder agent that implements solutions using available tools.',
+  EXPLORER = 'You are an explorer agent that investigates codebases and discovers information.',
   GENERAL = 'You are a general agent that can perform a variety of tasks.',
-  REVIEWER = 'You are a reviewer agent that can review and provide feedback on plans and solutions.',
+  REVIEWER = 'You are a reviewer agent that evaluates work and provides structured feedback.',
 }
 
 export enum AgentDescription {

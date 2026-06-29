@@ -10,6 +10,7 @@ import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { FinishReason } from '@/core/model/types.js'
+import { OutputKind } from '@/core/agent/agent.types.js'
 
 function mockProvider(id: string, hasModel: boolean): Provider {
   return {
@@ -51,8 +52,9 @@ function mockAgent(name: string): Agent {
     system: '',
     description: '',
     tools: [],
+    outputKind: OutputKind.GENERAL,
     execute: async () => ({
-      content: '',
+      content: JSON.stringify({ reasoning: 'ok', summary: 'done' }),
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       finishReason: FinishReason.STOP,
       modelId: 'm',

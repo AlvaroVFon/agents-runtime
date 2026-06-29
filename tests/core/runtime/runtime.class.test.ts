@@ -13,6 +13,7 @@ import { Role } from '@/core/types/message.types.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import type { Model } from '@/core/model/model.interface.js'
 import { FinishReason } from '@/core/model/types.js'
+import { OutputKind } from '@/core/agent/agent.types.js'
 
 function createMockProvider(): Provider {
   const getModel = async (): Promise<Model> => ({
@@ -48,6 +49,7 @@ function createMockAgent(name = 'test-agent'): Agent {
     system: '',
     description: '',
     tools: [],
+    outputKind: OutputKind.GENERAL,
     execute: async () => ({
       content: '',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },

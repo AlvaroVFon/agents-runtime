@@ -279,9 +279,10 @@ describe('step() — tool execution', () => {
 
   describe('max iterations guard', () => {
     it('stops with max_iterations when limit reached', async () => {
+      const valid = JSON.stringify({ reasoning: 'ok', summary: 'done' })
       const runtime = new Runtime(
-        [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.STOP })))],
-        [makeAgent(async () => stubResponse({ finishReason: FinishReason.STOP }))],
+        [makeProvider(makeModel(async () => stubResponse({ content: valid })))],
+        [makeAgent(async () => stubResponse({ content: valid }))],
         makeContext(history),
         history,
         makeEventBus(),

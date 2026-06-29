@@ -1,3 +1,5 @@
+import type { Agent } from '@/core/agent/agent.interface.js'
+import { parseOutput } from '@/core/agent/output_parser.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus, EventContext } from '@/core/events/event_bus.interface.js'
 import { EventType } from '@/core/events/types.js'
@@ -5,9 +7,8 @@ import type { History } from '@/core/history/history.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role, type Message } from '@/core/types/message.types.js'
-import { FinishReason, type ModelResponse } from '@/core/model/types.js'
+import type { ModelResponse } from '@/core/model/types.js'
 import type { ToolCall, ToolResult } from '@/core/tool/types.js'
-import type { Agent } from '@/core/agent/agent.interface.js'
 import {
   type RuntimeConfig,
   type RuntimeState,
@@ -21,6 +22,7 @@ import { ExecutionContext } from './execution_context.js'
 
 export class Runtime {
   private readonly stateMachine = new RuntimeStateMachine()
+  private parsedOutput: string | null = null
 
   constructor(
     private readonly providers: Provider[],
@@ -66,23 +68,7 @@ export class Runtime {
     const response = await this.executeAgent(agent, model)
     this.recordAssistantResponse(response)
 
-    let toolResults: ToolResult[] = []
-    let shouldContinue = false
-    let stopReason: StopReason | null = null
-
-    if (response.toolCalls && response.toolCalls.length > 0) {
-      toolResults = await this.executeTools(agent, response.toolCalls)
-      shouldContinue = true
-    } else {
-      const outcome = this.determineStopReason(response)
-      shouldContinue = outcome.shouldContinue
-      stopReason = outcome.stopReason
-    }
-
-    if (this.stateMachine.getState().currentIteration >= (this.config.maxIterations ?? 25)) {
-      shouldContinue = false
-      stopReason = StopReason.MAX_ITERATIONS
-    }
+    const { toolResults, shouldContinue, stopReason } = await this.handleStepResult(response, agent)
 
     return {
       iteration: this.stateMachine.getState().currentIteration,
@@ -102,8 +88,9 @@ export class Runtime {
     const finalState = this.stateMachine.getState()
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
+    const finalOutput = this.parsedOutput ?? output
     const result: RuntimeResult = {
-      output,
+      output: finalOutput,
       stopReason,
       iterations: finalState.currentIteration,
       toolCallsExecuted: finalState.toolCallsExecuted,
@@ -215,20 +202,45 @@ export class Runtime {
     )
   }
 
-  private determineStopReason(response: ModelResponse): {
-    shouldContinue: false
-    stopReason: StopReason
-  } {
-    switch (response.finishReason) {
-      case FinishReason.STOP:
-        return { shouldContinue: false, stopReason: StopReason.COMPLETED }
-      case FinishReason.LENGTH:
-        return { shouldContinue: false, stopReason: StopReason.MAX_TOKENS }
-      case FinishReason.ERROR:
-        return { shouldContinue: false, stopReason: StopReason.ERROR }
-      default:
-        return { shouldContinue: false, stopReason: StopReason.ERROR }
+  private async handleStepResult(
+    response: ModelResponse,
+    agent: Agent,
+  ): Promise<{
+    toolResults: ToolResult[]
+    shouldContinue: boolean
+    stopReason: StopReason | null
+  }> {
+    if (this.shouldStopAtMaxIterations()) {
+      return {
+        toolResults: [] as ToolResult[],
+        shouldContinue: false,
+        stopReason: StopReason.MAX_ITERATIONS,
+      }
     }
+
+    if (response.toolCalls?.length) {
+      const toolResults = await this.executeTools(agent, response.toolCalls)
+      return { toolResults, shouldContinue: true, stopReason: null }
+    }
+
+    const parseResult = parseOutput(response.content, agent.outputKind)
+    if (parseResult.success) {
+      this.parsedOutput = JSON.stringify(parseResult.data)
+      return { toolResults: [], shouldContinue: false, stopReason: StopReason.COMPLETED }
+    }
+
+    const retries = this.stateMachine.incrementParseRetries()
+    const maxRetries = this.config.maxParseRetries ?? 3
+    if (retries < maxRetries) {
+      this.history.add({ role: Role.USER, content: parseResult.feedback })
+      return { toolResults: [], shouldContinue: true, stopReason: null }
+    }
+
+    return { toolResults: [] as ToolResult[], shouldContinue: false, stopReason: StopReason.ERROR }
+  }
+
+  private shouldStopAtMaxIterations(): boolean {
+    return this.stateMachine.getState().currentIteration >= (this.config.maxIterations ?? 25)
   }
 
   private async executeTools(agent: Agent, toolCalls: ToolCall[]): Promise<ToolResult[]> {

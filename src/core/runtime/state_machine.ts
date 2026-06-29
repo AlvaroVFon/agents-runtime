@@ -20,6 +20,7 @@ export class RuntimeStateMachine {
       modelId: modelId ?? null,
       currentIteration: 0,
       toolCallsExecuted: 0,
+      parseRetries: 0,
       startTime: Date.now(),
       accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
     }
@@ -38,6 +39,10 @@ export class RuntimeStateMachine {
 
   addToolCalls(count: number): void {
     this.state.toolCallsExecuted += count
+  }
+
+  incrementParseRetries(): number {
+    return ++this.state.parseRetries
   }
 
   setError(): void {
@@ -66,6 +71,7 @@ export class RuntimeStateMachine {
       modelId: null,
       currentIteration: 0,
       toolCallsExecuted: 0,
+      parseRetries: 0,
       startTime: null,
       accumulatedUsage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
     }

@@ -16,6 +16,8 @@ docs/
     logger.md
     estimator.md
     types.md
+    output_parser.md
+    output_strategy.md
   adapters/      ← adapters with meaningful behavior or design decisions
     event-bus.adapter.md
     file-event-store.adapter.md

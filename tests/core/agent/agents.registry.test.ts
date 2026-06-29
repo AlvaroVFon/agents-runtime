@@ -4,6 +4,7 @@ import assert from 'node:assert'
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'
 import { AgentName } from '@/core/agent/agent.types.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
+import { OutputKind } from '@/core/agent/agent.types.js'
 import type { ModelResponse } from '@/core/model/types.js'
 import { FinishReason } from '@/core/model/types.js'
 
@@ -13,6 +14,7 @@ function stubAgent(name: string): Agent {
     system: 'sys',
     description: 'desc',
     tools: [],
+    outputKind: OutputKind.GENERAL,
     execute: async (): Promise<ModelResponse> => ({
       content: 'ok',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },

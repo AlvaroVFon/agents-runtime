@@ -1,4 +1,5 @@
 import type { Agent } from '@/core/agent/agent.interface.js'
+import { OutputKind } from '@/core/agent/agent.types.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.interface.js'
@@ -44,7 +45,13 @@ export function makeAgent(
   executeOrFn:
     | (() => Promise<ModelResponse>)
     | ((messages: Message[], model: Model) => Promise<ModelResponse>),
-  options: { name?: string; tools?: Tool[]; system?: string; description?: string } = {},
+  options: {
+    name?: string
+    tools?: Tool[]
+    system?: string
+    description?: string
+    outputKind?: OutputKind
+  } = {},
 ): Agent {
   const execute: Agent['execute'] = (messages, model) =>
     (executeOrFn as (m: Message[], mo: Model) => Promise<ModelResponse>)(messages, model)
@@ -54,6 +61,7 @@ export function makeAgent(
     system: options.system ?? '',
     description: options.description ?? '',
     tools: options.tools ?? [],
+    outputKind: options.outputKind ?? OutputKind.GENERAL,
     execute,
   }
 }

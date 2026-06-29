@@ -46,6 +46,7 @@ export interface RuntimeState {
   modelId: string | null
   currentIteration: number
   toolCallsExecuted: number
+  parseRetries: number
   startTime: number | null
   accumulatedUsage: {
     promptTokens: number
@@ -57,5 +58,6 @@ export interface RuntimeState {
 export interface RuntimeConfig {
   defaultModelId: string
   maxIterations?: number
+  maxParseRetries?: number
   stopOnError?: boolean
 }

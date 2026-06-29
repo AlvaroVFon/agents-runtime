@@ -5,7 +5,7 @@ fundamentals of Agent Engineering.
 
 ```
 Estimated total duration: ~25-27 development sessions
-Current state: 🟢 Phase 16 complete — Next: Phase 13
+Current state: 🟢 Phase 13 complete — Next: Phase 14
 ```
 
 ## Stack
@@ -112,7 +112,7 @@ Phases 13, 14, 15 form a chain (deterministic output → pipeline → observabil
 | Component Docs      | 9     | docs/core/ + docs/adapters/ (13 core + 5 adapters), component-docs skill       | ✅    |
 | Guardrails          | 11    | safe() in Tool interface, patterns.ts blocklists, hook in Runtime              | ✅    |
 | Tool (fixed)        | 12    | execute(args, signal?) — minimal interface, self-contained tools, abortSignal  | ✅    |
-| OutputParser        | 13    | PlanOutput, ReviewOutput types. System prompt forces JSON. Parser validates.   | ⬜    |
+| OutputParser        | 13    | PlanOutput, ReviewOutput types. System prompt forces JSON. Parser validates.   | ✅    |
 | ReviewLoop          | 14    | Reusable agentic pipeline as first-class citizen. WORKFLOW\_\* events emitted. | ⬜    |
 | Tracer              | 15    | Span creation and export (OTLP-compatible)                                     | ⬜    |
 | MetricsRegistry     | 15    | Operational counters and histograms                                            | ⬜    |
@@ -154,7 +154,7 @@ Phase 9  [██████████] 100% — docs/core/ + docs/adapters/ (
 Phase 10 [██████████] 100% — ConfigService (JSON file + env vars + defaults)
 Phase 11 [██████████] 100% — Guardrails: safe() in Tool interface, patterns.ts blocklists, hook in Runtime
 Phase 12 [██████████] 100% — Tool contract fixes: minimal interface (execute-only), self-contained tools, abortSignal propagation, AbortSignal.any in BashTool
-Phase 13 [░░░░░░░░░░]   0% — Deterministic agent output (PlanOutput, ReviewOutput types)
+Phase 13 [██████████] 100% — Deterministic agent output (PlanOutput, ReviewOutput types)
 Phase 14 [░░░░░░░░░░]   0% — Agentic loop pipeline (reusable ReviewLoop, WORKFLOW_* events)
 Phase 15 [░░░░░░░░░░]   0% — Observability (Tracer, MetricsRegistry) — after pipeline
 Phase 16 [██████████] 100% — Identity system (Identities: PatternLibrary + ConsultPatternsTool) — see ADR-006 (ADR-004 superseded)
@@ -172,6 +172,7 @@ Phase 18 [░░░░░░░░░░]   0% — Session management (RuntimeFa
 | ADR-004 | Identity System — Reasoning Pattern Library            | Superseded by 006 |
 | ADR-005 | Tool Contract — Minimal Interface, Self-Contained Tool | Accepted          |
 | ADR-006 | Identities — Swappable Reasoning Profiles              | Accepted          |
+| ADR-007 | Output Strategy — Polymorphic Validation via Strategy  | Accepted          |
 
 ## Learnings
 
@@ -182,13 +183,12 @@ Phase 18 [░░░░░░░░░░]   0% — Session management (RuntimeFa
 
 ## Next session pending
 
-| Priority | Task                                | Detail                                                                              |
-| -------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
-| 1        | **Phase 13: Deterministic output**  | PlanOutput, ReviewOutput types. System prompt forces JSON. Parser validates schema. |
-| 2        | **Phase 14: Agentic loop pipeline** | ReviewLoop as first-class citizen. WORKFLOW\_\* events emitted.                     |
-| 3        | **Real E2E test**                   | `pnpm start` with local Ollama, validate the full Plan→Build→Review pipeline.       |
+| Priority | Task                                | Detail                                                                        |
+| -------- | ----------------------------------- | ----------------------------------------------------------------------------- |
+| 1        | **Phase 14: Agentic loop pipeline** | ReviewLoop as first-class citizen. WORKFLOW\_\* events emitted.               |
+| 2        | **Real E2E test**                   | `pnpm start` with local Ollama, validate the full Plan→Build→Review pipeline. |
 
-_Next step: Phase 13 (deterministic output). Phase 16 complete. See ADR-006._
+_Next step: Phase 14 (agentic loop pipeline). Phase 16 complete._
 
 ## Open investigations
 
@@ -220,14 +220,40 @@ Differences from the original ROADMAP proposal:
 - 5 test files + `step_tools.test.ts` (test for `runtime.cancel()` propagating the signal)
 - `docs/core/tool.md` + `.opencode/skills/tool-pattern/SKILL.md` — reflect the new contract
 
-### Phase 13 — Deterministic output (~2 sessions)
+### Phase 13 — Deterministic output (~2 sessions) ✅
 
-Agents are free-form today (`SimpleAgent` passes a system prompt string). Without deterministic output we can't chain agents reliably.
+**Final design**: the output system uses a **Strategy pattern** with `OutputStrategy` interface. Each `OutputKind` (PLAN, REVIEW, GENERAL) has a concrete strategy that owns its validation rules and JSON format template. The runtime delegates output handling to `handleStepResult()` — no inline parsing logic in `step()`.
 
-- `PlanOutput`, `ReviewOutput` types per agent role
-- System prompt forces JSON format
-- Parser validates the schema against the expected type
-- Error handling: retry with feedback if the output doesn't parse
+Key decisions:
+
+- `outputKind: OutputKind` is **mandatory** on `Agent` — no undefined, no unstructured agents. `GeneralOutput` (summary + optional keyFindings) covers free-form responses.
+- `OutputKind` enum lives in `agent.types.ts` alongside `AgentName`, with `AGENT_OUTPUT_KIND: Record<AgentName, OutputKind>` mapping.
+- `OutputParser` replaced by module-level `parseOutput()` function (no static class). Feedback messages extracted to constants for readability.
+- `getOutputFormatInstructions()` and `AGENT_OUTPUT_KINDS` removed from `agent_output.types.ts` — that file now contains only data interfaces and `ParseResult`.
+- `Runtime.determineStopReason()` removed — model `finishReason` is no longer mapped; all responses go through structured output parsing.
+- `Runtime.handleStepResult()` encapsulates the entire step result decision: max iterations guard, tool execution, or structured output parsing with retry.
+
+See ADR-007 for the full decision.
+
+**Files created:**
+
+- `src/core/agent/agent_output.types.ts` — output types + mapping + format instructions
+- `src/core/agent/output_parser.ts` — JSON extraction, validation, feedback
+- `src/core/agent/system_prompt.types.ts` — `SystemPromptSection`
+- `src/core/agent/system_prompt.builder.ts` — composable builder
+- `src/core/agent/output_strategy.interface.ts` — `OutputStrategy` contract
+- `src/core/agent/output_strategies.ts` — concrete strategies + registry
+- `tests/core/agent/output_parser.test.ts` — 25 tests (parse, validate, edge cases, builder)
+
+**Files modified:**
+
+- `src/core/agent/agent.interface.ts`, `src/core/agent/agent.types.ts`
+- `src/core/agent/agent_output.types.ts`
+- `src/core/runtime/runtime.ts`
+- `src/wire/agents.wire.ts`, `src/adapters/agents/simple_agent.adapter.ts`
+- `tests/helpers/index.ts`, `tests/adapters/agents/simple_agent.adapter.test.ts`, `tests/core/runtime/step_resolution.test.ts`, `tests/core/runtime/runtime.class.test.ts`, `tests/core/agent/agents.registry.test.ts`, `tests/core/runtime/step_execution.test.ts`, `tests/core/runtime/step_tools.test.ts`, `tests/core/agent/output_parser.test.ts`, `tests/core/runtime/runtime_events.test.ts`
+- `docs/core/agent.md`, `docs/core/runtime.md`
+- `docs/adrs/007-output-strategy.md`
 
 ### Phase 14 — Agentic loop pipeline (~2 sessions)
 
@@ -274,28 +300,30 @@ Resolves Learning 001 — Runtime is not thread-safe for concurrency.
 
 ## Completed in recent sessions
 
-| Task                                 | Session                                                                                                                                                                                                 |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 16: Identities**             | IdentityRegistry + FileIdentityRegistry. 2 tools: assume_identity + load_identity_section. 3 seeds (senior-debugger, system-architect, security-reviewer). ADR-006. 22 integration tests + 4 wire tests |
-| **Tool contract fixes**              | Minimal interface (execute-only), self-contained tools, abortSignal propagated, AbortSignal.any in BashTool, rename `validate`→`parse`                                                                  |
-| **ConfigService injection refactor** | ConfigService injected via constructors, `configure()` method added                                                                                                                                     |
-| **GrepTool**                         | GrepTool with recursive directory walk and guardrails                                                                                                                                                   |
-| **Guardrail patterns extracted**     | `patterns.ts` with DESTRUCTIVE_BASH, SENSITIVE_FILE, BLOCKED_SYSTEM_PREFIXES                                                                                                                            |
-| **WriteFileTool protected paths**    | WriteFileTool protects system paths and sensitive files                                                                                                                                                 |
-| **Tools scoped per agent**           | Removed tools dependency from Runtime, tools scoped per agent                                                                                                                                           |
-| **Wire split into sub-wires**        | `Wire` god class split into ProvidersWire, ToolsWire, AgentsWire, EventBusWire, etc.                                                                                                                    |
-| **Context trim fix**                 | `removeOrphanedToolMessages()` — fix for orphaned tool messages (Learning 002)                                                                                                                          |
-| **Events directory fix**             | `sessions/events/` is created before the write stream                                                                                                                                                   |
-| **StatsCollector subscriber**        | Subscriber that accumulates event metrics                                                                                                                                                               |
-| **Docs restructured**                | docs/ reorganized into `docs/core/` and `docs/adapters/`                                                                                                                                                |
-| **Phase 11: Guardrails**             | safe() in Tool interface, BashTool blocklist, hook in Runtime                                                                                                                                           |
-| **Phase 10: ConfigService**          | Config interface, DefaultConfigService with JSON file + env vars + defaults                                                                                                                             |
-| **Phase 9: Component Docs**          | docs/core/ (13 files) + docs/adapters/ (5 files) + component-docs skill                                                                                                                                 |
-| **StateStore removed**               | Interface + adapter + tests — 0 uses in Runtime, YAGNI                                                                                                                                                  |
-| **Graceful shutdown**                | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                                                                                                                                                 |
-| **Session isolation**                | UUID/timestamp per execution, `sessions/<id>_history.jsonl` and `_events.jsonl`                                                                                                                         |
-| **Phase 3b: OpenAI Provider**        | 4 adapters (message, tool, model, provider). SSE streaming, native fetch. 37 tests                                                                                                                      |
-| **EventBus simplified**              | ConsoleEventSubscriber, FileEventStore unified, removed middleware (YAGNI)                                                                                                                              |
+| Task                                  | Session                                                                                                                                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 13: Output Strategy Pattern** | Strategy pattern replaces switches. outputKind mandatory. OutputParser → module function. handleStepResult delegates. determineStopReason removed. ADR-007. See docs/adrs/007-output-strategy.md.       |
+| **OutputParser refactor**             | Static class removed, feedback messages extracted to constants, cyclomatic complexity reduced with isJsonObject guard.                                                                                  |
+| **Phase 16: Identities**              | IdentityRegistry + FileIdentityRegistry. 2 tools: assume_identity + load_identity_section. 3 seeds (senior-debugger, system-architect, security-reviewer). ADR-006. 22 integration tests + 4 wire tests |
+| **Tool contract fixes**               | Minimal interface (execute-only), self-contained tools, abortSignal propagated, AbortSignal.any in BashTool, rename `validate`→`parse`                                                                  |
+| **ConfigService injection refactor**  | ConfigService injected via constructors, `configure()` method added                                                                                                                                     |
+| **GrepTool**                          | GrepTool with recursive directory walk and guardrails                                                                                                                                                   |
+| **Guardrail patterns extracted**      | `patterns.ts` with DESTRUCTIVE_BASH, SENSITIVE_FILE, BLOCKED_SYSTEM_PREFIXES                                                                                                                            |
+| **WriteFileTool protected paths**     | WriteFileTool protects system paths and sensitive files                                                                                                                                                 |
+| **Tools scoped per agent**            | Removed tools dependency from Runtime, tools scoped per agent                                                                                                                                           |
+| **Wire split into sub-wires**         | `Wire` god class split into ProvidersWire, ToolsWire, AgentsWire, EventBusWire, etc.                                                                                                                    |
+| **Context trim fix**                  | `removeOrphanedToolMessages()` — fix for orphaned tool messages (Learning 002)                                                                                                                          |
+| **Events directory fix**              | `sessions/events/` is created before the write stream                                                                                                                                                   |
+| **StatsCollector subscriber**         | Subscriber that accumulates event metrics                                                                                                                                                               |
+| **Docs restructured**                 | docs/ reorganized into `docs/core/` and `docs/adapters/`                                                                                                                                                |
+| **Phase 11: Guardrails**              | safe() in Tool interface, BashTool blocklist, hook in Runtime                                                                                                                                           |
+| **Phase 10: ConfigService**           | Config interface, DefaultConfigService with JSON file + env vars + defaults                                                                                                                             |
+| **Phase 9: Component Docs**           | docs/core/ (13 files) + docs/adapters/ (5 files) + component-docs skill                                                                                                                                 |
+| **StateStore removed**                | Interface + adapter + tests — 0 uses in Runtime, YAGNI                                                                                                                                                  |
+| **Graceful shutdown**                 | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                                                                                                                                                 |
+| **Session isolation**                 | UUID/timestamp per execution, `sessions/<id>_history.jsonl` and `_events.jsonl`                                                                                                                         |
+| **Phase 3b: OpenAI Provider**         | 4 adapters (message, tool, model, provider). SSE streaming, native fetch. 37 tests                                                                                                                      |
+| **EventBus simplified**               | ConsoleEventSubscriber, FileEventStore unified, removed middleware (YAGNI)                                                                                                                              |
 
 ---
 

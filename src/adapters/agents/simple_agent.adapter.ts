@@ -1,4 +1,5 @@
 import type { Agent } from '@/core/agent/agent.interface.js'
+import type { OutputKind } from '@/core/agent/agent.types.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
 import { Role, type Message } from '@/core/types/message.types.js'
@@ -10,6 +11,7 @@ export class SimpleAgent implements Agent {
     public readonly system: string,
     public readonly description: string,
     public readonly tools: Tool[],
+    public readonly outputKind: OutputKind,
   ) {}
 
   async execute(messages: Message[], model: Model, signal?: AbortSignal): Promise<ModelResponse> {

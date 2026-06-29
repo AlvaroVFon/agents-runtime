@@ -111,10 +111,20 @@ describe('step() — core execution', () => {
     assert.strictEqual(assistantMsg?.content, 'response!')
   })
 
-  it('maps finishReason "stop" to stopReason "completed"', async () => {
+  it('returns COMPLETED when structured output is valid', async () => {
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.STOP })))],
-      [makeAgent(async () => stubResponse({ finishReason: FinishReason.STOP }))],
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({ content: JSON.stringify({ reasoning: 'ok', summary: 'done' }) }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(async () =>
+          stubResponse({ content: JSON.stringify({ reasoning: 'ok', summary: 'done' }) }),
+        ),
+      ],
       makeContext(history),
       history,
       makeEventBus(),
@@ -125,32 +135,18 @@ describe('step() — core execution', () => {
     assert.strictEqual(result.shouldContinue, false)
   })
 
-  it('maps finishReason "length" to stopReason "max_tokens"', async () => {
+  it('retries when structured output is invalid', async () => {
     const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.LENGTH })))],
-      [makeAgent(async () => stubResponse({ finishReason: FinishReason.LENGTH }))],
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [makeAgent(async () => stubResponse())],
       makeContext(history),
       history,
       makeEventBus(),
     )
     runtime.start('a', 'hi')
     const result = await runtime.step()
-    assert.strictEqual(result.stopReason, StopReason.MAX_TOKENS)
-    assert.strictEqual(result.shouldContinue, false)
-  })
-
-  it('maps finishReason "error" to stopReason "error"', async () => {
-    const runtime = makeRuntime(
-      [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.ERROR })))],
-      [makeAgent(async () => stubResponse({ finishReason: FinishReason.ERROR }))],
-      makeContext(history),
-      history,
-      makeEventBus(),
-    )
-    runtime.start('a', 'hi')
-    const result = await runtime.step()
-    assert.strictEqual(result.stopReason, StopReason.ERROR)
-    assert.strictEqual(result.shouldContinue, false)
+    assert.strictEqual(result.shouldContinue, true)
+    assert.strictEqual(result.stopReason, null)
   })
 
   it('sets shouldContinue=true when toolCalls are present', async () => {
