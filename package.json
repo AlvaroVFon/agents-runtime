@@ -5,30 +5,30 @@
   "keywords": [
     "agent",
     "agent-runtime",
-    "llm",
-    "typescript",
     "hexagonal-architecture",
+    "llm",
+    "reasoning-profiles",
     "tool-use",
-    "reasoning-profiles"
+    "typescript"
   ],
+  "homepage": "https://github.com/AlvaroVFon/agent-runtime#readme",
+  "bugs": {
+    "url": "https://github.com/AlvaroVFon/agent-runtime/issues"
+  },
   "license": "ISC",
   "author": "Alvaro Villamarin",
-  "homepage": "https://github.com/AlvaroVFon/agent-runtime#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/AlvaroVFon/agent-runtime.git"
   },
-  "bugs": {
-    "url": "https://github.com/AlvaroVFon/agent-runtime/issues"
-  },
-  "type": "module",
-  "main": "./dist/index.js",
   "files": [
     "dist",
     "identities",
     "README.md",
     "LICENSE"
   ],
+  "type": "module",
+  "main": "./dist/index.js",
   "scripts": {
     "start": "tsx src/index.ts",
     "dev": "tsx watch src/index.ts",

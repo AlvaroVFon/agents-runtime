@@ -219,12 +219,12 @@ flowchart TB
 
 ### How it differs from a static system prompt
 
-| Approach                       | What it encodes                       | When it loads                  |
-| ------------------------------ | ------------------------------------- | ------------------------------ |
-| **System prompt**              | WHO the agent is                      | Always, at startup             |
-| **Prompt template**            | WHAT to say in a response             | Per task                       |
-| **RAG / knowledge base**       | WHAT to know about a domain           | On demand, by similarity       |
-| **Identity (this project)**    | HOW to reason within a role           | On demand, by agent decision   |
+| Approach                    | What it encodes             | When it loads                |
+| --------------------------- | --------------------------- | ---------------------------- |
+| **System prompt**           | WHO the agent is            | Always, at startup           |
+| **Prompt template**         | WHAT to say in a response   | Per task                     |
+| **RAG / knowledge base**    | WHAT to know about a domain | On demand, by similarity     |
+| **Identity (this project)** | HOW to reason within a role | On demand, by agent decision |
 
 The agent operates with both: the static system prompt provides its
 **role** (builder, reviewer, etc.), and the assumed identity provides

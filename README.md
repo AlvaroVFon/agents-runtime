@@ -208,17 +208,17 @@ that runs in the test suite.
 
 ## Scripts
 
-| Script              | What it does                                                 |
-| ------------------- | ------------------------------------------------------------ |
-| `pnpm start`        | Runs the demo task with default agent and model              |
-| `pnpm dev`          | Runs with `tsx watch` for development                        |
-| `pnpm test`         | Runs all 487 tests via `node:test`                           |
-| `pnpm test:coverage`| Same, with coverage report (90% required per feature)        |
-| `pnpm typecheck`    | Runs `tsc --noEmit` with strict mode                         |
-| `pnpm lint`         | Runs `oxlint` with TypeScript + Unicorn + OXC plugins        |
-| `pnpm format`       | Runs `oxfmt --write`                                         |
-| `pnpm check`        | Runs lint + typecheck + format check + tests (use in CI)     |
-| `pnpm build`        | Builds the library to `dist/`                                |
+| Script               | What it does                                             |
+| -------------------- | -------------------------------------------------------- |
+| `pnpm start`         | Runs the demo task with default agent and model          |
+| `pnpm dev`           | Runs with `tsx watch` for development                    |
+| `pnpm test`          | Runs all 487 tests via `node:test`                       |
+| `pnpm test:coverage` | Same, with coverage report (90% required per feature)    |
+| `pnpm typecheck`     | Runs `tsc --noEmit` with strict mode                     |
+| `pnpm lint`          | Runs `oxlint` with TypeScript + Unicorn + OXC plugins    |
+| `pnpm format`        | Runs `oxfmt --write`                                     |
+| `pnpm check`         | Runs lint + typecheck + format check + tests (use in CI) |
+| `pnpm build`         | Builds the library to `dist/`                            |
 
 ## Project state
 
