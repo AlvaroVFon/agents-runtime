@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { Role, type Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.types.js'
 import type { ToolCall } from '@/core/tool/types.js'
 
 type SDKFunctionToolCall = OpenAI.Chat.Completions.ChatCompletionMessageFunctionToolCall

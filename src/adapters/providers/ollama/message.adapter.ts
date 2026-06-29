@@ -1,4 +1,4 @@
-import { Role, type Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.types.js'
 import type { Message as OllamaMessage } from 'ollama'
 
 export class MessageAdapter {

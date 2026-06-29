@@ -10,7 +10,7 @@ import {
   type ModelResponse,
   type StreamChunk,
 } from '@/core/model/types.js'
-import type { Message } from '@/core/types/message.js'
+import type { Message } from '@/core/types/message.types.js'
 import { ProviderId } from '@/core/provider/provider_id.js'
 import { mapAsyncIterable } from '@/adapters/history/async_iterable.js'
 import { toolAdapter } from './tool.adapter.js'

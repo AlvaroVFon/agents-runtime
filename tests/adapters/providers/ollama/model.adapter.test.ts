@@ -7,7 +7,7 @@ import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { ToolParameters } from '@/core/tool/types.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import { OllamaModel } from '@/adapters/providers/ollama/model.adapter.js'
-import { Role } from '@/core/types/message.js'
+import { Role } from '@/core/types/message.types.js'
 import { FinishReason } from '@/core/model/types.js'
 
 function createChatResponse(overrides?: Partial<ChatResponse>): ChatResponse {

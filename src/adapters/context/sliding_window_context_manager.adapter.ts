@@ -1,4 +1,4 @@
-import { Role, type Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.types.js'
 import type { ContextManager } from '@/core/context/context_manager.js'
 
 type Entry = { msg: Message; tokens: number }

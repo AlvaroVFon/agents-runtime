@@ -1,6 +1,6 @@
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
-import type { Message } from '@/core/types/message.js'
+import type { Message } from '@/core/types/message.types.js'
 import type { Tool } from '@/core/tool/tool.interface.js'
 
 export interface Agent {

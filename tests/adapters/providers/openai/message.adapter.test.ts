@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { Role } from '@/core/types/message.js'
+import { Role } from '@/core/types/message.types.js'
 import { messageAdapter } from '@/adapters/providers/openai/message.adapter.js'
 
 describe('MessageAdapter', () => {

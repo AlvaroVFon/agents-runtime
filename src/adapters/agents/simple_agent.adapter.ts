@@ -1,7 +1,7 @@
 import type { Agent } from '@/core/agent/agent.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
-import { Role, type Message } from '@/core/types/message.js'
+import { Role, type Message } from '@/core/types/message.types.js'
 import type { Tool } from '@/core/tool/tool.interface.js'
 
 export class SimpleAgent implements Agent {

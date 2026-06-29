@@ -1,4 +1,4 @@
-import type { Message } from '@/core/types/message.js'
+import type { Message } from '@/core/types/message.types.js'
 
 export interface ContextManager {
   trim(
