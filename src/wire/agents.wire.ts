@@ -1,4 +1,4 @@
-import { SimpleAgent } from '@/adapters/agents/simple_agent.js'
+import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
 import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent_definitions.js'
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'

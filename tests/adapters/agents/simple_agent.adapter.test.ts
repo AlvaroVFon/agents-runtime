@@ -5,7 +5,7 @@ import type { Model } from '@/core/model/model.interface.js'
 import type { ModelResponse } from '@/core/model/types.js'
 import { FinishReason } from '@/core/model/types.js'
 import { Role, type Message } from '@/core/types/message.js'
-import { SimpleAgent } from '@/adapters/agents/simple_agent.js'
+import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
 
 function createMockModel(chat: (messages: Message[]) => Promise<ModelResponse>): Model {
   return {

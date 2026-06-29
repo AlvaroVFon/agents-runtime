@@ -1,4 +1,4 @@
-import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.js'
+import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.adapter.js'
 import { JsonlHistory } from '@/adapters/history/jsonl_history.js'
 import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
 import type { ConfigService } from '@/core/config/config.interface.js'
