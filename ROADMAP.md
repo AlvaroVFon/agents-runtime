@@ -299,4 +299,4 @@ Resolves Learning 001 — Runtime is not thread-safe for concurrency.
 
 ---
 
-_Design decisions are documented in `docs/adrs/`. Gotchas and discoveries in `docs/learnings/`._
+_Design decisions are documented in `docs/adrs/`. Gotchas and discoveries in `docs/learnings/`. Application-layer planning (what to build on top of the core) lives in [`docs/STRATEGY.md`](docs/STRATEGY.md)._
