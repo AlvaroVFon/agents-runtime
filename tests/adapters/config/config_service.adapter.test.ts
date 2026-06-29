@@ -10,7 +10,7 @@ describe('DefaultConfigService', () => {
   it('returns default values when no file or overrides', () => {
     const cs = new DefaultConfigService()
     assert.strictEqual(cs.get('defaultModelId'), 'deepseek-v4-flash')
-    assert.strictEqual(cs.get('maxIterations'), 15)
+    assert.strictEqual(cs.get('maxIterations'), 50)
     assert.strictEqual(cs.get('sessionsDir'), 'sessions')
     assert.strictEqual(cs.get('ollamaBaseUrl'), 'http://127.0.0.1:11434')
     assert.strictEqual(cs.get('openaiApiKey'), '')
@@ -51,7 +51,7 @@ describe('DefaultConfigService', () => {
     const cs = new DefaultConfigService({ defaultModelId: 'test-model' })
     const all = cs.getAll()
     assert.strictEqual(all.defaultModelId, 'test-model')
-    assert.strictEqual(all.maxIterations, 15)
+    assert.strictEqual(all.maxIterations, 50)
   })
 
   it('handles missing config file gracefully', () => {
@@ -84,7 +84,7 @@ describe('DefaultConfigService', () => {
     const cs = new DefaultConfigService()
     cs.configure({ defaultModelId: 'new-model' })
     assert.strictEqual(cs.get('defaultModelId'), 'new-model')
-    assert.strictEqual(cs.get('maxIterations'), 15)
+    assert.strictEqual(cs.get('maxIterations'), 50)
   })
 
   it('configure with configPath loads from file', () => {

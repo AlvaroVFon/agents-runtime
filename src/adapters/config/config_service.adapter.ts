@@ -7,7 +7,7 @@ const CONFIG_FILE = 'config.json'
 function defaults(): Config {
   return {
     defaultModelId: 'deepseek-v4-flash',
-    maxIterations: 15,
+    maxIterations: 150,
     sessionsDir: 'sessions',
     openaiApiKey: process.env.OPENAI_API_KEY || '',
     openaiBaseUrl: process.env.OPENAI_BASE_URL || '',

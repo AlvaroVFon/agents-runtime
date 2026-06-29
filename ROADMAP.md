@@ -155,7 +155,7 @@ Phase 10 [██████████] 100% — ConfigService (JSON file + en
 Phase 11 [██████████] 100% — Guardrails: safe() in Tool interface, patterns.ts blocklists, hook in Runtime
 Phase 12 [██████████] 100% — Tool contract fixes: minimal interface (execute-only), self-contained tools, abortSignal propagation, AbortSignal.any in BashTool
 Phase 13 [██████████] 100% — Deterministic agent output (PlanOutput, ReviewOutput types)
-Phase 14 [░░░░░░░░░░]   0% — Agentic loop pipeline (reusable ReviewLoop, WORKFLOW_* events)
+Phase 14 [██████░░░░]  60% — Agentic loop pipeline (PlanBuildReviewLoop, switchAgent, WORKFLOW_* events)
 Phase 15 [░░░░░░░░░░]   0% — Observability (Tracer, MetricsRegistry) — after pipeline
 Phase 16 [██████████] 100% — Identity system (Identities: PatternLibrary + ConsultPatternsTool) — see ADR-006 (ADR-004 superseded)
 Phase 17 [░░░░░░░░░░]   0% — Tool result cache (read-only tools, invalidation) — see ADR-003
@@ -255,12 +255,20 @@ See ADR-007 for the full decision.
 - `docs/core/agent.md`, `docs/core/runtime.md`
 - `docs/adrs/007-output-strategy.md`
 
-### Phase 14 — Agentic loop pipeline (~2 sessions)
+### Phase 14 — Agentic loop pipeline (60% complete)
 
-- `ReviewLoop` as first-class citizen (not hardcoded in `index.ts`)
-- Emit `WORKFLOW_*` events (already exist in `EventType`, unused)
-- Compose Plan→Build→Review with approval loop
-- Reusable pipeline for other workflows
+**Decision**: `PlanBuildReviewLoop` is a `Loop` implementation that orchestrates a 3-stage plan→build→review pipeline. It uses `Runtime.switchAgent()` to change the active agent mid-run without resetting history, so the full conversation context is preserved across stages. Agent names are included in event payloads (`AGENT_STEP`, `RUNTIME_START`) and displayed by `ConsoleEventSubscriber`.
+
+- `PlanBuildReviewLoop` — Planner (creates plan), Builder (implements), Reviewer (approves/rejects)
+- Approval loop: if reviewer rejects, builder retries with feedback (up to `maxReviewCycles`, default 3)
+- `Runtime.switchAgent(agentName, task)` — changes active agent without resetting state
+- `Runtime.getParsedOutput()` — exposes the last parsed output as raw string
+- Agent name in `AGENT_STEP` and `RUNTIME_START` event payloads
+- Pipeline enabled by default in CLI (`PIPELINE=false` to disable)
+
+**Remaining for Phase 14:**
+- `WORKFLOW_*` events emitted during pipeline stages
+- Reusable pipeline for other workflows beyond plan→build→review
 
 ### Phase 15 — Observability (~1-2 sessions)
 
@@ -304,6 +312,7 @@ Resolves Learning 001 — Runtime is not thread-safe for concurrency.
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Phase 13: Output Strategy Pattern** | Strategy pattern replaces switches. outputKind mandatory. OutputParser → module function. handleStepResult delegates. determineStopReason removed. ADR-007. See docs/adrs/007-output-strategy.md.       |
 | **OutputParser refactor**             | Static class removed, feedback messages extracted to constants, cyclomatic complexity reduced with isJsonObject guard.                                                                                  |
+| **Phase 14: Pipeline loop**           | PlanBuildReviewLoop (Planner→Builder→Reviewer with approval loop). Runtime.switchAgent() + getParsedOutput(). Agent name in events and console logs.                                                   |
 | **Phase 16: Identities**              | IdentityRegistry + FileIdentityRegistry. 2 tools: assume_identity + load_identity_section. 3 seeds (senior-debugger, system-architect, security-reviewer). ADR-006. 22 integration tests + 4 wire tests |
 | **Tool contract fixes**               | Minimal interface (execute-only), self-contained tools, abortSignal propagated, AbortSignal.any in BashTool, rename `validate`→`parse`                                                                  |
 | **ConfigService injection refactor**  | ConfigService injected via constructors, `configure()` method added                                                                                                                                     |

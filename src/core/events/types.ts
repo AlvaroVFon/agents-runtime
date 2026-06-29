@@ -55,7 +55,7 @@ export interface EventPayloads extends Record<string, unknown> {
   [EventType.TOOL_COMPLETE]: { toolName: string; durationMs: number }
   [EventType.TOOL_ERROR]: { toolName: string; error: Error }
   [EventType.AGENT_START]: { sessionId: string }
-  [EventType.AGENT_STEP]: { step: number; action: string }
+  [EventType.AGENT_STEP]: { step: number; action: string; agentName: string }
   [EventType.AGENT_COMPLETE]: { sessionId: string; totalSteps: number }
   [EventType.AGENT_ERROR]: { sessionId: string; error: Error }
   [EventType.WORKFLOW_START]: { workflowId: string }
@@ -63,7 +63,7 @@ export interface EventPayloads extends Record<string, unknown> {
   [EventType.WORKFLOW_STEP_DONE]: { workflowId: string; step: string; result: string }
   [EventType.WORKFLOW_COMPLETE]: { workflowId: string; totalSteps: number }
   [EventType.WORKFLOW_ERROR]: { workflowId: string; error: Error }
-  [EventType.RUNTIME_START]: Record<string, never>
+  [EventType.RUNTIME_START]: { agentName: string }
   [EventType.RUNTIME_STOP]: Record<string, never>
   [EventType.RUNTIME_STATUS]: { status: string }
   [EventType.RUNTIME_ERROR]: { error: Error }

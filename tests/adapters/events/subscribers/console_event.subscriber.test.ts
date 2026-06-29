@@ -21,18 +21,20 @@ describe('ConsoleEventSubscriber', () => {
     mock.method(console, 'log')
     new ConsoleEventSubscriber(bus)
 
-    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_START, { agentName: 'planner' })
 
     const call = console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }
     assert.strictEqual(call.mock.calls.length, 1)
-    assert.ok((call.mock.calls[0]!.arguments[0] as string).includes('▶ runtime:start'))
+    const msg = call.mock.calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('▶ runtime:start'))
+    assert.ok(msg.includes('planner'))
   })
 
-  it('prints agent:step with iteration and action', () => {
+  it('prints agent:step with iteration, action, and agent name', () => {
     mock.method(console, 'log')
     new ConsoleEventSubscriber(bus)
 
-    bus.emit(EventType.AGENT_STEP, { step: 3, action: 'execute' })
+    bus.emit(EventType.AGENT_STEP, { step: 3, action: 'execute', agentName: 'builder' })
 
     const call = console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }
     assert.strictEqual(call.mock.calls.length, 1)
@@ -40,6 +42,7 @@ describe('ConsoleEventSubscriber', () => {
     assert.ok(msg.includes('agent:step'))
     assert.ok(msg.includes('#3'))
     assert.ok(msg.includes('execute'))
+    assert.ok(msg.includes('builder'))
   })
 
   it('prints runtime:stop on emit', () => {
@@ -218,7 +221,7 @@ describe('ConsoleEventSubscriber', () => {
     mock.method(console, 'log')
     new ConsoleEventSubscriber(bus)
 
-    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_START, { agentName: 'test' })
     bus.emit(EventType.MODEL_REQUEST, { modelId: 'test' })
     bus.emit(EventType.MODEL_RESPONSE, { modelId: 'test', durationMs: 100 })
 
@@ -230,7 +233,7 @@ describe('ConsoleEventSubscriber', () => {
     mock.method(console, 'log')
     new ConsoleEventSubscriber(bus)
 
-    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_START, { agentName: 'test' })
 
     const call = console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }
     const msg = call.mock.calls[0]!.arguments[0] as string

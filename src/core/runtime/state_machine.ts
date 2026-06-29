@@ -45,6 +45,13 @@ export class RuntimeStateMachine {
     return ++this.state.parseRetries
   }
 
+  switchAgent(agentName: string, task: string): void {
+    this.assertStatus(RuntimeStatus.RUNNING)
+    this.state.agentName = agentName
+    this.state.task = task
+    this.state.parseRetries = 0
+  }
+
   setError(): void {
     this.state.status = RuntimeStatus.ERROR
   }

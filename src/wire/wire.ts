@@ -7,6 +7,7 @@ import { DefaultConfigService } from '@/adapters/config/config_service.adapter.j
 import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
 import { FileEventStore } from '@/adapters/events/event_store.adapter.js'
 import { StepLoop } from '@/adapters/loops/step_loop.adapter.js'
+import { PlanBuildReviewLoop } from '@/adapters/loops/plan_build_review_loop.adapter.js'
 import { ProvidersWire } from '@/wire/providers.wire.js'
 import { ToolsWire } from '@/wire/tools.wire.js'
 import { AgentsWire } from '@/wire/agents.wire.js'
@@ -60,5 +61,9 @@ export class Wire {
 
   createLoop(): StepLoop {
     return new StepLoop(this.runtime)
+  }
+
+  createPipelineLoop(): PlanBuildReviewLoop {
+    return new PlanBuildReviewLoop(this.runtime)
   }
 }

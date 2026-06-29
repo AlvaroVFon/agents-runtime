@@ -7,10 +7,13 @@ export class ConsoleEventSubscriber {
 
   constructor(bus: EventBus) {
     this.registry = new EventHandlerRegistry()
-      .on(EventType.RUNTIME_START, (e) => this.print(e, '▶ runtime:start'))
+      .on(EventType.RUNTIME_START, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.RUNTIME_START]
+        this.print(e, `▶ runtime:start [${p.agentName}]`)
+      })
       .on(EventType.AGENT_STEP, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.AGENT_STEP]
-        this.print(e, `  agent:step #${p.step} | ${p.action}`)
+        this.print(e, `  agent:step #${p.step} | ${p.action} [${p.agentName}]`)
       })
       .on(EventType.RUNTIME_STOP, (e) => this.print(e, '■ runtime:stop'))
       .on(EventType.MODEL_REQUEST, (e) => {

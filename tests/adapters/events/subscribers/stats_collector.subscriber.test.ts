@@ -42,8 +42,8 @@ describe('StatsCollector', () => {
   })
 
   it('counts iterations on AGENT_STEP', () => {
-    bus.emit(EventType.AGENT_STEP, { step: 1, action: 'execute' })
-    bus.emit(EventType.AGENT_STEP, { step: 2, action: 'execute' })
+    bus.emit(EventType.AGENT_STEP, { step: 1, action: 'execute', agentName: 'test' })
+    bus.emit(EventType.AGENT_STEP, { step: 2, action: 'execute', agentName: 'test' })
 
     assert.strictEqual(stats.iterations, 2)
   })
@@ -51,14 +51,14 @@ describe('StatsCollector', () => {
   it('sets startTime on RUNTIME_START', () => {
     assert.strictEqual(stats.startTime, null)
 
-    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_START, { agentName: 'test' })
 
     assert.ok(stats.startTime !== null)
   })
 
   it('prints summary on RUNTIME_STOP', () => {
     mock.method(console, 'log')
-    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_START, { agentName: 'test' })
     bus.emit(EventType.MODEL_RESPONSE, { modelId: 'm', durationMs: 1000 })
     bus.emit(EventType.TOOL_COMPLETE, { toolName: 'bash', durationMs: 500 })
     bus.emit(EventType.RUNTIME_STOP)
@@ -72,7 +72,7 @@ describe('StatsCollector', () => {
 
   it('handles no events gracefully', () => {
     mock.method(console, 'log')
-    bus.emit(EventType.RUNTIME_START)
+    bus.emit(EventType.RUNTIME_START, { agentName: 'test' })
     bus.emit(EventType.RUNTIME_STOP)
 
     const call = console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }

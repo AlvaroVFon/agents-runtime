@@ -42,7 +42,7 @@ export class Runtime {
 
     this.executionContext.reset(this.config)
     this.stateMachine.start(agentName, task, modelId)
-    this.eventBus.emit(EventType.RUNTIME_START, {}, this.eventContext)
+    this.eventBus.emit(EventType.RUNTIME_START, { agentName }, this.eventContext)
 
     this.history.add({ role: Role.USER, content: task })
   }
@@ -62,6 +62,7 @@ export class Runtime {
       {
         step: this.stateMachine.getState().currentIteration,
         action: 'execute',
+        agentName: agent.name,
       },
       this.eventContext,
     )
@@ -181,6 +182,19 @@ export class Runtime {
     )
 
     return response
+  }
+
+  switchAgent(agentName: string, task: string): void {
+    const agent = this.agents.find((a) => a.name === agentName)
+    if (!agent) {
+      throw new Error(`Agent '${agentName}' not found`)
+    }
+    this.stateMachine.switchAgent(agentName, task)
+    this.history.add({ role: Role.USER, content: task })
+  }
+
+  getParsedOutput(): string | null {
+    return this.parsedOutput
   }
 
   cancel(): void {
