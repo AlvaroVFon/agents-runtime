@@ -1,7 +1,7 @@
 import { describe, it, mock } from 'node:test'
 import assert from 'node:assert'
 
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { ToolParameters } from '@/core/tool/types.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'

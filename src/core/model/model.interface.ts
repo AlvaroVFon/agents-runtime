@@ -1,4 +1,4 @@
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type {
   ModelCapabilities,
   ModelInfo,

@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import {

@@ -35,7 +35,7 @@ const stubResponse: ModelResponse = {
 
 describe('SimpleAgent', () => {
   it('exposes name, system, description, and tools from the constructor', () => {
-    const tools: import('@/core/tool/tool.js').Tool[] = []
+    const tools: import('@/core/tool/tool.interface.js').Tool[] = []
     const agent = new SimpleAgent('test-name', 'test-system', 'test-desc', tools)
 
     assert.strictEqual(agent.name, 'test-name')

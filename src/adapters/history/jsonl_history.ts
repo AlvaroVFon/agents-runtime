@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
 import type { Logger } from '@/core/logger/logger.interface.js'
 import type { Message } from '@/core/types/message.js'
-import type { History } from '@/core/history/history.js'
+import type { History } from '@/core/history/history.interface.js'
 import type { ConfigService } from '@/core/config/config.interface.js'
 
 interface JsonlHistoryEntry {

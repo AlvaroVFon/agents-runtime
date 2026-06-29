@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolParameters, ValidationResult } from '@/core/tool/types.js'
 import { toolAdapter } from '@/adapters/providers/ollama/tool.adapter.js'
 class TestTool implements Tool {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolCall, ToolParam, ToolParameters } from '@/core/tool/types.js'
 import type { Tool as OllamaTool, ToolCall as OllamaToolCall } from 'ollama'
 

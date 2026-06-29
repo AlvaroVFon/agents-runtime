@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import { ToolRegistry } from '@/core/tool/tool_registry.js'
 import type { ToolParameters } from '@/core/tool/types.js'
 import { toolAdapter } from '@/adapters/providers/openai/tool.adapter.js'

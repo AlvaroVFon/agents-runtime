@@ -1,4 +1,4 @@
-import type { History } from '@/core/history/history.js'
+import type { History } from '@/core/history/history.interface.js'
 import type { ContextManager } from '@/core/context/context_manager.js'
 import type { Message } from '@/core/types/message.js'
 

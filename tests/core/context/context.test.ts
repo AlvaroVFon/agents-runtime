@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { Context } from '@/core/context/context.js'
-import type { History } from '@/core/history/history.js'
+import type { History } from '@/core/history/history.interface.js'
 import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.js'
 import { Role, type Message } from '@/core/types/message.js'
 

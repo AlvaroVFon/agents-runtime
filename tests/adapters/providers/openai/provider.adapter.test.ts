@@ -5,7 +5,7 @@ import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.
 import { OpenAIProvider } from '@/adapters/providers/openai/provider.adapter.js'
 import { ProviderId } from '@/core/provider/provider_id.js'
 import { HealthStatus } from '@/core/provider/types.js'
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 
 const defaultEstimator: TokenEstimator = { estimate: () => 1 }
 

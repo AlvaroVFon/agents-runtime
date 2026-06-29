@@ -1,4 +1,4 @@
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { Model } from '@/core/model/model.interface.js'
 import type { ModelInfo, ModelOptions } from '@/core/model/types.js'
 import type { ProviderHealth } from './types.js'

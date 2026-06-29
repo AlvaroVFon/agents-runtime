@@ -1,5 +1,5 @@
 import fs from 'fs'
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
 import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
 

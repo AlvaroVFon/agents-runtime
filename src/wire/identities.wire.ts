@@ -1,4 +1,4 @@
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import { AssumeIdentityTool } from '@/adapters/tools/system/assume_identity.tool.js'
 import { LoadIdentitySectionTool } from '@/adapters/tools/system/load_identity_section.tool.js'
 import { FileIdentityRegistry } from '@/adapters/identities/file_identity_registry.adapter.js'

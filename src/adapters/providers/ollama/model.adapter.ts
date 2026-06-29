@@ -1,5 +1,5 @@
 import type { Ollama, Options as OllamaOptions, ChatResponse as OllamaChatResponse } from 'ollama'
-import type { Tool } from '@/core/tool/tool.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolCall } from '@/core/tool/types.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'
 import type { Model } from '@/core/model/model.interface.js'

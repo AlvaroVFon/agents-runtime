@@ -1,4 +1,4 @@
-import type { Agent } from '@/core/agent/agent.js'
+import type { Agent } from '@/core/agent/agent.interface.js'
 
 export class AgentsRegistry {
   private agents: Map<string, Agent> = new Map()
