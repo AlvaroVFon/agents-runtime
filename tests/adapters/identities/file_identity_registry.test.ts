@@ -89,7 +89,7 @@ describe('FileIdentityRegistry', () => {
     it('throws when the root directory does not exist', async () => {
       const registry = new FileIdentityRegistry(join(rootDir, 'missing'))
 
-      await assert.rejects(() => registry.list(), /Cannot read identities root directory/)
+      await assert.rejects(() => registry.list(), /Cannot read directory/)
     })
   })
 
@@ -264,7 +264,7 @@ describe('FileIdentityRegistry', () => {
 
       await assert.rejects(
         () => registry.getSection('senior-debugger', 'nonexistent'),
-        /Section 'nonexistent' not found/,
+        /Cannot read directory/,
       )
     })
   })

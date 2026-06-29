@@ -1,4 +1,3 @@
-import { opendir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { IdentityRegistry } from '@/core/identities/identity_registry.interface.js'
 import type {
@@ -9,6 +8,7 @@ import type {
   IdentityValidationError,
   IdentityValidationResult,
 } from '@/core/identities/identity.types.js'
+import { IdentityFileSystem } from './identity_filesystem.js'
 
 const VALID_ROLES: readonly IdentityRole[] = [
   'planner',
@@ -22,50 +22,42 @@ const IDENTITY_MANIFEST_FILENAME = 'identity.json'
 
 export class FileIdentityRegistry implements IdentityRegistry {
   private readonly rootDir: string
+  private readonly fs: IdentityFileSystem
 
-  constructor(rootDir: string) {
+  constructor(rootDir: string, fs: IdentityFileSystem = new IdentityFileSystem()) {
     this.rootDir = resolve(rootDir)
+    this.fs = fs
   }
 
   async list(): Promise<string[]> {
-    let dir: Awaited<ReturnType<typeof opendir>>
-    try {
-      dir = await opendir(this.rootDir)
-    } catch (err) {
-      throw new Error(
-        `Cannot read identities root directory '${this.rootDir}': ${formatError(err)}`,
-      )
-    }
-
-    const names: string[] = []
-    for await (const entry of dir) {
-      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
-      const manifestPath = join(this.rootDir, entry.name, IDENTITY_MANIFEST_FILENAME)
-      try {
-        await readFile(manifestPath)
-        names.push(entry.name)
-      } catch {
-        // No identity.json — not an identity directory, skip silently
-      }
-    }
-
-    return names.sort()
+    const dirs = await this.fs.listDirectories(this.rootDir)
+    const checks = await Promise.all(
+      dirs.map(async (name) => ({
+        name,
+        has: await this.fs.exists(this.identityManifestPath(name)),
+      })),
+    )
+    return checks
+      .filter((c) => c.has)
+      .map((c) => c.name)
+      .sort()
   }
 
   async get(name: string): Promise<IdentityManifest> {
-    const manifestPath = join(this.rootDir, name, IDENTITY_MANIFEST_FILENAME)
+    const path = this.identityManifestPath(name)
     let raw: string
     try {
-      raw = await readFile(manifestPath, 'utf-8')
+      raw = await this.fs.readTextFile(path)
     } catch (err) {
-      throw new Error(`Identity '${name}' not found at '${manifestPath}': ${formatError(err)}`)
+      const inner = err instanceof Error ? err.message : String(err)
+      throw new Error(`Identity '${name}' not found at '${path}': ${inner}`)
     }
 
     let parsed: unknown
     try {
       parsed = JSON.parse(raw)
     } catch (err) {
-      throw new Error(`Identity '${name}' has malformed JSON: ${formatError(err)}`)
+      throw new Error(`Identity '${name}' has malformed JSON: ${this.formatError(err)}`)
     }
 
     const result = validateIdentityManifest(parsed, name)
@@ -78,52 +70,41 @@ export class FileIdentityRegistry implements IdentityRegistry {
   }
 
   async listSections(name: string): Promise<string[]> {
-    const identityDir = join(this.rootDir, name)
-    let dir: Awaited<ReturnType<typeof opendir>>
     try {
-      dir = await opendir(identityDir)
+      return await this.fs.listDirectories(join(this.rootDir, name))
     } catch (err) {
-      throw new Error(
-        `Cannot list sections for identity '${name}' at '${identityDir}': ${formatError(err)}`,
-      )
+      const inner = err instanceof Error ? err.message : String(err)
+      throw new Error(`Cannot list sections for identity '${name}': ${inner}`)
     }
-
-    const names: string[] = []
-    for await (const entry of dir) {
-      if (entry.isDirectory() && !entry.name.startsWith('.')) {
-        names.push(entry.name)
-      }
-    }
-
-    return names.sort()
   }
 
   async getSection(name: string, section: string): Promise<IdentitySection> {
-    const sectionDir = join(this.rootDir, name, section)
-    let dir: Awaited<ReturnType<typeof opendir>>
+    const sectionDir = this.sectionDirPath(name, section)
+    let filenames: string[]
     try {
-      dir = await opendir(sectionDir)
+      filenames = await this.fs.listMarkdownFiles(sectionDir)
     } catch (err) {
-      throw new Error(
-        `Section '${section}' not found for identity '${name}' at '${sectionDir}': ${formatError(err)}`,
-      )
+      const inner = err instanceof Error ? err.message : String(err)
+      throw new Error(`Section '${section}' not found for identity '${name}': ${inner}`)
     }
-
-    const filenames: string[] = []
-    for await (const entry of dir) {
-      if (entry.isFile()) {
-        filenames.push(entry.name)
-      }
-    }
-
-    const mdFilenames = filenames.filter((f) => f.endsWith('.md')).sort()
     const files: IdentitySectionFile[] = []
-    for (const filename of mdFilenames) {
-      const content = await readFile(join(sectionDir, filename), 'utf-8')
+    for (const filename of filenames) {
+      const content = await this.fs.readTextFile(join(sectionDir, filename))
       files.push({ filename, content })
     }
-
     return { name: section, files }
+  }
+
+  private identityManifestPath(name: string): string {
+    return join(this.rootDir, name, IDENTITY_MANIFEST_FILENAME)
+  }
+
+  private sectionDirPath(name: string, section: string): string {
+    return join(this.rootDir, name, section)
+  }
+
+  private formatError(err: unknown): string {
+    return err instanceof Error ? err.message : String(err)
   }
 }
 
@@ -191,8 +172,4 @@ export function validateIdentityManifest(
       roleAffinity: roleAffinity as IdentityRole[],
     },
   }
-}
-
-function formatError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
 }
