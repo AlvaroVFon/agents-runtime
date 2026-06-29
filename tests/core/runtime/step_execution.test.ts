@@ -4,85 +4,21 @@ import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
 import { StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { FinishReason } from '@/core/model/types.js'
-import { HealthStatus } from '@/core/provider/types.js'
 import { Role } from '@/core/types/message.types.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.interface.js'
 import type { Message } from '@/core/types/message.types.js'
-import type { Model } from '@/core/model/model.interface.js'
-import type { ModelResponse } from '@/core/model/types.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
-
-function makeModel(chat: (messages: Message[]) => Promise<ModelResponse>, modelId = 'm'): Model {
-  return {
-    modelId,
-    providerId: 'p',
-    capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
-    tools: [],
-    chat,
-    chatStream: async function* () {},
-    countTokens: async () => 0,
-    getInfo: () => ({
-      modelId,
-      providerId: 'p',
-      capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
-    }),
-  }
-}
-
-function makeProvider(model: Model): Provider {
-  return {
-    providerId: 'p',
-    getModel: async () => model,
-    listModels: async () => [],
-    health: async () => ({ status: HealthStatus.OK }),
-  }
-}
-
-function makeAgent(
-  execute: (messages: Message[], model: Model) => Promise<ModelResponse>,
-  name = 'a',
-): Agent {
-  return { name, system: 'sys', description: '', tools: [], execute }
-}
-
-function makeContext(history: History): Context {
-  return {
-    history,
-    contextManager: {
-      trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
-    },
-    getWindow: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
-    addAndWindow: (msg: Message, tokens: number) => {
-      history.add(msg, tokens)
-      return { messages: history.messages.slice() as Message[], tokens: [] }
-    },
-  }
-}
-
-function makeEventBus(): EventBus {
-  return {
-    emit: () => {},
-    on: () => ({ [Symbol.dispose]: () => {} }),
-    once: () => ({ [Symbol.dispose]: () => {} }),
-    off: () => {},
-    removeAllListeners: () => {},
-
-    getStore: () => undefined,
-  }
-}
-
-function stubResponse(overrides: Partial<ModelResponse> = {}): ModelResponse {
-  return {
-    content: 'hello',
-    usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
-    finishReason: FinishReason.STOP,
-    modelId: 'm',
-    ...overrides,
-  }
-}
+import {
+  makeAgent,
+  makeContext,
+  makeEventBus,
+  makeModel,
+  makeProvider,
+  stubResponse,
+} from '../../helpers/index.js'
 
 function makeRuntime(
   providers: Provider[],
