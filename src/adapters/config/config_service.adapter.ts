@@ -18,6 +18,7 @@ function defaults(): Config {
     eventStoreMax: 1_000,
     eventBusMaxListeners: 100,
     historyPath: 'logs/history.jsonl',
+    identitiesDir: 'identities',
   }
 }
 
@@ -80,6 +81,9 @@ function loadEnv(): Partial<Config> {
   }
   if (process.env.HISTORY_PATH) {
     config.historyPath = process.env.HISTORY_PATH
+  }
+  if (process.env.IDENTITIES_DIR) {
+    config.identitiesDir = process.env.IDENTITIES_DIR
   }
 
   return config

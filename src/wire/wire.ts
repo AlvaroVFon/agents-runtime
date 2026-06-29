@@ -13,6 +13,7 @@ import { AgentsWire } from '@/wire/agents.wire.js'
 import { EventBusWire } from '@/wire/eventBus.wire.js'
 import { SessionWire } from '@/wire/session.wire.js'
 import { HistoryWire } from '@/wire/history.wire.js'
+import { IdentitiesWire } from '@/wire/identities.wire.js'
 
 export interface WireConfig {
   configPath?: string
@@ -30,7 +31,8 @@ export class Wire {
     const { sessionId, sessionDir } = new SessionWire(this.config).initialize()
     this.sessionId = sessionId
 
-    const tools = new ToolsWire().initialize()
+    const { tools: identityTools } = new IdentitiesWire(this.config).initialize()
+    const tools = new ToolsWire(identityTools).initialize()
     const providers = new ProvidersWire(this.config).initialize()
     const agents = new AgentsWire(tools).initialize()
     const logger = new ConsoleLogger('eventbus')

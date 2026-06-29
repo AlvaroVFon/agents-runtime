@@ -1,0 +1,93 @@
+import { describe, it, beforeEach, afterEach } from 'node:test'
+import assert from 'node:assert'
+import { mkdir, writeFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+
+import { ToolsWire } from '@/wire/tools.wire.js'
+import { IdentitiesWire } from '@/wire/identities.wire.js'
+import { DefaultConfigService } from '@/adapters/config/config_service.adapter.js'
+import { ToolName } from '@/core/tool/tool_definitions.js'
+
+describe('IdentitiesWire', () => {
+  let rootDir: string
+
+  beforeEach(async () => {
+    rootDir = join(
+      tmpdir(),
+      `identities_wire_test_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    )
+    await mkdir(rootDir, { recursive: true })
+  })
+
+  afterEach(async () => {
+    await rm(rootDir, { recursive: true, force: true })
+  })
+
+  it('creates a registry pointing at the configured identities directory', async () => {
+    const identityDir = join(rootDir, 'identities')
+    await mkdir(join(identityDir, 'senior-debugger'), { recursive: true })
+    await writeFile(
+      join(identityDir, 'senior-debugger', 'identity.json'),
+      JSON.stringify({
+        name: 'senior-debugger',
+        tagline: 'tagline',
+        description: 'description',
+        roleAffinity: ['builder'],
+      }),
+      'utf-8',
+    )
+
+    const config = new DefaultConfigService({ identitiesDir: identityDir })
+    const wire = new IdentitiesWire(config)
+    const { registry, tools } = wire.initialize()
+
+    const names = await registry.list()
+    assert.deepStrictEqual(names, ['senior-debugger'])
+    assert.strictEqual(tools.length, 2)
+  })
+
+  it('returns the two identity tools (assume_identity, load_identity_section)', () => {
+    const config = new DefaultConfigService({ identitiesDir: rootDir })
+    const wire = new IdentitiesWire(config)
+    const { tools } = wire.initialize()
+
+    const toolNames = tools.map((t) => t.name).sort()
+    assert.deepStrictEqual(toolNames, [ToolName.ASSUME_IDENTITY, ToolName.LOAD_IDENTITY_SECTION])
+  })
+})
+
+describe('ToolsWire with identities', () => {
+  it('registers the system tools when no identity tools are passed', () => {
+    const wire = new ToolsWire()
+    const registry = wire.initialize()
+
+    const names = registry
+      .getAll()
+      .map((t) => t.name)
+      .sort()
+    assert.ok(names.includes(ToolName.BASH))
+    assert.ok(names.includes(ToolName.READ_FILE))
+    assert.ok(names.includes(ToolName.WRITE_FILE))
+    assert.ok(names.includes(ToolName.LIST_DIR))
+    assert.ok(names.includes(ToolName.GREP))
+    assert.ok(!names.includes(ToolName.ASSUME_IDENTITY))
+    assert.ok(!names.includes(ToolName.LOAD_IDENTITY_SECTION))
+  })
+
+  it('registers identity tools alongside the system tools', () => {
+    const fakeTool = {
+      name: 'fake_tool',
+      description: 'fake',
+      parameters: { properties: {} },
+      execute: async () => ({ toolCallId: 't', output: 'ok' }),
+    }
+
+    const wire = new ToolsWire([fakeTool])
+    const registry = wire.initialize()
+
+    const all = registry.getAll().map((t) => t.name)
+    assert.ok(all.includes('fake_tool'))
+    assert.ok(all.includes(ToolName.BASH))
+  })
+})

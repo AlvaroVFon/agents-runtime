@@ -11,6 +11,7 @@ export interface Config {
   historyPath: string
   eventStoreMax: number
   eventBusMaxListeners: number
+  identitiesDir: string
 }
 
 export interface ConfigService {
