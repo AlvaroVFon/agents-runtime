@@ -1,0 +1,56 @@
+import { describe, it, before, after, beforeEach } from 'node:test'
+import assert from 'node:assert'
+import { mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { EventBusWire } from '@/wire/event_bus.wire.js'
+import { FileEventStore } from '@/adapters/events/event_store.adapter.js'
+import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
+import { EventType } from '@/core/events/types.js'
+
+describe('EventBusWire', () => {
+  let rootDir: string
+  let eventStore: FileEventStore
+
+  before(() => {
+    rootDir = join(tmpdir(), `event_bus_wire_${Date.now()}_${Math.random().toString(36).slice(2)}`)
+    mkdirSync(rootDir, { recursive: true })
+  })
+
+  after(async () => {
+    if (eventStore) await eventStore.close()
+    rmSync(rootDir, { recursive: true, force: true })
+  })
+
+  beforeEach(() => {
+    const eventPath = join(
+      rootDir,
+      `events_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`,
+    )
+    eventStore = new FileEventStore(eventPath, 100)
+  })
+
+  it('returns a wired EventBusAdapter instance with emit/on', async () => {
+    const wire = new EventBusWire(new ConsoleLogger('test'), eventStore)
+    const bus = wire.initialize()
+
+    assert.ok(bus)
+    assert.strictEqual(typeof bus.emit, 'function')
+    assert.strictEqual(typeof bus.on, 'function')
+  })
+
+  it('attaches subscribers so that emitted events are observable', async () => {
+    const wire = new EventBusWire(new ConsoleLogger('test'), eventStore)
+    const bus = wire.initialize()
+
+    let received = 0
+    bus.on(EventType.RUNTIME_START, () => {
+      received += 1
+    })
+
+    bus.emit(EventType.RUNTIME_START, undefined, { sessionId: 'test-session' })
+
+    assert.strictEqual(received, 1)
+  })
+})
