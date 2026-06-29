@@ -22,7 +22,7 @@ interface Match {
   content: string
 }
 
-export class GrepTool implements Tool<GrepArgs> {
+export class GrepTool implements Tool {
   readonly name = ToolName.GREP
   readonly description = ToolDescription.GREP
   readonly parameters: ToolParameters = {
@@ -96,24 +96,38 @@ export class GrepTool implements Tool<GrepArgs> {
     return { ok: true, args }
   }
 
-  async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
-    const result = this.validate(args)
-    if (!result.ok) {
-      return { toolCallId, output: `Error: ${result.error}` }
+  async execute(
+    args: Record<string, unknown>,
+    toolCallId: string,
+    signal?: AbortSignal,
+  ): Promise<ToolResult> {
+    const validation = this.validate(args)
+    if (!validation.ok) {
+      return { toolCallId, output: `Error: ${validation.error}` }
     }
-    const { pattern: rawPattern, path, include, maxResults } = result.args
+    const safety = this.safe(validation.args)
+    if (!safety.ok) {
+      return { toolCallId, output: `Error: ${safety.error}` }
+    }
+    return this.run(safety.args, toolCallId, signal)
+  }
 
+  private async run(
+    args: GrepArgs,
+    toolCallId: string,
+    _signal?: AbortSignal,
+  ): Promise<ToolResult> {
     let regex: RegExp
     try {
-      regex = new RegExp(rawPattern, 'g')
+      regex = new RegExp(args.pattern, 'g')
     } catch {
-      return { toolCallId, output: `Error: invalid regex pattern "${rawPattern}"` }
+      return { toolCallId, output: `Error: invalid regex pattern "${args.pattern}"` }
     }
 
     try {
       const matches: Match[] = []
-      const includeExts = include !== '**/*' ? this.parseIncludeExts(include) : null
-      await this.walkDir(path, includeExts, regex, maxResults, matches)
+      const includeExts = args.include !== '**/*' ? this.parseIncludeExts(args.include) : null
+      await this.walkDir(args.path, includeExts, regex, args.maxResults, matches)
 
       if (matches.length === 0) {
         return { toolCallId, output: 'No matches found.' }

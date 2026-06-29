@@ -1,9 +1,9 @@
 import type { Tool } from './tool.js'
 
 export class ToolRegistry {
-  private readonly tools = new Map<string, Tool<unknown>>()
+  private readonly tools = new Map<string, Tool>()
 
-  register<TArgs>(tool: Tool<TArgs>): this {
+  register(tool: Tool): this {
     if (this.tools.has(tool.name)) {
       throw new Error(`Tool '${tool.name}' is already registered`)
     }
@@ -11,13 +11,13 @@ export class ToolRegistry {
     return this
   }
 
-  get(name: string): Tool<unknown> {
+  get(name: string): Tool {
     const tool = this.tools.get(name)
     if (!tool) throw new Error(`Tool '${name}' not found`)
     return tool
   }
 
-  getAll(): Tool<unknown>[] {
+  getAll(): Tool[] {
     return Array.from(this.tools.values())
   }
 }

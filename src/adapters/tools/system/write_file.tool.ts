@@ -9,7 +9,7 @@ interface WriteFileArgs {
   content: string
 }
 
-export class WriteFileTool implements Tool<WriteFileArgs> {
+export class WriteFileTool implements Tool {
   readonly name = ToolName.WRITE_FILE
   readonly description = ToolDescription.WRITE_FILE
   readonly parameters: ToolParameters = {
@@ -52,14 +52,30 @@ export class WriteFileTool implements Tool<WriteFileArgs> {
     return { ok: true, args }
   }
 
-  async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
-    const result = this.validate(args)
-    if (!result.ok) {
-      return { toolCallId, output: `Error: ${result.error}` }
+  async execute(
+    args: Record<string, unknown>,
+    toolCallId: string,
+    signal?: AbortSignal,
+  ): Promise<ToolResult> {
+    const validation = this.validate(args)
+    if (!validation.ok) {
+      return { toolCallId, output: `Error: ${validation.error}` }
     }
+    const safety = this.safe(validation.args)
+    if (!safety.ok) {
+      return { toolCallId, output: `Error: ${safety.error}` }
+    }
+    return this.run(safety.args, toolCallId, signal)
+  }
+
+  private async run(
+    args: WriteFileArgs,
+    toolCallId: string,
+    _signal?: AbortSignal,
+  ): Promise<ToolResult> {
     try {
-      await fs.promises.writeFile(result.args.path, result.args.content, 'utf-8')
-      return { toolCallId, output: `Successfully wrote to file: ${result.args.path}` }
+      await fs.promises.writeFile(args.path, args.content, 'utf-8')
+      return { toolCallId, output: `Successfully wrote to file: ${args.path}` }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       return { toolCallId, output: `Error: ${message}` }

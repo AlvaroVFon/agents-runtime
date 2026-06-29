@@ -232,21 +232,12 @@ export class Runtime {
   }
 
   private async executeTools(agent: Agent, toolCalls: ToolCall[]): Promise<ToolResult[]> {
+    const signal = this.executionContext.abortSignal
     const results = await Promise.all(
       toolCalls.map(async (tc) => {
         const tool = agent.tools.find((t) => t.name === tc.name)
         if (!tool) {
           return { toolCallId: tc.id, output: `Error: tool "${tc.name}" not found` }
-        }
-
-        const validation = tool.validate(tc.arguments)
-        if (!validation.ok) {
-          return { toolCallId: tc.id, output: `Validation error: ${validation.error}` }
-        }
-
-        const safety = tool.safe(validation.args)
-        if (!safety.ok) {
-          return { toolCallId: tc.id, output: `Safety error: ${safety.error}` }
         }
 
         this.eventBus.emit(
@@ -256,7 +247,7 @@ export class Runtime {
         )
         const toolStart = Date.now()
         try {
-          const result = await tool.execute(tc.arguments, tc.id)
+          const result = await tool.execute(tc.arguments, tc.id, signal)
           this.eventBus.emit(
             EventType.TOOL_COMPLETE,
             {

@@ -4,7 +4,7 @@ import type { ModelInfo, ModelOptions } from '@/core/model/types.js'
 import type { ProviderHealth } from './types.js'
 
 export interface GetModelConfig {
-  tools: Tool<unknown>[]
+  tools: Tool[]
   modelOptions?: ModelOptions
 }
 

@@ -17,7 +17,7 @@ interface BashArgs {
   timeout_ms: number
 }
 
-export class BashTool implements Tool<BashArgs> {
+export class BashTool implements Tool {
   readonly name = ToolName.BASH
   readonly description = ToolDescription.BASH
   readonly parameters: ToolParameters = {
@@ -81,21 +81,35 @@ export class BashTool implements Tool<BashArgs> {
     return { ok: true, args }
   }
 
-  async execute(args: Record<string, unknown>, toolCallId: string): Promise<ToolResult> {
-    const result = this.validate(args)
-    if (!result.ok) {
-      return { toolCallId, output: `Error: ${result.error}` }
+  async execute(
+    args: Record<string, unknown>,
+    toolCallId: string,
+    signal?: AbortSignal,
+  ): Promise<ToolResult> {
+    const validation = this.validate(args)
+    if (!validation.ok) {
+      return { toolCallId, output: `Error: ${validation.error}` }
     }
-    const { command, cwd, timeout_ms: timeout } = result.args
+    const safety = this.safe(validation.args)
+    if (!safety.ok) {
+      return { toolCallId, output: `Error: ${safety.error}` }
+    }
+    return this.run(safety.args, toolCallId, signal)
+  }
+
+  private async run(args: BashArgs, toolCallId: string, signal?: AbortSignal): Promise<ToolResult> {
+    const combinedSignal = signal
+      ? AbortSignal.any([AbortSignal.timeout(args.timeout_ms), signal])
+      : AbortSignal.timeout(args.timeout_ms)
     try {
-      const { stdout, stderr } = await execAsync(command, {
-        cwd,
+      const { stdout, stderr } = await execAsync(args.command, {
+        cwd: args.cwd,
         maxBuffer: MAX_BUFFER,
-        signal: AbortSignal.timeout(timeout),
+        signal: combinedSignal,
       })
       return { toolCallId, output: JSON.stringify({ stdout, stderr, exitCode: 0 }) }
     } catch (err) {
-      const timeoutResult = this.handleTimeout(err, timeout, toolCallId)
+      const timeoutResult = this.handleTimeout(err, args.timeout_ms, toolCallId)
       if (timeoutResult) return timeoutResult
       return this.handleError(err, toolCallId)
     }
