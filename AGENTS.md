@@ -12,8 +12,18 @@
 - always use POO.
 - files follow the pattern `name.role.ts`:
   - `name` is **snake_case** (e.g. `base`, `jsonl_logger`, `provider`)
-  - `role` is the responsibility: `interface`, `adapter`, `exception`, `types`, `tool`
-  - exceptions: utility classes without a standard role use plain names (e.g. `jsonl_history.ts`, `event_handler_registry.ts`)
+  - `role` is the responsibility. Allowed values:
+    - `interface` — domain contract (`agent.interface.ts`, `tool.interface.ts`)
+    - `adapter` — concrete implementation of a core contract (`event_bus.adapter.ts`)
+    - `types` — shared type/enum/constants file (`identity.types.ts`, `model.types.ts`)
+    - `tool` — system tool exposed to the agent (`bash.tool.ts`, `read_file.tool.ts`)
+    - `exception` — custom error class (`config_error.exception.ts`)
+    - `registry` — collection with lookup semantics (`agents.registry.ts`, `tool_registry.ts`)
+    - `wire` — composition root for a subsystem (`providers.wire.ts`, `tools.wire.ts`)
+    - `subscriber` — event handler that reacts to bus emissions (`stats_collector.subscriber.ts`)
+    - `state_machine` — finite-state pattern helper (`state_machine.ts`)
+  - exceptions: utility classes without a standard role use plain names (e.g. `jsonl_history.ts`, `event_handler_registry.ts`, `identity_filesystem.ts`)
+  - files with **multiple** related interfaces in one module may use the plural `name.interfaces.ts` (e.g. `runtime.interfaces.ts` contains `StepResult`, `RuntimeResult`, `RuntimeState`, `RuntimeConfig`)
 - functions and variables use **camelCase**
 - classes use **PascalCase**
 - imports use `@/` alias with `.js` extension (`verbatimModuleSyntax`)
