@@ -12,7 +12,7 @@ import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolResult } from '@/core/tool/types.js'
 
 export function makeModel(
-  chat: () => Promise<ModelResponse> | ((messages: Message[]) => Promise<ModelResponse>),
+  chat: (messages: Message[]) => Promise<ModelResponse>,
   modelId = 'm',
 ): Model {
   return {

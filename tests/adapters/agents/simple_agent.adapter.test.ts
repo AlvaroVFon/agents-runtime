@@ -1,37 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import type { Model } from '@/core/model/model.interface.js'
-import type { ModelResponse } from '@/core/model/types.js'
-import { FinishReason } from '@/core/model/types.js'
 import { Role, type Message } from '@/core/types/message.types.js'
 import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
-
-function createMockModel(chat: (messages: Message[]) => Promise<ModelResponse>): Model {
-  return {
-    modelId: 'mock',
-    providerId: 'mock',
-    capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 },
-    tools: [],
-    chat,
-    chatStream: () => {
-      throw new Error('not implemented in test mock')
-    },
-    countTokens: async () => 0,
-    getInfo: () => ({
-      modelId: 'mock',
-      providerId: 'mock',
-      capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 0 },
-    }),
-  }
-}
-
-const stubResponse: ModelResponse = {
-  content: 'mock response',
-  usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-  finishReason: FinishReason.STOP,
-  modelId: 'mock',
-}
+import { makeModel, stubResponse } from '../../helpers/index.js'
 
 describe('SimpleAgent', () => {
   it('exposes name, system, description, and tools from the constructor', () => {
@@ -46,9 +18,9 @@ describe('SimpleAgent', () => {
 
   it('execute calls model.chat with [system, user] messages in order', async () => {
     let captured: Message[] = []
-    const model = createMockModel(async (messages) => {
+    const model = makeModel(async (messages) => {
       captured = [...messages]
-      return stubResponse
+      return stubResponse({ content: 'mock response' })
     })
 
     const agent = new SimpleAgent('test', 'You are a helpful bot', '...', [])
@@ -60,11 +32,12 @@ describe('SimpleAgent', () => {
   })
 
   it('returns the ModelResponse from model.chat', async () => {
-    const model = createMockModel(async () => stubResponse)
+    const expected = stubResponse({ content: 'mock response' })
+    const model = makeModel(async () => expected)
     const agent = new SimpleAgent('test', 'sys', 'desc', [])
 
     const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
 
-    assert.strictEqual(result, stubResponse)
+    assert.strictEqual(result, expected)
   })
 })
