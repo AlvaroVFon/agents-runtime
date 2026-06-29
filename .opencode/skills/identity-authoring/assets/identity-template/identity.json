@@ -1,0 +1,6 @@
+{
+  "name": "<kebab-case-name>",
+  "tagline": "<One sentence: what does this identity do?>",
+  "description": "<1–3 sentences: when should an agent assume this identity?>",
+  "roleAffinity": ["<builder|reviewer|planner|explorer|general>"]
+}
