@@ -2,31 +2,27 @@ import { join, resolve } from 'node:path'
 import type { IdentityRegistry } from '@/core/identities/identity_registry.interface.js'
 import type {
   IdentityManifest,
-  IdentityRole,
   IdentitySection,
   IdentitySectionFile,
-  IdentityValidationError,
-  IdentityValidationResult,
 } from '@/core/identities/identity.types.js'
 import { IdentityFileSystem } from './identity_filesystem.js'
-
-const VALID_ROLES: readonly IdentityRole[] = [
-  'planner',
-  'builder',
-  'explorer',
-  'general',
-  'reviewer',
-]
+import { IdentityManifestValidator } from './identity_manifest_validator.js'
 
 const IDENTITY_MANIFEST_FILENAME = 'identity.json'
 
 export class FileIdentityRegistry implements IdentityRegistry {
   private readonly rootDir: string
   private readonly fs: IdentityFileSystem
+  private readonly validator: IdentityManifestValidator
 
-  constructor(rootDir: string, fs: IdentityFileSystem = new IdentityFileSystem()) {
+  constructor(
+    rootDir: string,
+    fs: IdentityFileSystem = new IdentityFileSystem(),
+    validator: IdentityManifestValidator = new IdentityManifestValidator(),
+  ) {
     this.rootDir = resolve(rootDir)
     this.fs = fs
+    this.validator = validator
   }
 
   async list(): Promise<string[]> {
@@ -60,7 +56,7 @@ export class FileIdentityRegistry implements IdentityRegistry {
       throw new Error(`Identity '${name}' has malformed JSON: ${this.formatError(err)}`)
     }
 
-    const result = validateIdentityManifest(parsed, name)
+    const result = this.validator.validate(parsed, name)
     if (!result.ok) {
       const messages = result.errors.map((e) => `${e.field}: ${e.message}`).join('; ')
       throw new Error(`Identity '${name}' validation failed: ${messages}`)
@@ -105,71 +101,5 @@ export class FileIdentityRegistry implements IdentityRegistry {
 
   private formatError(err: unknown): string {
     return err instanceof Error ? err.message : String(err)
-  }
-}
-
-export function validateIdentityManifest(
-  raw: unknown,
-  expectedName: string,
-): IdentityValidationResult {
-  if (typeof raw !== 'object' || raw === null) {
-    return {
-      ok: false,
-      errors: [{ field: 'root', message: 'must be a JSON object' }],
-    }
-  }
-
-  const obj = raw as Record<string, unknown>
-  const errors: IdentityValidationError[] = []
-
-  const name = obj['name']
-  if (typeof name !== 'string' || name.length === 0) {
-    errors.push({ field: 'name', message: 'must be a non-empty string' })
-  } else if (name !== expectedName) {
-    errors.push({
-      field: 'name',
-      message: `must match directory name '${expectedName}'`,
-    })
-  }
-
-  const tagline = obj['tagline']
-  if (typeof tagline !== 'string' || tagline.length === 0) {
-    errors.push({ field: 'tagline', message: 'must be a non-empty string' })
-  }
-
-  const description = obj['description']
-  if (typeof description !== 'string' || description.length === 0) {
-    errors.push({ field: 'description', message: 'must be a non-empty string' })
-  }
-
-  const roleAffinity = obj['roleAffinity']
-  if (!Array.isArray(roleAffinity)) {
-    errors.push({ field: 'roleAffinity', message: 'must be an array of role strings' })
-  } else if (roleAffinity.length === 0) {
-    errors.push({ field: 'roleAffinity', message: 'must contain at least one role' })
-  } else {
-    for (let i = 0; i < roleAffinity.length; i++) {
-      const role = roleAffinity[i]
-      if (typeof role !== 'string' || !VALID_ROLES.includes(role as IdentityRole)) {
-        errors.push({
-          field: `roleAffinity[${i}]`,
-          message: `must be one of: ${VALID_ROLES.join(', ')}`,
-        })
-      }
-    }
-  }
-
-  if (errors.length > 0) {
-    return { ok: false, errors }
-  }
-
-  return {
-    ok: true,
-    manifest: {
-      name: name as string,
-      tagline: tagline as string,
-      description: description as string,
-      roleAffinity: roleAffinity as IdentityRole[],
-    },
   }
 }

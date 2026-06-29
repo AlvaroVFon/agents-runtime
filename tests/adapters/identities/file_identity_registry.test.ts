@@ -4,10 +4,7 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import {
-  FileIdentityRegistry,
-  validateIdentityManifest,
-} from '@/adapters/identities/file_identity_registry.adapter.js'
+import { FileIdentityRegistry } from '@/adapters/identities/file_identity_registry.adapter.js'
 
 describe('FileIdentityRegistry', () => {
   let rootDir: string
@@ -267,92 +264,5 @@ describe('FileIdentityRegistry', () => {
         /Cannot read directory/,
       )
     })
-  })
-})
-
-describe('validateIdentityManifest', () => {
-  const valid = {
-    name: 'foo',
-    tagline: 'short pitch',
-    description: 'longer description',
-    roleAffinity: ['builder'],
-  }
-
-  it('returns ok with manifest for a valid object', () => {
-    const result = validateIdentityManifest(valid, 'foo')
-    assert.strictEqual(result.ok, true)
-    if (result.ok) {
-      assert.deepStrictEqual(result.manifest, valid)
-    }
-  })
-
-  it('rejects null', () => {
-    const result = validateIdentityManifest(null, 'foo')
-    assert.strictEqual(result.ok, false)
-  })
-
-  it('rejects non-object values', () => {
-    assert.strictEqual(validateIdentityManifest('string', 'foo').ok, false)
-    assert.strictEqual(validateIdentityManifest(42, 'foo').ok, false)
-    assert.strictEqual(validateIdentityManifest([], 'foo').ok, false)
-  })
-
-  it('rejects when name field is missing', () => {
-    const result = validateIdentityManifest({ ...valid, name: undefined }, 'foo')
-    assert.strictEqual(result.ok, false)
-    if (!result.ok) {
-      assert.ok(result.errors.some((e) => e.field === 'name'))
-    }
-  })
-
-  it('rejects when name field is empty string', () => {
-    const result = validateIdentityManifest({ ...valid, name: '' }, 'foo')
-    assert.strictEqual(result.ok, false)
-  })
-
-  it('rejects when name field does not match expectedName', () => {
-    const result = validateIdentityManifest(valid, 'bar')
-    assert.strictEqual(result.ok, false)
-    if (!result.ok) {
-      const nameError = result.errors.find((e) => e.field === 'name')
-      assert.ok(nameError)
-      assert.ok(nameError!.message.includes('bar'))
-    }
-  })
-
-  it('rejects when tagline is missing', () => {
-    const { tagline, ...rest } = valid
-    void tagline
-    const result = validateIdentityManifest(rest, 'foo')
-    assert.strictEqual(result.ok, false)
-    if (!result.ok) {
-      assert.ok(result.errors.some((e) => e.field === 'tagline'))
-    }
-  })
-
-  it('rejects when roleAffinity is not an array', () => {
-    const result = validateIdentityManifest({ ...valid, roleAffinity: 'builder' }, 'foo')
-    assert.strictEqual(result.ok, false)
-  })
-
-  it('rejects when roleAffinity is empty', () => {
-    const result = validateIdentityManifest({ ...valid, roleAffinity: [] }, 'foo')
-    assert.strictEqual(result.ok, false)
-  })
-
-  it('rejects invalid role values in roleAffinity', () => {
-    const result = validateIdentityManifest({ ...valid, roleAffinity: ['wizard'] }, 'foo')
-    assert.strictEqual(result.ok, false)
-    if (!result.ok) {
-      assert.ok(result.errors.some((e) => e.field === 'roleAffinity[0]'))
-    }
-  })
-
-  it('accepts all valid role values', () => {
-    const roles = ['planner', 'builder', 'explorer', 'general', 'reviewer']
-    for (const role of roles) {
-      const result = validateIdentityManifest({ ...valid, roleAffinity: [role] }, 'foo')
-      assert.strictEqual(result.ok, true, `expected role '${role}' to be valid`)
-    }
   })
 })
