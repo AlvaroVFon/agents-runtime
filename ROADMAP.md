@@ -41,7 +41,7 @@ Estado actual: 🟢 Fase 12 completada — Próximo: Fase 16 Identity system
 | 13  | Output determinista (agentes)      | ~2       | 7, 8, 11     | ⬜     |
 | 14  | Pipeline agentic loop              | ~2       | 13           | ⬜     |
 | 15  | Observabilidad (Tracing + Metrics) | ~1-2     | 14           | ⬜     |
-| 16  | Identity system (patrones)         | ~2       | 4, 12        | ⬜     |
+| 16  | Identity system (patrones)         | ~2       | 4, 12        | ✅     |
 | 17  | Tool result cache                  | ~1       | 4, 8, 12     | ⬜     |
 | 18  | Session management                 | ~2       | 8, 12        | ⬜     |
 
@@ -118,8 +118,8 @@ Las fases 16, 17, 18 son **paralelizables** después de la 12 — no dependen en
 | ReviewLoop          | 14   | Pipeline agentic reusable como ciudadano de primera clase. WORKFLOW\_\* events  | ⬜     |
 | Tracer              | 15   | Creación y exportación de spans (OTLP-compatible)                               | ⬜     |
 | MetricsRegistry     | 15   | Counters y histogramas operacionales                                            | ⬜     |
-| PatternLibrary      | 16   | Biblioteca de patrones de razonamiento por tema. Ver ADR-004                    | ⬜     |
-| ConsultPatternsTool | 16   | Tool que expone PatternLibrary al agente bajo demanda                           | ⬜     |
+| PatternLibrary      | 16   | Biblioteca de perfiles de razonamiento (Identities). Ver ADR-006                | ✅     |
+| ConsultPatternsTool | 16   | Tools: assume_identity + load_identity_section. Ver ADR-006                     | ✅     |
 | ResultCache         | 17   | Cache de read-only tools. Invalidation en writes. Ver ADR-003                   | ⬜     |
 | RuntimeFactory      | 18   | Factory de Runtimes lightweight por ejecución. Resuelve Learning 001            | ⬜     |
 
@@ -161,20 +161,21 @@ Fase 12 [██████████] 100% — Tool contract fixes: interface
 Fase 13 [░░░░░░░░░░]   0% — Output determinista de agentes (tipos PlanOutput, ReviewOutput)
 Fase 14 [░░░░░░░░░░]   0% — Pipeline agentic loop (ReviewLoop reusable, WORKFLOW_* events emitidos)
 Fase 15 [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry) — después del pipeline
-Fase 16 [░░░░░░░░░░]   0% — Identity system (PatternLibrary + ConsultPatternsTool) — ver ADR-004
+Fase 16 [██████████] 100% — Identity system (Identities: PatternLibrary + ConsultPatternsTool) — ver ADR-006 (ADR-004 superseded)
 Fase 17 [░░░░░░░░░░]   0% — Tool result cache (read-only tools, invalidation) — ver ADR-003
 Fase 18 [░░░░░░░░░░]   0% — Session management (RuntimeFactory, concurrencia) — resuelve Learning 001
 ```
 
 ## ADRs
 
-| ADR     | Título                                                 | Estado   |
-| ------- | ------------------------------------------------------ | -------- |
-| ADR-001 | Graceful Shutdown — Fire & Forget                      | Accepted |
-| ADR-002 | Provider Adapters Use Official SDKs                    | Accepted |
-| ADR-003 | Tool Result Cache for Read-Only Tools                  | Proposed |
-| ADR-004 | Identity System — Reasoning Pattern Library            | Proposed |
-| ADR-005 | Tool Contract — Minimal Interface, Self-Contained Tool | Accepted |
+| ADR     | Título                                                 | Estado            |
+| ------- | ------------------------------------------------------ | ----------------- |
+| ADR-001 | Graceful Shutdown — Fire & Forget                      | Accepted          |
+| ADR-002 | Provider Adapters Use Official SDKs                    | Accepted          |
+| ADR-003 | Tool Result Cache for Read-Only Tools                  | Proposed          |
+| ADR-004 | Identity System — Reasoning Pattern Library            | Superseded by 006 |
+| ADR-005 | Tool Contract — Minimal Interface, Self-Contained Tool | Accepted          |
+| ADR-006 | Identities — Swappable Reasoning Profiles              | Accepted          |
 
 ## Learnings
 
@@ -185,15 +186,14 @@ Fase 18 [░░░░░░░░░░]   0% — Session management (RuntimeFac
 
 ## Pendiente próxima sesión
 
-| Prioridad | Tarea                              | Detalle                                                                                   |
-| --------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1         | **Fase 16: Identity system**       | PatternLibrary + ConsultPatternsTool. Directorio patterns/ con seed inicial. Ver ADR-004. |
-| 2         | **Fase 17: Tool result cache**     | Cache de read-only tools, invalidation. Ver ADR-003.                                      |
-| 3         | **Fase 13: Output determinista**   | Tipos PlanOutput, ReviewOutput. System prompt fuerza JSON. Parser valida esquema.         |
-| 4         | **Fase 14: Pipeline agentic loop** | ReviewLoop como ciudadano de primera clase. WORKFLOW\_\* events emitidos.                 |
-| 5         | **Test e2e real**                  | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review.               |
+| Prioridad | Tarea                              | Detalle                                                                           |
+| --------- | ---------------------------------- | --------------------------------------------------------------------------------- |
+| 1         | **Fase 17: Tool result cache**     | Cache de read-only tools, invalidation. Ver ADR-003.                              |
+| 2         | **Fase 13: Output determinista**   | Tipos PlanOutput, ReviewOutput. System prompt fuerza JSON. Parser valida esquema. |
+| 3         | **Fase 14: Pipeline agentic loop** | ReviewLoop como ciudadano de primera clase. WORKFLOW\_\* events emitidos.         |
+| 4         | **Test e2e real**                  | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review.       |
 
-_Próximo paso: Fase 16 — Identity system. 16/17/18 son paralelizables; elegí 16 por ser el diferenciador del proyecto._
+_Próximo paso: Fase 17 (Tool result cache). 16 completada. Ver ADR-006._
 
 ## Investigaciones pendientes
 
@@ -279,27 +279,28 @@ Resuelve Learning 001 — Runtime no es thread-safe para concurrencia.
 
 ## Completado en sesiones recientes
 
-| Tarea                                | Sesión                                                                                                                                |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tool contract fixes**              | Interface minimal (execute-only), tools self-contained, abortSignal propagado, AbortSignal.any en BashTool, rename `validate`→`parse` |
-| **ConfigService injection refactor** | ConfigService inyectado via constructores, método `configure()` añadido                                                               |
-| **GrepTool**                         | GrepTool con recursive directory walk y guardrails                                                                                    |
-| **Guardrail patterns extraídos**     | `patterns.ts` con DESTRUCTIVE_BASH, SENSITIVE_FILE, BLOCKED_SYSTEM_PREFIXES                                                           |
-| **WriteFileTool protected paths**    | WriteFileTool protege paths de sistema y archivos sensibles                                                                           |
-| **Tools scoped per agent**           | Removida dependencia de tools del Runtime, tools scoped por agente                                                                    |
-| **Wire split en sub-wires**          | `Wire` god class partida en ProvidersWire, ToolsWire, AgentsWire, EventBusWire, etc.                                                  |
-| **Context trim fix**                 | `removeOrphanedToolMessages()` — fix de orphaned tool messages (Learning 002)                                                         |
-| **Events directory fix**             | `sessions/events/` se crea antes del write stream                                                                                     |
-| **StatsCollector subscriber**        | Subscriber que acumula metrics de eventos                                                                                             |
-| **Docs restructured**                | docs/ reorganizado en `docs/core/` y `docs/adapters/`                                                                                 |
-| **Fase 11: Guardrails**              | safe() en Tool interface, BashTool blocklist, hook en Runtime                                                                         |
-| **Fase 10: ConfigService**           | Config interface, DefaultConfigService con JSON file + env vars + defaults                                                            |
-| **Fase 9: Component Docs**           | docs/core/ (13 archivos) + docs/adapters/ (5 archivos) + skill component-docs                                                         |
-| **StateStore eliminado**             | Interfaz + adapter + tests — 0 usos en Runtime, YAGNI                                                                                 |
-| **Graceful shutdown**                | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                                                                               |
-| **Session isolation**                | UUID/timestamp por ejecución, `sessions/<id>_history.jsonl` y `_events.jsonl`                                                         |
-| **Fase 3b: Provider OpenAI**         | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests                                                 |
-| **EventBus simplificado**            | ConsoleEventSubscriber, FileEventStore unificado, removido middleware (YAGNI)                                                         |
+| Tarea                                | Sesión                                                                                                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fase 16: Identities**              | IdentityRegistry + FileIdentityRegistry. 2 tools: assume_identity + load_identity_section. 3 seeds (senior-debugger, system-architect, security-reviewer). ADR-006. 22 integration tests + 4 wire tests |
+| **Tool contract fixes**              | Interface minimal (execute-only), tools self-contained, abortSignal propagado, AbortSignal.any en BashTool, rename `validate`→`parse`                                                                   |
+| **ConfigService injection refactor** | ConfigService inyectado via constructores, método `configure()` añadido                                                                                                                                 |
+| **GrepTool**                         | GrepTool con recursive directory walk y guardrails                                                                                                                                                      |
+| **Guardrail patterns extraídos**     | `patterns.ts` con DESTRUCTIVE_BASH, SENSITIVE_FILE, BLOCKED_SYSTEM_PREFIXES                                                                                                                             |
+| **WriteFileTool protected paths**    | WriteFileTool protege paths de sistema y archivos sensibles                                                                                                                                             |
+| **Tools scoped per agent**           | Removida dependencia de tools del Runtime, tools scoped por agente                                                                                                                                      |
+| **Wire split en sub-wires**          | `Wire` god class partida en ProvidersWire, ToolsWire, AgentsWire, EventBusWire, etc.                                                                                                                    |
+| **Context trim fix**                 | `removeOrphanedToolMessages()` — fix de orphaned tool messages (Learning 002)                                                                                                                           |
+| **Events directory fix**             | `sessions/events/` se crea antes del write stream                                                                                                                                                       |
+| **StatsCollector subscriber**        | Subscriber que acumula metrics de eventos                                                                                                                                                               |
+| **Docs restructured**                | docs/ reorganizado en `docs/core/` y `docs/adapters/`                                                                                                                                                   |
+| **Fase 11: Guardrails**              | safe() en Tool interface, BashTool blocklist, hook en Runtime                                                                                                                                           |
+| **Fase 10: ConfigService**           | Config interface, DefaultConfigService con JSON file + env vars + defaults                                                                                                                              |
+| **Fase 9: Component Docs**           | docs/core/ (13 archivos) + docs/adapters/ (5 archivos) + skill component-docs                                                                                                                           |
+| **StateStore eliminado**             | Interfaz + adapter + tests — 0 usos en Runtime, YAGNI                                                                                                                                                   |
+| **Graceful shutdown**                | `Runtime.stop()` + `AbortController.cancel()` (ADR-001)                                                                                                                                                 |
+| **Session isolation**                | UUID/timestamp por ejecución, `sessions/<id>_history.jsonl` y `_events.jsonl`                                                                                                                           |
+| **Fase 3b: Provider OpenAI**         | 4 adaptadores (message, tool, model, provider). SSE streaming, fetch nativo. 37 tests                                                                                                                   |
+| **EventBus simplificado**            | ConsoleEventSubscriber, FileEventStore unificado, removido middleware (YAGNI)                                                                                                                           |
 
 ---
 

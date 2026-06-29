@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Superseded by ADR-006
 
 ## Context
 
@@ -397,3 +397,4 @@ The runtime, agent, and loop are unaffected — `ConsultPatternsTool` is just an
 ## Changelog
 
 - 2026-06-29: Initial draft (proposed)
+- 2026-06-29: Superseded by ADR-006. The original idea of a patterns library with markdown files organized by topic evolved into the identity model: a profile (JSON) + subdirectories of markdown resources, accessed via two coordinated tools (`assume_identity` + `load_identity_section`). See ADR-006 for the accepted design.
