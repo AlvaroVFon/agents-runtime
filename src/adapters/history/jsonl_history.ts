@@ -1,11 +1,12 @@
 import { createWriteStream } from 'node:fs'
-import { readFile, unlink } from 'node:fs/promises'
+import { unlink } from 'node:fs/promises'
 import { finished } from 'node:stream/promises'
 import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
 import type { Logger } from '@/core/logger/logger.interface.js'
 import type { Message } from '@/core/types/message.js'
 import type { History } from '@/core/history/history.js'
+import type { ConfigService } from '@/core/config/config.interface.js'
 
 interface JsonlHistoryEntry {
   ts: string
@@ -16,14 +17,19 @@ interface JsonlHistoryEntry {
 export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
   private readonly tokens_: number[] = []
-  private readonly filePath: string
+  private readonly filePath_: string
   private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(
     private readonly logger: Logger,
-    filePath?: string,
+    private readonly config: ConfigService,
+    private readonly sessionId?: string,
   ) {
-    this.filePath = filePath ?? resolve('logs/history.jsonl')
+    this.filePath_ = this.resolveFilePath()
+  }
+
+  get filePath(): string {
+    return this.filePath_
   }
 
   get messages(): readonly Message[] {
@@ -71,26 +77,23 @@ export class JsonlHistory implements History {
 
   async delete(): Promise<void> {
     await this.clear()
-    await unlink(this.filePath)
+    await unlink(this.filePath_)
   }
 
-  static async load(filePath: string, logger: Logger): Promise<JsonlHistory> {
-    const history = new JsonlHistory(logger, filePath)
-    if (!existsSync(filePath)) return history
+  private resolveFilePath(): string {
+    const configured = this.config.get('historyPath')
+    if (configured) return resolve(configured)
 
-    const content = await readFile(filePath, 'utf-8')
-    for (const line of content.split('\n').filter(Boolean)) {
-      const entry: JsonlHistoryEntry = JSON.parse(line)
-      history.messages_.push(entry.msg)
-      history.tokens_.push(entry.tokens)
-    }
-    return history
+    const sessionDir = this.config.get('sessionsDir')
+    if (!this.sessionId) return resolve(sessionDir, 'logs', 'unknown.jsonl')
+
+    return resolve(sessionDir, 'logs', `${this.sessionId}.jsonl`)
   }
 
   private getOrCreateStream(): ReturnType<typeof createWriteStream> {
     if (!this.stream) {
       this.ensureDir()
-      this.stream = createWriteStream(resolve(this.filePath), { flags: 'a' })
+      this.stream = createWriteStream(resolve(this.filePath_), { flags: 'a' })
       this.stream.on('error', (err) => {
         this.logger.error('[JsonlHistory] stream error:', err)
       })
@@ -99,7 +102,7 @@ export class JsonlHistory implements History {
   }
 
   private ensureDir(): void {
-    const dir = dirname(this.filePath)
+    const dir = dirname(this.filePath_)
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true })
     }

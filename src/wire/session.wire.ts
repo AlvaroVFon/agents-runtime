@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type { ConfigService } from '@/core/config/config.interface.js'
 
 export interface SessionInfo {
@@ -7,7 +6,11 @@ export interface SessionInfo {
 }
 
 export class SessionWire {
-  readonly sessionId: string = randomUUID()
+  readonly sessionId: string = (() => {
+    const d = new Date()
+    const pad = (n: number) => n.toString().padStart(2, '0')
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+  })()
 
   constructor(private readonly config: ConfigService) {}
 

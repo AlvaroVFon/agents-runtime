@@ -71,7 +71,7 @@ Estado actual: 🟢 Fase 11 completada — Próximo: Test e2e | ConfigService av
 | Runtime             | 8    | Orquestar lifecycle, step manual, events, tool execution                    | ✅     |
 | Model (Ollama)      | 3    | Abstracción sobre LLM vía Ollama (chat/stream, tool calling)                | ✅     |
 | Model (OpenAI)      | 3b   | Abstracción sobre LLM vía API OpenAI-compatible (chat/stream, tool calling) | ✅     |
-| Tool                | 4    | Unidad atómica de capacidad con validate() + safe() + execute()          | ✅     |
+| Tool                | 4    | Unidad atómica de capacidad con validate() + safe() + execute()             | ✅     |
 | ToolRegistry        | 4    | Registro, búsqueda y generación de schemas para LLM                         | ✅     |
 | History             | 5    | Historial de mensajes (persistente JSONL)                                   | ✅     |
 | ContextManager      | 5    | Gestión de ventana de contexto (sliding window)                             | ✅     |
@@ -156,12 +156,12 @@ _Generado con el roadmap completo. Cada fase tiene spec independiente en `specs/
 
 ## Pendiente próxima sesión
 
-| Prioridad | Tarea                                 | Detalle                                                                                                       |
-| --------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1         | **Output determinista de agentes**    | Tipos PlanOutput, ReviewOutput por agente. System prompt fuerza JSON. Parser valida esquema.                  |
-| 2         | **Pipeline agentic loop reutilizable**| ReviewLoop como ciudadano de primera clase, no en index.ts. Workflow events emitidos.                         |
-| 3         | **Fase 9: Observabilidad**            | Tracer (spans), MetricsRegistry (counters / histograms). Aplazada hasta tener pipeline estable.              |
-| 4         | **Test e2e real**                     | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review con approval loop.                |
+| Prioridad | Tarea                                  | Detalle                                                                                         |
+| --------- | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 1         | **Output determinista de agentes**     | Tipos PlanOutput, ReviewOutput por agente. System prompt fuerza JSON. Parser valida esquema.    |
+| 2         | **Pipeline agentic loop reutilizable** | ReviewLoop como ciudadano de primera clase, no en index.ts. Workflow events emitidos.           |
+| 3         | **Fase 9: Observabilidad**             | Tracer (spans), MetricsRegistry (counters / histograms). Aplazada hasta tener pipeline estable. |
+| 4         | **Test e2e real**                      | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review con approval loop.   |
 
 _Próximo paso: output determinista de agentes — tipos estructurados por rol para parsear respuestas._
 

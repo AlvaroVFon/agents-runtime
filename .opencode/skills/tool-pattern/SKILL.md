@@ -169,12 +169,12 @@ safe(args: WriteFileArgs): ValidationResult<WriteFileArgs> {
 
 Available shared patterns:
 
-| Export | Type | Used by |
-|--------|------|---------|
-| `DESTRUCTIVE_BASH_PATTERNS` | `GuardrailPattern[]` | `BashTool` |
-| `BLOCKED_SYSTEM_PREFIXES` | `string[]` | `WriteFileTool`, `GrepTool` |
-| `SENSITIVE_FILE_PATTERNS` | `GuardrailPattern[]` | `ReadFileTool`, `WriteFileTool` |
-| `HIDDEN_DIRS` | `string[]` | `GrepTool` |
+| Export                      | Type                 | Used by                         |
+| --------------------------- | -------------------- | ------------------------------- |
+| `DESTRUCTIVE_BASH_PATTERNS` | `GuardrailPattern[]` | `BashTool`                      |
+| `BLOCKED_SYSTEM_PREFIXES`   | `string[]`           | `WriteFileTool`, `GrepTool`     |
+| `SENSITIVE_FILE_PATTERNS`   | `GuardrailPattern[]` | `ReadFileTool`, `WriteFileTool` |
+| `HIDDEN_DIRS`               | `string[]`           | `GrepTool`                      |
 
 ### 5. Wrap real exceptions as Error strings
 
@@ -274,8 +274,8 @@ Use `mock.method()` from `node:test` only when you need to spy on injected depen
 
 ## Reference tools
 
-| Tool | File | Key features |
-|------|------|-------------|
-| **ReadFileTool** | `src/adapters/tools/system/read_file.tool.ts` | Minimal: validate → safe(passthrough) → execute. Good starting template. |
-| **BashTool** | `src/adapters/tools/system/bash.tool.ts` | Full guardrails: imports `DESTRUCTIVE_BASH_PATTERNS` from `patterns.ts`, validates + normalizes 3 args, handles timeout and non-zero exit codes. |
-| **GrepTool** | `src/adapters/tools/system/grep.tool.ts` | Complex: accepts optional params with defaults, validates regex, guards system paths + hidden dirs, async recursive walk with `opendir`, line-by-line search with `readline`. Best reference for new tools with I/O. |
+| Tool             | File                                          | Key features                                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ReadFileTool** | `src/adapters/tools/system/read_file.tool.ts` | Minimal: validate → safe(passthrough) → execute. Good starting template.                                                                                                                                             |
+| **BashTool**     | `src/adapters/tools/system/bash.tool.ts`      | Full guardrails: imports `DESTRUCTIVE_BASH_PATTERNS` from `patterns.ts`, validates + normalizes 3 args, handles timeout and non-zero exit codes.                                                                     |
+| **GrepTool**     | `src/adapters/tools/system/grep.tool.ts`      | Complex: accepts optional params with defaults, validates regex, guards system paths + hidden dirs, async recursive walk with `opendir`, line-by-line search with `readline`. Best reference for new tools with I/O. |

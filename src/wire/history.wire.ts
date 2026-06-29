@@ -16,11 +16,8 @@ export class HistoryWire {
   ) {}
 
   initialize(): HistoryContext {
-    const sessionDir = this.config.get('sessionsDir')
-    const historyPath =
-      this.config.get('historyPath') || `${sessionDir}/logs/${this.sessionId}.jsonl`
     const logger = new ConsoleLogger('history')
-    const history = new JsonlHistory(logger, historyPath)
+    const history = new JsonlHistory(logger, this.config, this.sessionId)
     const context = new Context(history, new SlidingWindowContextManager())
     return { context, history }
   }

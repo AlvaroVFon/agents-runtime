@@ -1,10 +1,11 @@
-import { describe, it, afterEach } from 'node:test'
+import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { access, readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { JsonlHistory } from '@/adapters/history/jsonl_history.js'
+import { DefaultConfigService } from '@/adapters/config/config_service.adapter.js'
 import type { Logger } from '@/core/logger/logger.interface.js'
 import { Role, type Message } from '@/core/types/message.js'
 
@@ -24,17 +25,13 @@ function tmpPath(): string {
 }
 
 describe('JsonlHistory', () => {
-  let path: string
-  let history: JsonlHistory
-
-  afterEach(async () => {
-    await history?.close().catch(() => {})
-    await unlink(path).catch(() => {})
-  })
-
   it('creates file on first add', async () => {
-    path = tmpPath()
-    history = new JsonlHistory(noopLogger, path)
+    const path = tmpPath()
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: path }),
+      'test-session',
+    )
     history.add({ role: Role.USER, content: 'hello' }, 10)
     await history.close()
 
@@ -42,11 +39,16 @@ describe('JsonlHistory', () => {
     const content = await readFile(path, 'utf-8')
     assert.ok(content.length > 0)
     assert.ok(content.includes('"role":"user"'))
+
+    await unlink(path).catch(() => {})
   })
 
   it('adds and retrieves messages', () => {
-    path = tmpPath()
-    history = new JsonlHistory(noopLogger, path)
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: tmpPath() }),
+      'test-session',
+    )
     const msg: Message = { role: Role.USER, content: 'hi' }
 
     history.add(msg, 42)
@@ -58,8 +60,11 @@ describe('JsonlHistory', () => {
   })
 
   it('accumulates tokens and messages', () => {
-    path = tmpPath()
-    history = new JsonlHistory(noopLogger, path)
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: tmpPath() }),
+      'test-session',
+    )
 
     history.add({ role: Role.USER, content: 'a' }, 10)
     history.add({ role: Role.ASSISTANT, content: 'b' }, 20)
@@ -69,8 +74,11 @@ describe('JsonlHistory', () => {
   })
 
   it('clear resets state', () => {
-    path = tmpPath()
-    history = new JsonlHistory(noopLogger, path)
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: tmpPath() }),
+      'test-session',
+    )
     history.add({ role: Role.USER, content: 'x' }, 5)
     history.clear()
 
@@ -78,39 +86,41 @@ describe('JsonlHistory', () => {
     assert.strictEqual(history.totalTokens, 0)
   })
 
-  it('loads from existing file', async () => {
-    path = tmpPath()
-    history = new JsonlHistory(noopLogger, path)
+  it('writes valid JSONL format', async () => {
+    const path = tmpPath()
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: path }),
+      'test-session',
+    )
     history.add({ role: Role.USER, content: 'hello' }, 10)
     history.add({ role: Role.ASSISTANT, content: 'world' }, 20)
     await history.close()
 
-    const loaded = await JsonlHistory.load(path, noopLogger)
+    const content = await readFile(path, 'utf-8')
+    const lines = content.trim().split('\n')
+    assert.strictEqual(lines.length, 2)
 
-    assert.strictEqual(loaded.length, 2)
-    assert.strictEqual(loaded.totalTokens, 30)
-    assert.deepStrictEqual(loaded.messageTokens, [10, 20])
-    assert.strictEqual(loaded.messages[0]!.role, Role.USER)
-    assert.strictEqual(loaded.messages[0]!.content, 'hello')
-    assert.strictEqual(loaded.messages[1]!.role, Role.ASSISTANT)
-    assert.strictEqual(loaded.messages[1]!.content, 'world')
+    const first = JSON.parse(lines[0]!)
+    assert.strictEqual(first.msg.role, 'user')
+    assert.strictEqual(first.msg.content, 'hello')
+    assert.strictEqual(first.tokens, 10)
 
-    await loaded.close()
-  })
+    const second = JSON.parse(lines[1]!)
+    assert.strictEqual(second.msg.role, 'assistant')
+    assert.strictEqual(second.msg.content, 'world')
+    assert.strictEqual(second.tokens, 20)
 
-  it('load returns empty history for missing file', async () => {
-    path = tmpPath()
-    const loaded = await JsonlHistory.load(path, noopLogger)
-
-    assert.strictEqual(loaded.length, 0)
-    assert.strictEqual(loaded.totalTokens, 0)
-
-    await loaded.close()
+    await unlink(path).catch(() => {})
   })
 
   it('delete removes the file', async () => {
-    path = tmpPath()
-    history = new JsonlHistory(noopLogger, path)
+    const path = tmpPath()
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: path }),
+      'test-session',
+    )
     history.add({ role: Role.USER, content: 'x' })
     await history.close()
 
@@ -120,8 +130,29 @@ describe('JsonlHistory', () => {
     await assert.rejects(() => access(path))
   })
 
-  it('uses default filePath when none is provided', () => {
-    const h = new JsonlHistory(noopLogger)
-    assert.strictEqual(h.length, 0)
+  it('resolves path from configured historyPath', () => {
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: '/custom/path.jsonl' }),
+      'test-session',
+    )
+    assert.strictEqual(history.filePath, '/custom/path.jsonl')
+  })
+
+  it('resolves session path when historyPath is not set', () => {
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: '', sessionsDir: '/my-sessions' }),
+      'my-session',
+    )
+    assert.ok(history.filePath.endsWith('/my-sessions/logs/my-session.jsonl'))
+  })
+
+  it('resolves unknown path when no sessionId', () => {
+    const history = new JsonlHistory(
+      noopLogger,
+      new DefaultConfigService({ historyPath: '', sessionsDir: '/sessions' }),
+    )
+    assert.ok(history.filePath.endsWith('/sessions/logs/unknown.jsonl'))
   })
 })

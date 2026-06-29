@@ -73,4 +73,28 @@ describe('DefaultConfigService', () => {
     const cs = new DefaultConfigService({ openaiApiKey: '' })
     assert.strictEqual(cs.get('openaiApiKey'), '')
   })
+
+  it('configure replaces config with new values', () => {
+    const cs = new DefaultConfigService()
+    cs.configure({ defaultModelId: 'after-configure' })
+    assert.strictEqual(cs.get('defaultModelId'), 'after-configure')
+  })
+
+  it('configure keeps defaults for unspecified keys', () => {
+    const cs = new DefaultConfigService()
+    cs.configure({ defaultModelId: 'new-model' })
+    assert.strictEqual(cs.get('defaultModelId'), 'new-model')
+    assert.strictEqual(cs.get('maxIterations'), 15)
+  })
+
+  it('configure with configPath loads from file', () => {
+    const path = join(tmpdir(), `config_test_reconf_${Date.now()}.json`)
+    writeFileSync(path, JSON.stringify({ defaultModelId: 'from-reconfigure' }))
+
+    const cs = new DefaultConfigService()
+    cs.configure(undefined, path)
+    assert.strictEqual(cs.get('defaultModelId'), 'from-reconfigure')
+
+    unlinkSync(path)
+  })
 })

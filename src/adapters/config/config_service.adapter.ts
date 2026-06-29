@@ -22,13 +22,14 @@ function defaults(): Config {
 }
 
 export class DefaultConfigService implements ConfigService {
-  private readonly config: Config
+  private config: Config
 
   constructor(overrides?: Partial<Config>, configPath?: string) {
-    const path = configPath ?? resolve(CONFIG_FILE)
-    const fromFile = loadFile(path)
-    const fromEnv = loadEnv()
-    this.config = { ...defaults(), ...fromFile, ...fromEnv, ...overrides }
+    this.config = this.resolve(overrides, configPath)
+  }
+
+  configure(overrides?: Partial<Config>, configPath?: string): void {
+    this.config = this.resolve(overrides, configPath)
   }
 
   get<T extends keyof Config>(key: T): Config[T] {
@@ -37,6 +38,13 @@ export class DefaultConfigService implements ConfigService {
 
   getAll(): Config {
     return { ...this.config }
+  }
+
+  private resolve(overrides?: Partial<Config>, configPath?: string): Config {
+    const path = configPath ?? resolve(CONFIG_FILE)
+    const fromFile = loadFile(path)
+    const fromEnv = loadEnv()
+    return { ...defaults(), ...fromFile, ...fromEnv, ...overrides }
   }
 }
 
@@ -76,3 +84,5 @@ function loadEnv(): Partial<Config> {
 
   return config
 }
+
+export const config = new DefaultConfigService()

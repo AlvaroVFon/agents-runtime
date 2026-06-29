@@ -24,8 +24,8 @@ export class Wire {
 
   private readonly runtime: Runtime
 
-  constructor(config: WireConfig = {}) {
-    this.config = new DefaultConfigService(undefined, config.configPath)
+  constructor(wireConfig: WireConfig = {}) {
+    this.config = new DefaultConfigService(undefined, wireConfig.configPath)
 
     const { sessionId, sessionDir } = new SessionWire(this.config).initialize()
     this.sessionId = sessionId
