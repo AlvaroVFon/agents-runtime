@@ -1,0 +1,7 @@
+# Reference Tools in `src/adapters/tools/system/`
+
+| Tool             | File                                          | Key features                                                                                                                                                                                                                       |
+| ---------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ReadFileTool** | `src/adapters/tools/system/read_file.tool.ts` | Minimal: parse → safe(passthrough) → run. Good starting template.                                                                                                                                                                  |
+| **BashTool**     | `src/adapters/tools/system/bash.tool.ts`      | Full guardrails: imports `DESTRUCTIVE_BASH_PATTERNS` from `patterns.ts`, parses + normalizes 3 args, combines its internal timeout with the external `AbortSignal` via `AbortSignal.any`, handles timeout and non-zero exit codes. |
+| **GrepTool**     | `src/adapters/tools/system/grep.tool.ts`      | Complex: accepts optional params with defaults, parses regex, guards system paths + hidden dirs, async recursive walk with `opendir`, line-by-line search with `readline`. Best reference for new tools with I/O.                  |

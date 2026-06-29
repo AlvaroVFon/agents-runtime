@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc"],
-  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "**/build/**"],
+  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "**/build/**", "**/.opencode/**"],
   "categories": {
     "correctness": "error"
   },
