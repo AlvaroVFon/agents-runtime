@@ -90,6 +90,97 @@ describe('ConsoleEventSubscriber', () => {
     const msg = call.mock.calls[0]!.arguments[0] as string
     assert.ok(msg.includes('tool:start'))
     assert.ok(msg.includes('read_file'))
+    assert.ok(msg.includes('/tmp'))
+  })
+
+  it('prints tool:start with multiple args in order', () => {
+    mock.method(console, 'log')
+    new ConsoleEventSubscriber(bus)
+
+    bus.emit(EventType.TOOL_START, {
+      toolName: 'bash',
+      args: { command: 'ls -la', timeout_ms: 30000, cwd: '/tmp' },
+    })
+
+    const msg = (console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock
+      .calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('command='))
+    assert.ok(msg.includes('timeout_ms='))
+    assert.ok(msg.includes('cwd='))
+    assert.ok(msg.includes('"ls -la"'))
+    assert.ok(msg.includes('30000'))
+  })
+
+  it('prints tool:start with empty args as just the name', () => {
+    mock.method(console, 'log')
+    new ConsoleEventSubscriber(bus)
+
+    bus.emit(EventType.TOOL_START, { toolName: 'list_dir', args: {} })
+
+    const msg = (console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock
+      .calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('list_dir'))
+    assert.ok(!msg.includes('('))
+  })
+
+  it('truncates long string args to 77 chars + ellipsis', () => {
+    mock.method(console, 'log')
+    new ConsoleEventSubscriber(bus)
+
+    const longString = 'x'.repeat(200)
+    bus.emit(EventType.TOOL_START, {
+      toolName: 'write_file',
+      args: { path: '/tmp/out.txt', content: longString },
+    })
+
+    const msg = (console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock
+      .calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('...'))
+    assert.ok(!msg.includes('x'.repeat(200)))
+  })
+
+  it('summarizes array args as [N items]', () => {
+    mock.method(console, 'log')
+    new ConsoleEventSubscriber(bus)
+
+    bus.emit(EventType.TOOL_START, {
+      toolName: 'some_tool',
+      args: { tags: ['a', 'b', 'c', 'd'] },
+    })
+
+    const msg = (console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock
+      .calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('[4 items]'))
+    assert.ok(!msg.includes('"a"'))
+  })
+
+  it('summarizes object args as {N keys}', () => {
+    mock.method(console, 'log')
+    new ConsoleEventSubscriber(bus)
+
+    bus.emit(EventType.TOOL_START, {
+      toolName: 'some_tool',
+      args: { config: { a: 1, b: 2, c: 3 } },
+    })
+
+    const msg = (console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock
+      .calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('{3 keys}'))
+  })
+
+  it('handles null and undefined values in args', () => {
+    mock.method(console, 'log')
+    new ConsoleEventSubscriber(bus)
+
+    bus.emit(EventType.TOOL_START, {
+      toolName: 'some_tool',
+      args: { a: null, b: undefined },
+    })
+
+    const msg = (console.log as unknown as { mock: { calls: { arguments: unknown[] }[] } }).mock
+      .calls[0]!.arguments[0] as string
+    assert.ok(msg.includes('a=null'))
+    assert.ok(msg.includes('b=undefined'))
   })
 
   it('prints tool:complete with tool name and duration', () => {

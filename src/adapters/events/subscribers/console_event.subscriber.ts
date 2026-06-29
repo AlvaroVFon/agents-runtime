@@ -23,7 +23,8 @@ export class ConsoleEventSubscriber {
       })
       .on(EventType.TOOL_START, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.TOOL_START]
-        this.print(e, `    tool:start ${p.toolName}`)
+        const args = this.summarizeArgs(p.args)
+        this.print(e, `    tool:start ${p.toolName}${args}`)
       })
       .on(EventType.TOOL_COMPLETE, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.TOOL_COMPLETE]
@@ -40,5 +41,24 @@ export class ConsoleEventSubscriber {
   private print(event: Event, label: string): void {
     const time = event.metadata.timestamp.slice(11, 19)
     console.log(`[${time}] ${label}`)
+  }
+
+  private summarizeArgs(args: Record<string, unknown> | undefined): string {
+    if (!args || Object.keys(args).length === 0) return ''
+    const parts = Object.entries(args).map(([k, v]) => `${k}=${this.summarizeValue(v)}`)
+    return `(${parts.join(', ')})`
+  }
+
+  private summarizeValue(value: unknown): string {
+    if (value === null) return 'null'
+    if (value === undefined) return 'undefined'
+    if (typeof value === 'string') {
+      if (value.length > 80) return JSON.stringify(value.slice(0, 77) + '...')
+      return JSON.stringify(value)
+    }
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+    if (Array.isArray(value)) return `[${value.length} items]`
+    if (typeof value === 'object') return `{${Object.keys(value as object).length} keys}`
+    return String(value)
   }
 }
