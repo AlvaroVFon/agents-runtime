@@ -2,7 +2,7 @@ import { exec } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
-import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool.types.js'
 import { DESTRUCTIVE_BASH_PATTERNS } from '@/core/tool/patterns.js'
 
 const execAsync = promisify(exec)

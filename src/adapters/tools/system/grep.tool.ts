@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline'
 import { extname, resolve } from 'node:path'
 import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
-import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool.types.js'
 import { BLOCKED_SYSTEM_PREFIXES, HIDDEN_DIRS } from '@/core/tool/patterns.js'
 
 const DEFAULT_MAX_RESULTS = 50

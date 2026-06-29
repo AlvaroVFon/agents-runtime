@@ -1,6 +1,6 @@
 import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
-import { ToolDescription, ToolName } from '@/core/tool/tool_definitions.js'
+import { ToolDescription, ToolName } from '@/core/tool/tool.types.js'
 import type { IdentityRegistry } from '@/core/identities/identity_registry.interface.js'
 
 type AssumeIdentityArgs = { mode: 'catalog' } | { mode: 'profile'; name: string }

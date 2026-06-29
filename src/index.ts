@@ -1,4 +1,4 @@
-import { AgentName } from '@/core/agent/agent_definitions.js'
+import { AgentName } from '@/core/agent/agent.types.js'
 import { Wire } from './wire/wire.js'
 
 async function main() {

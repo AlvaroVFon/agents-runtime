@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { ToolsWire } from '@/wire/tools.wire.js'
 import { IdentitiesWire } from '@/wire/identities.wire.js'
 import { DefaultConfigService } from '@/adapters/config/config_service.adapter.js'
-import { ToolName } from '@/core/tool/tool_definitions.js'
+import { ToolName } from '@/core/tool/tool.types.js'
 
 describe('IdentitiesWire', () => {
   let rootDir: string

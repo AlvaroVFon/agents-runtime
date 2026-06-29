@@ -1,8 +1,8 @@
 import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
-import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent_definitions.js'
+import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent.types.js'
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'
-import { ToolName } from '@/core/tool/tool_definitions.js'
+import { ToolName } from '@/core/tool/tool.types.js'
 import type { ToolRegistry } from '@/core/tool/tool_registry.js'
 
 export class AgentsWire {
