@@ -18,7 +18,7 @@ import {
   makeModel,
   makeProvider,
   stubResponse,
-} from '../../helpers/index.js'
+} from '@/tests/helpers/index.js'
 
 function makeRuntime(
   providers: Provider[],

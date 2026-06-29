@@ -3,7 +3,7 @@ import assert from 'node:assert'
 
 import { Role, type Message } from '@/core/types/message.types.js'
 import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
-import { makeModel, stubResponse } from '../../helpers/index.js'
+import { makeModel, stubResponse } from '@/tests/helpers/index.js'
 
 describe('SimpleAgent', () => {
   it('exposes name, system, description, and tools from the constructor', () => {

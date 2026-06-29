@@ -14,7 +14,7 @@ import {
   makeProvider,
   makeTool,
   stubResponse,
-} from '../../helpers/index.js'
+} from '@/tests/helpers/index.js'
 
 describe('Runtime events', () => {
   let history: History
