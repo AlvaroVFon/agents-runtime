@@ -5,7 +5,7 @@ los fundamentos de Agent Engineering.
 
 ```
 Duración estimada total: ~25-27 sesiones de desarrollo
-Estado actual: 🟢 Fase 11 completada — Próximo: Fase 12 Tool contract fixes
+Estado actual: 🟢 Fase 12 completada — Próximo: Fase 16 Identity system
 ```
 
 ## Stack
@@ -37,7 +37,7 @@ Estado actual: 🟢 Fase 11 completada — Próximo: Fase 12 Tool contract fixes
 | 9   | Component Docs                     | ~1       | 8            | ✅     |
 | 10  | ConfigService                      | ~1       | 8            | ✅     |
 | 11  | Guardrails tool safety             | ~1       | 4            | ✅     |
-| 12  | Tool contract fixes                | ~1       | 4, 8         | ⬜     |
+| 12  | Tool contract fixes                | ~1       | 4, 8         | ✅     |
 | 13  | Output determinista (agentes)      | ~2       | 7, 8, 11     | ⬜     |
 | 14  | Pipeline agentic loop              | ~2       | 13           | ⬜     |
 | 15  | Observabilidad (Tracing + Metrics) | ~1-2     | 14           | ⬜     |
@@ -45,7 +45,7 @@ Estado actual: 🟢 Fase 11 completada — Próximo: Fase 12 Tool contract fixes
 | 17  | Tool result cache                  | ~1       | 4, 8, 12     | ⬜     |
 | 18  | Session management                 | ~2       | 8, 12        | ⬜     |
 
-**Total estimado**: ~25-27 sesiones (~14 completadas, ~11-13 pendientes)
+**Total estimado**: ~25-27 sesiones (~15 completadas, ~10-12 pendientes)
 
 ### Orden de ejecución recomendado
 
@@ -113,7 +113,7 @@ Las fases 16, 17, 18 son **paralelizables** después de la 12 — no dependen en
 | ConfigService       | 10   | Config interface + DefaultConfigService (JSON + env + defaults)                 | ✅     |
 | Component Docs      | 9    | docs/core/ + docs/adapters/ (13 core + 5 adapters), skill component-docs        | ✅     |
 | Guardrails          | 11   | safe() en Tool interface, patterns.ts blocklists, hook en Runtime               | ✅     |
-| Tool (fixed)        | 12   | execute(args: TArgs, signal?) — contrato honesto, args validadas + signal       | ⬜     |
+| Tool (fixed)        | 12   | execute(args, signal?) — interface minimal, tools self-contained, abortSignal | ✅     |
 | OutputParser        | 13   | Tipos PlanOutput, ReviewOutput. System prompt fuerza JSON. Parser valida        | ⬜     |
 | ReviewLoop          | 14   | Pipeline agentic reusable como ciudadano de primera clase. WORKFLOW\_\* events  | ⬜     |
 | Tracer              | 15   | Creación y exportación de spans (OTLP-compatible)                               | ⬜     |
@@ -157,7 +157,7 @@ Fase 8  [██████████] 100% — RuntimeStateMachine, Execution
 Fase 9  [██████████] 100% — docs/core/ + docs/adapters/ (13 core + 5 adapters), skill component-docs
 Fase 10 [██████████] 100% — ConfigService (JSON file + env vars + defaults)
 Fase 11 [██████████] 100% — Guardrails: safe() en Tool interface, patterns.ts blocklists, hook en Runtime
-Fase 12 [░░░░░░░░░░]   0% — Tool contract fixes: execute(TArgs, signal?), runtime pasa safety.args + abortSignal
+Fase 12 [██████████] 100% — Tool contract fixes: interface minimal (execute-only), tools self-contained, abortSignal propagation, AbortSignal.any en BashTool
 Fase 13 [░░░░░░░░░░]   0% — Output determinista de agentes (tipos PlanOutput, ReviewOutput)
 Fase 14 [░░░░░░░░░░]   0% — Pipeline agentic loop (ReviewLoop reusable, WORKFLOW_* events emitidos)
 Fase 15 [░░░░░░░░░░]   0% — Observabilidad (Tracer, MetricsRegistry) — después del pipeline
@@ -186,14 +186,13 @@ Fase 18 [░░░░░░░░░░]   0% — Session management (RuntimeFac
 
 | Prioridad | Tarea                              | Detalle                                                                                         |
 | --------- | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 1         | **Fase 12: Tool contract fixes**   | execute(args: TArgs, signal?). Runtime pasa safety.args + abortSignal. Los dos fixes mergeados. |
-| 2         | **Fase 16: Identity system**       | PatternLibrary + ConsultPatternsTool. Directorio patterns/ con seed inicial. Ver ADR-004.       |
-| 3         | **Fase 17: Tool result cache**     | Cache de read-only tools, invalidation. Ver ADR-003.                                            |
-| 4         | **Fase 13: Output determinista**   | Tipos PlanOutput, ReviewOutput. System prompt fuerza JSON. Parser valida esquema.               |
-| 5         | **Fase 14: Pipeline agentic loop** | ReviewLoop como ciudadano de primera clase. WORKFLOW\_\* events emitidos.                       |
-| 6         | **Test e2e real**                  | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review.                     |
+| 1         | **Fase 16: Identity system**       | PatternLibrary + ConsultPatternsTool. Directorio patterns/ con seed inicial. Ver ADR-004.       |
+| 2         | **Fase 17: Tool result cache**     | Cache de read-only tools, invalidation. Ver ADR-003.                                            |
+| 3         | **Fase 13: Output determinista**   | Tipos PlanOutput, ReviewOutput. System prompt fuerza JSON. Parser valida esquema.               |
+| 4         | **Fase 14: Pipeline agentic loop** | ReviewLoop como ciudadano de primera clase. WORKFLOW\_\* events emitidos.                       |
+| 5         | **Test e2e real**                  | `pnpm start` con Ollama local, validar pipeline completo Plan→Build→Review.                     |
 
-_Próximo paso: Fase 12 — Tool contract fixes. Higiene del contrato antes de evolucionar._
+_Próximo paso: Fase 16 — Identity system. 16/17/18 son paralelizables; elegí 16 por ser el diferenciador del proyecto._
 
 ## Investigaciones pendientes
 
@@ -205,29 +204,24 @@ _Próximo paso: Fase 12 — Tool contract fixes. Higiene del contrato antes de e
 
 ## Detalle de fases pendientes
 
-### Fase 12 — Tool contract fixes (~1 sesión)
+### Fase 12 (completada) — Tool contract fixes
 
-Arregla dos bugs en el contrato de Tool que rompen promesas del sistema:
+**Decisión final**: la interface `Tool` quedó minimal — solo expone `execute(args, toolCallId, signal?)`. `parse` y `safe` viven en el concrete class (públicos para testing, pero fuera del contrato de la interface). El runtime es un dumb orchestrator; cada tool corre su propio pipeline internamente.
 
-1. **abortSignal no se propaga a tools** — `runtime.ts:executeTools` llama `tool.execute()` sin signal. El graceful shutdown (ADR-001) no cancela tools en ejecución (ej. un bash largo).
-2. **Args validadas se descartan** — El pipeline `validate → safe → execute` pasa los args CRUDOS a `execute()`, no los `safety.args` tipados. Cada tool re-valida adentro. El sistema de tipos del Tool es teatro: lo que validás no es lo que ejecuta.
+Diferencias con la propuesta original del ROADMAP:
+- Interface sin genérico `TArgs` (TArgs vive en el concrete class).
+- `validate` renombrado a `parse` — mirando la firma (`Record<string, unknown> → TArgs`) es parseo, no validación semántica.
+- Las variables locales en `execute` siguen el mismo patrón: `parse()` → `parsed`, `safe()` → `safe` (autoexplicativo, sin `safetyCheck` ni similares).
 
-**Contrato propuesto:**
+**Archivos tocados:**
 
-```ts
-interface Tool<TArgs = unknown> {
-  validate(args: Record<string, unknown>): ValidationResult<TArgs>
-  safe(args: TArgs): ValidationResult<TArgs>
-  execute(args: TArgs, toolCallId: string, signal?: AbortSignal): Promise<ToolResult>
-}
-```
-
-**Archivos afectados:**
-
-- `src/core/tool/tool.ts` — firma de execute
-- `src/core/runtime/runtime.ts` — pasar safety.args + abortSignal
-- `src/adapters/tools/system/*.ts` — 5 tools actualizados (BashTool combina signals con `AbortSignal.any`)
-- `tests/` — ajustar mocks y assertions
+- `src/core/tool/tool.ts` — interface minimal
+- `src/core/tool/tool_registry.ts`, `src/core/provider/provider.interface.ts` — adaptación al Tool no-genérico
+- `src/core/runtime/runtime.ts:executeTools` — pasa `abortSignal`, no orquesta `validate`/`safe`
+- 5 tools del sistema — extraído `run` privado, combinan `parse → safe → run` internamente
+- `BashTool.run` — `AbortSignal.any([AbortSignal.timeout(timeout_ms), signal])`
+- 5 archivos de tests + `step_tools.test.ts` (test de `runtime.cancel()` propagando signal)
+- `docs/core/tool.md` + `.opencode/skills/tool-pattern/SKILL.md` — reflejan el nuevo contrato
 
 ### Fase 13 — Output determinista (~2 sesiones)
 
@@ -285,6 +279,7 @@ Resuelve Learning 001 — Runtime no es thread-safe para concurrencia.
 
 | Tarea                                | Sesión                                                                                |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| **Tool contract fixes**              | Interface minimal (execute-only), tools self-contained, abortSignal propagado, AbortSignal.any en BashTool, rename `validate`→`parse` |
 | **ConfigService injection refactor** | ConfigService inyectado via constructores, método `configure()` añadido               |
 | **GrepTool**                         | GrepTool con recursive directory walk y guardrails                                    |
 | **Guardrail patterns extraídos**     | `patterns.ts` con DESTRUCTIVE_BASH, SENSITIVE_FILE, BLOCKED_SYSTEM_PREFIXES           |

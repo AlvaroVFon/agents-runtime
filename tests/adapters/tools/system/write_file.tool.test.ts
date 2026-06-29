@@ -36,9 +36,9 @@ describe('WriteFileTool', () => {
     })
   })
 
-  describe('validate', () => {
+  describe('parse', () => {
     it('returns ok with typed args when path and content are valid', () => {
-      const result = tool.validate({ path: '/tmp/foo.txt', content: 'hello' })
+      const result = tool.parse({ path: '/tmp/foo.txt', content: 'hello' })
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
@@ -47,13 +47,13 @@ describe('WriteFileTool', () => {
     })
 
     it('returns ok when content is an empty string', () => {
-      const result = tool.validate({ path: '/tmp/foo.txt', content: '' })
+      const result = tool.parse({ path: '/tmp/foo.txt', content: '' })
 
       assert.strictEqual(result.ok, true)
     })
 
     it('returns error when path is missing', () => {
-      const result = tool.validate({ content: 'x' })
+      const result = tool.parse({ content: 'x' })
 
       assert.strictEqual(result.ok, false)
       if (!result.ok) {
@@ -62,7 +62,7 @@ describe('WriteFileTool', () => {
     })
 
     it('returns error when content is missing', () => {
-      const result = tool.validate({ path: '/tmp/foo.txt' })
+      const result = tool.parse({ path: '/tmp/foo.txt' })
 
       assert.strictEqual(result.ok, false)
       if (!result.ok) {
@@ -71,19 +71,19 @@ describe('WriteFileTool', () => {
     })
 
     it('returns error when path is not a string', () => {
-      const result = tool.validate({ path: 123, content: 'x' })
+      const result = tool.parse({ path: 123, content: 'x' })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when content is not a string', () => {
-      const result = tool.validate({ path: '/tmp/foo.txt', content: 42 })
+      const result = tool.parse({ path: '/tmp/foo.txt', content: 42 })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when path is an empty string', () => {
-      const result = tool.validate({ path: '', content: 'x' })
+      const result = tool.parse({ path: '', content: 'x' })
 
       assert.strictEqual(result.ok, false)
     })

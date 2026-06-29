@@ -21,7 +21,7 @@ export class ReadFileTool implements Tool {
     required: ['path'],
   }
 
-  validate(args: Record<string, unknown>): ValidationResult<ReadFileArgs> {
+  parse(args: Record<string, unknown>): ValidationResult<ReadFileArgs> {
     const path = args['path']
     if (typeof path !== 'string' || path.length === 0) {
       return { ok: false, error: '"path" must be a non-empty string' }
@@ -43,15 +43,15 @@ export class ReadFileTool implements Tool {
     toolCallId: string,
     signal?: AbortSignal,
   ): Promise<ToolResult> {
-    const validation = this.validate(args)
-    if (!validation.ok) {
-      return { toolCallId, output: `Error: ${validation.error}` }
+    const parsed = this.parse(args)
+    if (!parsed.ok) {
+      return { toolCallId, output: `Error: ${parsed.error}` }
     }
-    const safety = this.safe(validation.args)
-    if (!safety.ok) {
-      return { toolCallId, output: `Error: ${safety.error}` }
+    const safe = this.safe(parsed.args)
+    if (!safe.ok) {
+      return { toolCallId, output: `Error: ${safe.error}` }
     }
-    return this.run(safety.args, toolCallId, signal)
+    return this.run(safe.args, toolCallId, signal)
   }
 
   private async run(

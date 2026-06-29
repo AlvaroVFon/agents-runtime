@@ -40,7 +40,7 @@ export class BashTool implements Tool {
     required: ['command'],
   }
 
-  validate(args: Record<string, unknown>): ValidationResult<BashArgs> {
+  parse(args: Record<string, unknown>): ValidationResult<BashArgs> {
     const command = args['command']
     if (typeof command !== 'string' || command.length === 0) {
       return { ok: false, error: '"command" must be a non-empty string' }
@@ -86,15 +86,15 @@ export class BashTool implements Tool {
     toolCallId: string,
     signal?: AbortSignal,
   ): Promise<ToolResult> {
-    const validation = this.validate(args)
-    if (!validation.ok) {
-      return { toolCallId, output: `Error: ${validation.error}` }
+    const parsed = this.parse(args)
+    if (!parsed.ok) {
+      return { toolCallId, output: `Error: ${parsed.error}` }
     }
-    const safety = this.safe(validation.args)
-    if (!safety.ok) {
-      return { toolCallId, output: `Error: ${safety.error}` }
+    const safe = this.safe(parsed.args)
+    if (!safe.ok) {
+      return { toolCallId, output: `Error: ${safe.error}` }
     }
-    return this.run(safety.args, toolCallId, signal)
+    return this.run(safe.args, toolCallId, signal)
   }
 
   private async run(args: BashArgs, toolCallId: string, signal?: AbortSignal): Promise<ToolResult> {

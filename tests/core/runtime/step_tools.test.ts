@@ -45,16 +45,18 @@ function makeProvider(model: Model): Provider {
 
 function makeTool(
   name: string,
-  executeFn?: (args: Record<string, unknown>, id: string) => Promise<ToolResult>,
+  executeFn?: (
+    args: Record<string, unknown>,
+    id: string,
+    signal?: AbortSignal,
+  ) => Promise<ToolResult>,
 ): Tool {
   return {
     name,
     description: `tool ${name}`,
     parameters: { properties: {} },
-    validate: () => ({ ok: true, args: {} }),
-    safe: (args: unknown) => ({ ok: true, args }),
     execute: executeFn ?? (async (_args, id) => ({ toolCallId: id, output: `${name} executed` })),
-  } as Tool
+  }
 }
 
 function makeAgent(executeFn: () => Promise<ModelResponse>, tools: Tool[] = [], name = 'a'): Agent {
@@ -437,5 +439,55 @@ describe('step() — tool execution', () => {
     runtime.start('a', 'task')
     const result = await runtime.step()
     assert.strictEqual(result.shouldContinue, true)
+  })
+
+  it('propagates abortSignal to tool execute and surfaces a cancellation result', async () => {
+    const observed: { aborted: boolean; gotSignal: boolean } = { aborted: false, gotSignal: false }
+
+    const blockingTool = makeTool('blocking', async (_args, _id, signal) => {
+      observed.gotSignal = signal !== undefined
+      if (signal) {
+        await new Promise<void>((resolve) => {
+          if (signal.aborted) return resolve()
+          signal.addEventListener('abort', () => resolve(), { once: true })
+        })
+        observed.aborted = signal.aborted
+      }
+      return { toolCallId: 'tc1', output: 'finished' }
+    })
+
+    const runtime = makeRuntime(
+      [
+        makeProvider(
+          makeModel(async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 'tc1', name: 'blocking', arguments: {} }],
+            }),
+          ),
+        ),
+      ],
+      [
+        makeAgent(
+          async () =>
+            stubResponse({
+              finishReason: FinishReason.TOOL_CALLS,
+              toolCalls: [{ id: 'tc1', name: 'blocking', arguments: {} }],
+            }),
+          [blockingTool],
+        ),
+      ],
+      makeContext(history),
+      history,
+      makeEventBus(),
+    )
+
+    runtime.start('a', 'task')
+    const stepPromise = runtime.step()
+    setTimeout(() => runtime.cancel(), 20)
+    await stepPromise
+
+    assert.strictEqual(observed.gotSignal, true, 'tool should receive an AbortSignal')
+    assert.strictEqual(observed.aborted, true, 'signal should be aborted by cancel()')
   })
 })

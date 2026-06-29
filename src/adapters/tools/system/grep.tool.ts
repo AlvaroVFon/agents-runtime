@@ -49,7 +49,7 @@ export class GrepTool implements Tool {
     required: ['pattern'],
   }
 
-  validate(args: Record<string, unknown>): ValidationResult<GrepArgs> {
+  parse(args: Record<string, unknown>): ValidationResult<GrepArgs> {
     const pattern = args['pattern']
     if (typeof pattern !== 'string' || pattern.length === 0) {
       return { ok: false, error: '"pattern" must be a non-empty string' }
@@ -101,15 +101,15 @@ export class GrepTool implements Tool {
     toolCallId: string,
     signal?: AbortSignal,
   ): Promise<ToolResult> {
-    const validation = this.validate(args)
-    if (!validation.ok) {
-      return { toolCallId, output: `Error: ${validation.error}` }
+    const parsed = this.parse(args)
+    if (!parsed.ok) {
+      return { toolCallId, output: `Error: ${parsed.error}` }
     }
-    const safety = this.safe(validation.args)
-    if (!safety.ok) {
-      return { toolCallId, output: `Error: ${safety.error}` }
+    const safe = this.safe(parsed.args)
+    if (!safe.ok) {
+      return { toolCallId, output: `Error: ${safe.error}` }
     }
-    return this.run(safety.args, toolCallId, signal)
+    return this.run(safe.args, toolCallId, signal)
   }
 
   private async run(

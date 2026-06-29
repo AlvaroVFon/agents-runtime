@@ -35,9 +35,9 @@ describe('ReadFileTool', () => {
     })
   })
 
-  describe('validate', () => {
+  describe('parse', () => {
     it('returns ok with typed args when path is a non-empty string', () => {
-      const result = tool.validate({ path: '/tmp/foo.txt' })
+      const result = tool.parse({ path: '/tmp/foo.txt' })
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
@@ -46,7 +46,7 @@ describe('ReadFileTool', () => {
     })
 
     it('returns error when path is missing', () => {
-      const result = tool.validate({})
+      const result = tool.parse({})
 
       assert.strictEqual(result.ok, false)
       if (!result.ok) {
@@ -55,13 +55,13 @@ describe('ReadFileTool', () => {
     })
 
     it('returns error when path is not a string', () => {
-      const result = tool.validate({ path: 123 })
+      const result = tool.parse({ path: 123 })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when path is an empty string', () => {
-      const result = tool.validate({ path: '' })
+      const result = tool.parse({ path: '' })
 
       assert.strictEqual(result.ok, false)
     })

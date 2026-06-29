@@ -31,9 +31,9 @@ describe('BashTool', () => {
     })
   })
 
-  describe('validate', () => {
+  describe('parse', () => {
     it('returns ok with typed args when all required fields are present', () => {
-      const result = tool.validate({ command: 'echo hi', cwd: dir, timeout_ms: 5000 })
+      const result = tool.parse({ command: 'echo hi', cwd: dir, timeout_ms: 5000 })
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
@@ -46,7 +46,7 @@ describe('BashTool', () => {
     })
 
     it('applies default cwd and timeout_ms when omitted', () => {
-      const result = tool.validate({ command: 'echo hi' })
+      const result = tool.parse({ command: 'echo hi' })
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
@@ -57,7 +57,7 @@ describe('BashTool', () => {
     })
 
     it('returns error when command is missing', () => {
-      const result = tool.validate({})
+      const result = tool.parse({})
 
       assert.strictEqual(result.ok, false)
       if (!result.ok) {
@@ -66,43 +66,43 @@ describe('BashTool', () => {
     })
 
     it('returns error when command is not a string', () => {
-      const result = tool.validate({ command: 123 })
+      const result = tool.parse({ command: 123 })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when command is an empty string', () => {
-      const result = tool.validate({ command: '' })
+      const result = tool.parse({ command: '' })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when cwd is not a string', () => {
-      const result = tool.validate({ command: 'echo hi', cwd: 123 })
+      const result = tool.parse({ command: 'echo hi', cwd: 123 })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when cwd is an empty string', () => {
-      const result = tool.validate({ command: 'echo hi', cwd: '' })
+      const result = tool.parse({ command: 'echo hi', cwd: '' })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when timeout_ms is not a number', () => {
-      const result = tool.validate({ command: 'echo hi', timeout_ms: 'fast' })
+      const result = tool.parse({ command: 'echo hi', timeout_ms: 'fast' })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when timeout_ms is negative', () => {
-      const result = tool.validate({ command: 'echo hi', timeout_ms: -1 })
+      const result = tool.parse({ command: 'echo hi', timeout_ms: -1 })
 
       assert.strictEqual(result.ok, false)
     })
 
     it('returns error when timeout_ms exceeds maximum', () => {
-      const result = tool.validate({ command: 'echo hi', timeout_ms: 999_999 })
+      const result = tool.parse({ command: 'echo hi', timeout_ms: 999_999 })
 
       assert.strictEqual(result.ok, false)
     })
@@ -204,6 +204,47 @@ describe('BashTool', () => {
       const result = await tool.execute({ command: 'echo hi', timeout_ms: 999_999 }, 'call_13')
 
       assert.ok(result.output.includes('must be <='))
+    })
+  })
+
+  describe('abortSignal propagation', () => {
+    it('aborts a long-running command when the external signal fires', async () => {
+      const controller = new AbortController()
+      const promise = tool.execute({ command: 'sleep 30' }, 'call_abort_1', controller.signal)
+      setTimeout(() => controller.abort(), 50)
+      const result = await promise
+
+      assert.ok(result.output.startsWith('Error:'), `unexpected output: ${result.output}`)
+    })
+
+    it('honors the internal timeout when no external signal is provided', async () => {
+      const result = await tool.execute({ command: 'sleep 5', timeout_ms: 200 }, 'call_abort_2')
+
+      assert.ok(result.output.startsWith('Error:'))
+      assert.ok(result.output.includes('timed out'))
+    })
+
+    it('wins whichever signal fires first (internal timeout)', async () => {
+      const result = await tool.execute(
+        { command: 'sleep 5', timeout_ms: 200 },
+        'call_abort_3',
+        new AbortController().signal,
+      )
+
+      assert.ok(result.output.includes('timed out'))
+    })
+
+    it('wins whichever signal fires first (external abort)', async () => {
+      const controller = new AbortController()
+      const promise = tool.execute(
+        { command: 'sleep 30', timeout_ms: 30_000 },
+        'call_abort_4',
+        controller.signal,
+      )
+      setTimeout(() => controller.abort(), 50)
+      const result = await promise
+
+      assert.ok(result.output.startsWith('Error:'))
     })
   })
 })
