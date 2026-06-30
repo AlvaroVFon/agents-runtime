@@ -60,6 +60,20 @@ export class RuntimeStateMachine {
     this.state.status = RuntimeStatus.IDLE
   }
 
+  setPaused(): void {
+    this.assertStatus(RuntimeStatus.RUNNING)
+    this.state.status = RuntimeStatus.PAUSED
+  }
+
+  setRunning(): void {
+    this.assertStatus(RuntimeStatus.PAUSED)
+    this.state.status = RuntimeStatus.RUNNING
+  }
+
+  isPaused(): boolean {
+    return this.state.status === RuntimeStatus.PAUSED
+  }
+
   private assertStatus(expected: RuntimeStatus): void {
     if (this.state.status !== expected) {
       throw new Error(`Expected status '${expected}' but got '${this.state.status}'`)

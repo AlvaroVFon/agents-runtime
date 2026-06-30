@@ -204,4 +204,110 @@ describe('Runtime events', () => {
     const payload = req.payload as { modelId: string }
     assert.strictEqual(payload.modelId, 'llama3')
   })
+
+  it('emits AGENT_ERROR and rethrows when agent.execute throws', async () => {
+    const runtime = new Runtime(
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [
+        makeAgent(async () => {
+          throw new Error('agent-explode')
+        }),
+      ],
+      makeContext(history, makeEventBus()),
+      history,
+      makeCapturingEventBus(),
+      { defaultModelId: 'm' },
+
+      new ExecutionContext({ defaultModelId: 'm' }),
+    )
+    runtime.start('a', 'task')
+
+    await assert.rejects(runtime.step(), /agent-explode/)
+
+    const errEvent = emitted.find((e) => e.type === EventType.AGENT_ERROR)
+    assert.ok(errEvent, 'AGENT_ERROR not emitted')
+    const payload = errEvent.payload as { sessionId: string; error: Error }
+    assert.ok(payload.sessionId)
+    assert.strictEqual(payload.error.message, 'agent-explode')
+  })
+
+  it('emits RUNTIME_ERROR when switchAgent fails to find the agent', () => {
+    const runtime = new Runtime(
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [makeAgent(async () => stubResponse())],
+      makeContext(history, makeEventBus()),
+      history,
+      makeCapturingEventBus(),
+      { defaultModelId: 'm' },
+
+      new ExecutionContext({ defaultModelId: 'm' }),
+    )
+    runtime.start('a', 'task')
+
+    assert.throws(() => runtime.switchAgent('missing', 'task'), /not found/)
+
+    const err = emitted.find((e) => e.type === EventType.RUNTIME_ERROR)
+    assert.ok(err, 'RUNTIME_ERROR not emitted')
+    const payload = err.payload as { error: Error }
+    assert.match(payload.error.message, /missing/)
+  })
+
+  it('emits RUNTIME_STATUS on every status transition', () => {
+    const runtime = new Runtime(
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [makeAgent(async () => stubResponse())],
+      makeContext(history, makeEventBus()),
+      history,
+      makeCapturingEventBus(),
+      { defaultModelId: 'm' },
+
+      new ExecutionContext({ defaultModelId: 'm' }),
+    )
+    runtime.start('a', 'task')
+    runtime.finish()
+
+    const statuses = emitted
+      .filter((e) => e.type === EventType.RUNTIME_STATUS)
+      .map((e) => (e.payload as { status: string }).status)
+    assert.deepStrictEqual(statuses, ['running', 'idle'])
+  })
+
+  it('emits RUNTIME_PAUSE and RUNTIME_RESUME across pause/resume()', () => {
+    const runtime = new Runtime(
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [makeAgent(async () => stubResponse())],
+      makeContext(history, makeEventBus()),
+      history,
+      makeCapturingEventBus(),
+      { defaultModelId: 'm' },
+
+      new ExecutionContext({ defaultModelId: 'm' }),
+    )
+    runtime.start('a', 'task')
+
+    runtime.pause()
+    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_PAUSE))
+
+    runtime.resume()
+    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_RESUME))
+  })
+
+  it('pause() throws when not running; resume() throws when not paused', () => {
+    const runtime = new Runtime(
+      [makeProvider(makeModel(async () => stubResponse()))],
+      [makeAgent(async () => stubResponse())],
+      makeContext(history, makeEventBus()),
+      history,
+      makeCapturingEventBus(),
+      { defaultModelId: 'm' },
+
+      new ExecutionContext({ defaultModelId: 'm' }),
+    )
+
+    assert.throws(() => runtime.pause(), /not running/)
+    assert.throws(() => runtime.resume(), /not paused/)
+
+    runtime.start('a', 'task')
+    assert.throws(() => runtime.resume(), /not paused/)
+  })
 })

@@ -4,6 +4,7 @@ import type { ToolResult } from '@core/tool/types.js'
 export enum RuntimeStatus {
   IDLE = 'idle',
   RUNNING = 'running',
+  PAUSED = 'paused',
   FINISHED = 'finished',
   ERROR = 'error',
 }

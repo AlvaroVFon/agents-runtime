@@ -282,7 +282,18 @@ export class Runtime {
 
     this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId }, this.eventContext)
     const modelStart = Date.now()
-    const response = await agent.execute(window.messages, model, signal)
+    let response: ModelResponse
+    try {
+      response = await agent.execute(window.messages, model, signal)
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err))
+      this.eventBus.emit(
+        EventType.AGENT_ERROR,
+        { sessionId: this.executionContext.sessionId, error },
+        this.eventContext,
+      )
+      throw error
+    }
     this.eventBus.emit(
       EventType.MODEL_RESPONSE,
       {
