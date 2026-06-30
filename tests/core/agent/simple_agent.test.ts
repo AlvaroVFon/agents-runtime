@@ -4,7 +4,7 @@ import assert from 'node:assert'
 import { Role, type Message } from '@core/types/message_types.js'
 import { OutputParser } from '@core/agent/output_parser.js'
 import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
-import { SimpleAgent } from '@core/agent/simple_agent_adapter.js'
+import { SimpleAgent } from '@core/agent/simple_agent.js'
 import { OutputKind } from '@core/agent/agent_types.js'
 import { makeModel, stubResponse } from '@/tests/helpers/index.js'
 

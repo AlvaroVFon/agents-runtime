@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { SlidingWindowContextManager } from '@core/context/sliding_window_context_manager_adapter.js'
+import { SlidingWindowContextManager } from '@core/context/sliding_window_context_manager.js'
 import { Role, type Message } from '@core/types/message_types.js'
 import type { ToolCall } from '@core/tool/types.js'
 

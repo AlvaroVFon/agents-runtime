@@ -1,6 +1,6 @@
 import { describe, it, mock } from 'node:test'
 import assert from 'node:assert'
-import { StepLoop } from '@core/loop/step_loop_adapter.js'
+import { StepLoop } from '@core/loop/step_loop.js'
 import {
   StopReason,
   type RuntimeResult,
