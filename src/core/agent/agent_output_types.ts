@@ -9,6 +9,7 @@ export interface PlanOutput extends AgentOutput {
     description: string
     agent: string
     expectedOutcome: string
+    complexity: 'low' | 'medium' | 'high'
   }>
 }
 

@@ -20,6 +20,7 @@ describe('OutputParser', () => {
             description: 'Extract logic',
             agent: 'builder',
             expectedOutcome: 'Clean code',
+            complexity: 'medium',
           },
         ],
       })
@@ -30,6 +31,7 @@ describe('OutputParser', () => {
         assert.strictEqual(data.objective, 'Refactor main module')
         assert.strictEqual(data.steps.length, 1)
         assert.strictEqual(data.reasoning, 'The code has issues')
+        assert.strictEqual(data.steps[0]?.complexity, 'medium')
       }
     })
 
@@ -46,6 +48,7 @@ describe('OutputParser', () => {
               description: 'Find root cause',
               agent: 'explorer',
               expectedOutcome: 'Root cause identified',
+              complexity: 'medium',
             },
           ],
         }),
@@ -55,7 +58,9 @@ describe('OutputParser', () => {
       const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, true)
       if (result.success) {
-        assert.strictEqual((result.data as PlanOutput).objective, 'Fix the bug')
+        const data = result.data as PlanOutput
+        assert.strictEqual(data.objective, 'Fix the bug')
+        assert.strictEqual(data.steps[0]?.complexity, 'medium')
       }
     })
 
@@ -65,14 +70,24 @@ describe('OutputParser', () => {
         JSON.stringify({
           reasoning: 'Quick analysis',
           objective: 'Test objective',
-          steps: [{ id: 's1', description: 'Step 1', agent: 'general', expectedOutcome: 'Done' }],
+          steps: [
+            {
+              id: 's1',
+              description: 'Step 1',
+              agent: 'general',
+              expectedOutcome: 'Done',
+              complexity: 'low',
+            },
+          ],
         }),
         '```',
       ].join('\n')
       const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, true)
       if (result.success) {
-        assert.strictEqual((result.data as PlanOutput).objective, 'Test objective')
+        const data = result.data as PlanOutput
+        assert.strictEqual(data.objective, 'Test objective')
+        assert.strictEqual(data.steps[0]?.complexity, 'low')
       }
     })
   })
@@ -93,7 +108,9 @@ describe('OutputParser', () => {
     it('fails when reasoning is missing', () => {
       const raw = JSON.stringify({
         objective: 'Do something',
-        steps: [{ id: 's1', description: 'Step', agent: 'b', expectedOutcome: 'Done' }],
+        steps: [
+          { id: 's1', description: 'Step', agent: 'b', expectedOutcome: 'Done', complexity: 'low' },
+        ],
       })
       const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, false)

@@ -2,6 +2,13 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Phase 17 — Plan step complexity (~1 session)
+
+- `complexity: 'low' | 'medium' | 'high'` added to every `PlanOutput.steps` element
+- PLANNER system prompt now instructs per-step complexity evaluation
+- `PlanOutputStrategy` JSON template updated; test coverage on every plan fixture
+- ADR-008 accepted (known gap: `validate()` does not yet enforce the field)
+
 ## Phase 16 — Identity system (~2 sessions)
 
 - IdentityRegistry interface (core, zero deps) + FileIdentityRegistry adapter

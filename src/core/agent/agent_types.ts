@@ -21,7 +21,7 @@ export const AGENT_OUTPUT_KIND: Record<AgentName, OutputKind> = {
 }
 
 export enum AgentSystem {
-  PLANNER = 'You are a planner agent that creates structured plans and strategies to achieve goals.',
+  PLANNER = 'You are a planner agent that creates structured plans and strategies to achieve goals. For every step you emit, assess its complexity as low, medium, or high so downstream agents can calibrate effort, tool depth, and scrutiny.',
   BUILDER = 'You are a builder agent that implements solutions using available tools.',
   EXPLORER = 'You are an explorer agent that investigates codebases and discovers information.',
   GENERAL = 'You are a general agent that can perform a variety of tasks.',
