@@ -2,6 +2,110 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Phase 15: Observability (Tracing + Metrics) + orphan-event closure
+
+Two new ports ship on top of the existing bus. Both are
+**bus-additive** (ADR-011): zero changes to the bus contract for
+existing callers, one optional field added to `EventMetadata`.
+
+### Tracing port
+
+- `src/core/tracing/tracer_interface.ts` — `Tracer` with
+  `startSpan`, `endSpan`, `setAttribute`, `addEvent`, `childContext`,
+  `getAll`, `flush`. `Span` is a plain object with `name`, `spanId`,
+  `traceId`, optional `parentSpanId`, `startTime`, `endTime`,
+  `status`, `attributes`, and `events`.
+- `src/adapters/tracing/in_memory_tracer.ts` — the only production
+  adapter. Keeps spans in a flat array; the tree is reconstructed by
+  joining on `traceId` and `parentSpanId`. Flushes to a JSONL file
+  on demand (no auto-flush).
+- `EventMetadata` gained an optional `parentSpanId` field. The
+  bus's `createMetadata` passes it through from `EventContext`. Old
+  events and old subscribers are unaffected.
+- `Tracer.childContext(span)` returns an `EventContext` shaped for
+  `bus.emit()`, so a caller can manually attach a bus event to a
+  span without coupling the bus to the tracer.
+
+### Metrics port + cost tracking
+
+- `src/core/metrics/metrics_interface.ts` — `Metrics` with
+  `counter`, `histogram`, `snapshot`, `flush`. Both primitives are
+  keyed by `name` + `labels` (labels are sorted-key JSON for stable
+  identity). Histograms compute count / sum / min / max / avg / p50
+  / p95 at snapshot time.
+- `src/adapters/metrics/in_memory_metrics.ts` — in-memory registry.
+- `src/core/metrics/pricing.ts` — static price table for known model
+  IDs. `priceFor(modelId, usage)` returns a `CostBreakdown`. Unknown
+  models contribute zero cost (no warning at runtime; the table is
+  the only mutable surface).
+- `MetricsCollector` (`src/adapters/events/subscribers/metrics_collector_subscriber.ts`)
+  replaces the previous `StatsCollector`. It subscribes to
+  `RUNTIME_START/STOP`, `AGENT_STEP`, `AGENT_SWITCH`,
+  `WORKFLOW_STEP_DONE`, `MODEL_RESPONSE`, `TOOL_COMPLETE`,
+  `TOOL_ERROR`. On `RUNTIME_STOP` it writes a summary via the
+  `Logger` port (closing the `console.log` inconsistency called out
+  in ADR-010) and flushes the full snapshot to
+  `logs/session_<id>/metrics.jsonl`.
+- `MODEL_RESPONSE` payload gained a `usage` field. `Runtime.executeAgent()`
+  passes `response.usage` from the provider. The providers already
+  populate `promptTokens` / `completionTokens` / `totalTokens`.
+
+### Orphan-event closure (per ADR-010)
+
+Five events that the enum declared but no code emitted are now
+emitted. ADR-010's ownership map reflects the new state.
+
+- `AGENT_ERROR` — `Runtime.executeAgent()` now wraps `agent.execute()`
+  in try/catch and emits the error before re-throwing. The error
+  propagates to `step()` callers as before.
+- `RUNTIME_ERROR` — `Runtime.transitionToErrorAndThrow()` now emits
+  the error with the message that the runtime is about to throw.
+- `RUNTIME_STATUS` — `Runtime.emitStatusTransition()` now emits it
+  alongside the existing `STATE_CHANGE` event. Same call site, no
+  new wiring.
+- `RUNTIME_PAUSE` and `RUNTIME_RESUME` — new `Runtime.pause()` and
+  `Runtime.resume()` methods. New `RuntimeStatus.PAUSED` state with
+  `setPaused()` / `setRunning()` on the state machine. The state
+  machine asserts valid transitions; `pause()` from non-RUNNING and
+  `resume()` from non-PAUSED throw.
+
+`MODEL_ERROR` and `MODEL_STREAM_CHUNK` remain as the only orphan
+events. They are low priority (no current consumer; would require
+dedicated streaming or error-provider integration).
+
+### CLI: `agent-runtime inspect <sessionId>`
+
+- `src/app/cli/commands/inspect.ts` — reads `events.jsonl` and (if
+  present) `metrics.jsonl`, aggregates counts, latencies, tokens,
+  and cost, and prints a one-screen summary. Flags: `--events`
+  (timeline), `--metrics` (raw snapshot), `--trace <id>` (filter by
+  traceId), `--json` (machine-readable), `--events-path` /
+  `--metrics-path` (override defaults).
+- Backward-compatible with old `events.jsonl` files (the new
+  `usage` field defaults to zero in the summary if absent).
+
+### Documentation
+
+- New component docs: `docs/core/tracing.md`, `docs/core/metrics.md`,
+  `docs/adapters/in_memory_tracer.adapter.md`,
+  `docs/adapters/in_memory_metrics.adapter.md`,
+  `docs/adapters/metrics_collector.subscriber.md`,
+  `docs/app/cli/inspect.command.md`.
+- New ADR: `docs/adrs/011-tracing-and-metrics.md`.
+- ADR-010 ownership map and Changelog updated to reflect the
+  closure of the 5 orphan events.
+- `ROADMAP.md` flipped to ✅ for Phase 15 and added a new learning
+  (#005) on the bus-additive observability pattern.
+
+### Test count
+
+607 (was 599 before Phase 15). 8 new tests for 15.1
+(`InMemoryTracer` + `parentSpanId` propagation), 11 for 15.2 + 15.2.5
+(`InMemoryMetrics`, `pricing`, `MetricsCollector`), 9 for 15.3
+(`Runtime` orphan events + state machine `PAUSED` transitions), 7
+for 15.4 (inspect CLI). All old tests updated in place for the
+`MODEL_RESPONSE.usage` field; no test was deleted.
+
 ## Tighten the EventBus contract — drop NOOP_BUS entirely
 
 The previous post-Phase 14 work made the bus optional in three

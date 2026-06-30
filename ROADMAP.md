@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 13, 14, 16, 17, 19 complete | **Estimate**: ~25-27 sessions
+**State**: Phases 13, 14, 15, 16, 17, 19 complete | **Estimate**: ~25-27 sessions
 
 ## Stack
 
@@ -28,7 +28,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | 12  | Tool contract fixes                | ~1       | 4, 8         | ✅    |
 | 13  | Deterministic agent output         | ~2       | 7, 8, 11     | ✅    |
 | 14  | Agentic loop pipeline              | ~2       | 13           | ✅    |
-| 15  | Observability (Tracing + Metrics)  | ~1-2     | 14           | ⬜    |
+| 15  | Observability (Tracing + Metrics)  | ~1-2     | 14           | ✅    |
 | 16  | Identity system (patterns)         | ~2       | 4, 12        | ✅    |
 | 17  | Plan step complexity               | ~1       | 13           | ✅    |
 | 18  | Session management                 | ~2       | 8, 12        | ⬜    |
@@ -48,8 +48,10 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | ToolRegistry        | Registration, lookup, schema generation for LLMs                                                       |
 | History             | Message history (persistent JSONL)                                                                     |
 | ContextManager      | Context window management (sliding window)                                                             |
-| EventBus            | EventBusAdapter + FileEventStore + subscribers (Console, StatsCollector)                               |
-| RuntimeStateMachine | State machine: idle→running→error, metrics accumulation                                                |
+| EventBus            | EventBusAdapter + FileEventStore + subscribers (Console, MetricsCollector)                             |
+| Tracer              | Tracer port + InMemoryTracer (hierarchical spans, JSONL export). Optional correlation for bus events.  |
+| Metrics             | Metrics port + InMemoryMetrics + pricing table. Counters and histograms keyed by name + labels.        |
+| RuntimeStateMachine | State machine: idle→running→paused→error, metrics accumulation                                         |
 | ExecutionContext    | Immutable per-execution context (traceId, sessionId, abortSignal)                                      |
 | System Tools        | BashTool, ReadFileTool, WriteFileTool, ListDirTool, GrepTool                                           |
 | ConfigService       | Config interface + DefaultConfigService (JSON + env + defaults)                                        |
@@ -68,6 +70,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-007: Output Strategy — Polymorphic Validation via Strategy (Accepted)
 - ADR-009: Runtime Home and Project Target — Separated Path Resolution (Accepted)
 - ADR-010: Event Ownership — Strict Per-Layer Emission Matrix (Accepted)
+- ADR-011: Tracing and Metrics — Bus-Addons, Not Bus-Replacements (Accepted)
 
 ## Learnings
 
@@ -75,13 +78,13 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - 002: Context trimming breaks tool/assistant message pair integrity
 - 003: Runtime emitted events but agent transitions were invisible — AGENT_SWITCH was missing
 - 004: The "Runtime" owner in the event matrix is a layer, not a class — Context emits CONTEXT_TRIM under it
+- 005: Observability is bus-additive. Adding `parentSpanId` to `EventMetadata` (one optional field) and wiring two ports (`Tracer`, `Metrics`) is enough for tracing, metrics, and cost tracking — no bus rewrite.
 
 ## Next
 
 | Priority | Task                             | Detail                                                               |
 | -------- | -------------------------------- | -------------------------------------------------------------------- |
-| 1        | **Phase 15: Observability**      | Tracing + Metrics. Depends on the WORKFLOW\_\* timeline from 14.     |
-| 2        | **Phase 18: Session management** | Multi-Runtime, isolated sessions, session resume. See STRATEGY §2.6. |
+| 1        | **Phase 18: Session management** | Multi-Runtime, isolated sessions, session resume. See STRATEGY §2.6. |
 
 ## Investigations
 
@@ -89,28 +92,30 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - **Identity system evolution**: auto-inject into system prompt or pipeline step (ADR-006)
 - **Cache evolution**: checkpointing + resume, LLM response cache (ADR-003)
 - **Library/SDK embeddability (STRATEGY §2.3 second half)**: ADR-009 closed the "run from outside the package" half. The "import as a library" half is open. See "Open (carry-over)" in `CHANGELOG.md` for the concrete blockers.
-- **Open orphan events** (per ADR-010 ownership map): `RUNTIME_STATUS`, `RUNTIME_ERROR`, `RUNTIME_PAUSE`, `RUNTIME_RESUME`, `AGENT_ERROR`. The runtime layer is the declared owner; needs `pause`/`resume` methods on Runtime (don't exist) and a `try/catch` in `step()` for `AGENT_ERROR`.
+- **Open orphan events** (per ADR-010 ownership map): `MODEL_ERROR` and `MODEL_STREAM_CHUNK` are the only remaining orphans. Both are low-priority (no current consumer; would require dedicated error/streams providers).
+- **OTel exporter for the `Tracer` port**: the current `InMemoryTracer` is sufficient for a CLI-driven workflow. A future `OtelTracer` adapter could plug an OTel SDK into the same port without changing call sites. Worth doing if a UI or external observability backend is added.
 
 ## History
 
-| Task                             | Phase |
-| -------------------------------- | ----- |
-| Plan step complexity             | 17    |
-| Runtime paths separation         | 19    |
-| Identity system (PatternLibrary) | 16    |
-| Output Strategy Pattern          | 13    |
-| Agentic loop pipeline            | 14    |
-| Tool contract fixes              | 12    |
-| Guardrails                       | 11    |
-| ConfigService injection          | 10    |
-| Component Docs                   | 9     |
-| Runtime + StateMachine           | 8     |
-| Agent and Execution Loop         | 7     |
-| EventBus                         | 6     |
-| History and Context Management   | 5     |
-| Tool system                      | 4     |
-| OpenAI-compatible Provider       | 3b    |
-| Model Provider (Ollama)          | 3     |
+| Task                              | Phase |
+| --------------------------------- | ----- |
+| Observability (Tracing + Metrics) | 15    |
+| Plan step complexity              | 17    |
+| Runtime paths separation          | 19    |
+| Identity system (PatternLibrary)  | 16    |
+| Output Strategy Pattern           | 13    |
+| Agentic loop pipeline             | 14    |
+| Tool contract fixes               | 12    |
+| Guardrails                        | 11    |
+| ConfigService injection           | 10    |
+| Component Docs                    | 9     |
+| Runtime + StateMachine            | 8     |
+| Agent and Execution Loop          | 7     |
+| EventBus                          | 6     |
+| History and Context Management    | 5     |
+| Tool system                       | 4     |
+| OpenAI-compatible Provider        | 3b    |
+| Model Provider (Ollama)           | 3     |
 
 ---
 

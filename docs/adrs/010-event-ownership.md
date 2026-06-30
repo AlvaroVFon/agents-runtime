@@ -101,34 +101,34 @@ A new integration test (`tests/integration/event_ownership.test.ts`) instantiate
 The matrix above is the rule. This is the inverse map — for every
 `EventType`, who is allowed to emit it and where the call site is.
 
-| EventType             | Owner   | Emitter                                                                 | Status                  |
-| --------------------- | ------- | ----------------------------------------------------------------------- | ----------------------- |
-| `RUNTIME_START`       | Runtime | `Runtime.start()`                                                       | emitted                 |
-| `RUNTIME_STOP`        | Runtime | `Runtime.finish()` / `Runtime.stop()`                                   | emitted                 |
-| `RUNTIME_STATUS`      | Runtime | _(none yet)_                                                            | **orphan — open**       |
-| `RUNTIME_ERROR`       | Runtime | _(none yet — would wrap the unhandled throws in `step()`)_              | **orphan — open**       |
-| `RUNTIME_PAUSE`       | Runtime | _(no `pause()` method on `Runtime` yet)_                                | **orphan — open**       |
-| `RUNTIME_RESUME`      | Runtime | _(no `resume()` method on `Runtime` yet)_                               | **orphan — open**       |
-| `STATE_CHANGE`        | Runtime | `Runtime` helper `emitStatusTransition()` on every status mutation      | emitted (post-Phase 14) |
-| `STATE_SNAPSHOT`      | Runtime | `Runtime.start()` / `Runtime.switchAgent()` / `Runtime.finish/stop()`   | emitted (post-Phase 14) |
-| `AGENT_START`         | Runtime | `Runtime.start()`                                                       | emitted (Phase 14)      |
-| `AGENT_STEP`          | Runtime | `Runtime.step()`                                                        | emitted                 |
-| `AGENT_SWITCH`        | Runtime | `Runtime.switchAgent()`                                                 | emitted (Phase 14)      |
-| `AGENT_COMPLETE`      | Runtime | `Runtime.finish()` / `Runtime.stop()`                                   | emitted (Phase 14)      |
-| `AGENT_ERROR`         | Runtime | _(none yet — the throws in `resolveAgent`/`resolveModel` are uncaught)_ | **orphan — open**       |
-| `MODEL_REQUEST`       | Runtime | `Runtime.executeAgent()`                                                | emitted                 |
-| `MODEL_RESPONSE`      | Runtime | `Runtime.executeAgent()`                                                | emitted                 |
-| `MODEL_ERROR`         | Runtime | _(wraps `agent.execute()` throws — not yet implemented)_                | orphan — open (low)     |
-| `MODEL_STREAM_CHUNK`  | Runtime | _(not yet implemented; reserved for streaming integration)_             | orphan — open (low)     |
-| `TOOL_START`          | Runtime | `Runtime.executeSingleTool()`                                           | emitted                 |
-| `TOOL_COMPLETE`       | Runtime | `Runtime.executeSingleTool()`                                           | emitted                 |
-| `TOOL_ERROR`          | Runtime | `Runtime.executeSingleTool()`                                           | emitted                 |
-| `CONTEXT_TRIM`        | Runtime | `Context.getWindow()` (only when after-tokens < before-tokens)          | emitted (post-Phase 14) |
-| `WORKFLOW_START`      | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
-| `WORKFLOW_STEP_START` | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
-| `WORKFLOW_STEP_DONE`  | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
-| `WORKFLOW_COMPLETE`   | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
-| `WORKFLOW_ERROR`      | Loop    | `PlanBuildReviewLoop.execute()` (try/catch)                             | emitted (Phase 14)      |
+| EventType             | Owner   | Emitter                                                               | Status                  |
+| --------------------- | ------- | --------------------------------------------------------------------- | ----------------------- |
+| `RUNTIME_START`       | Runtime | `Runtime.start()`                                                     | emitted                 |
+| `RUNTIME_STOP`        | Runtime | `Runtime.finish()` / `Runtime.stop()`                                 | emitted                 |
+| `RUNTIME_STATUS`      | Runtime | `Runtime` helper `emitStatusTransition()` on every status mutation    | emitted (Phase 15)      |
+| `RUNTIME_ERROR`       | Runtime | `Runtime.transitionToErrorAndThrow()` when the runtime enters error   | emitted (Phase 15)      |
+| `RUNTIME_PAUSE`       | Runtime | `Runtime.pause()`                                                     | emitted (Phase 15)      |
+| `RUNTIME_RESUME`      | Runtime | `Runtime.resume()`                                                    | emitted (Phase 15)      |
+| `STATE_CHANGE`        | Runtime | `Runtime` helper `emitStatusTransition()` on every status mutation    | emitted (post-Phase 14) |
+| `STATE_SNAPSHOT`      | Runtime | `Runtime.start()` / `Runtime.switchAgent()` / `Runtime.finish/stop()` | emitted (post-Phase 14) |
+| `AGENT_START`         | Runtime | `Runtime.start()`                                                     | emitted (Phase 14)      |
+| `AGENT_STEP`          | Runtime | `Runtime.step()`                                                      | emitted                 |
+| `AGENT_SWITCH`        | Runtime | `Runtime.switchAgent()`                                               | emitted (Phase 14)      |
+| `AGENT_COMPLETE`      | Runtime | `Runtime.finish()` / `Runtime.stop()`                                 | emitted (Phase 14)      |
+| `AGENT_ERROR`         | Runtime | `Runtime.executeAgent()` (try/catch around `agent.execute()`)         | emitted (Phase 15)      |
+| `MODEL_REQUEST`       | Runtime | `Runtime.executeAgent()`                                              | emitted                 |
+| `MODEL_RESPONSE`      | Runtime | `Runtime.executeAgent()` (payload now includes `usage`)               | emitted                 |
+| `MODEL_ERROR`         | Runtime | _(wraps `agent.execute()` throws — not yet implemented)_              | orphan — open (low)     |
+| `MODEL_STREAM_CHUNK`  | Runtime | _(not yet implemented; reserved for streaming integration)_           | orphan — open (low)     |
+| `TOOL_START`          | Runtime | `Runtime.executeSingleTool()`                                         | emitted                 |
+| `TOOL_COMPLETE`       | Runtime | `Runtime.executeSingleTool()`                                         | emitted                 |
+| `TOOL_ERROR`          | Runtime | `Runtime.executeSingleTool()`                                         | emitted                 |
+| `CONTEXT_TRIM`        | Runtime | `Context.getWindow()` (only when after-tokens < before-tokens)        | emitted (post-Phase 14) |
+| `WORKFLOW_START`      | Loop    | `PlanBuildReviewLoop.execute()`                                       | emitted (Phase 14)      |
+| `WORKFLOW_STEP_START` | Loop    | `PlanBuildReviewLoop.execute()`                                       | emitted (Phase 14)      |
+| `WORKFLOW_STEP_DONE`  | Loop    | `PlanBuildReviewLoop.execute()`                                       | emitted (Phase 14)      |
+| `WORKFLOW_COMPLETE`   | Loop    | `PlanBuildReviewLoop.execute()`                                       | emitted (Phase 14)      |
+| `WORKFLOW_ERROR`      | Loop    | `PlanBuildReviewLoop.execute()` (try/catch)                           | emitted (Phase 14)      |
 
 "orphan — open" means the type is declared in the enum and payload
 map, but no current code path emits it. The runtime layer is the
@@ -186,3 +186,4 @@ The Runtime, Agent, Tool, and Model layers are unaffected. The plain `StepLoop` 
 - 2026-06-30: Initial draft and acceptance
 - 2026-06-30: Added "Runtime" definition (the runtime layer, not the Runtime class — includes Context). Added per-event ownership map. Documented the 3 events that were orphans and are now emitted (STATE\_\*, CONTEXT_TRIM) and the 5 still-open orphans (RUNTIME_STATUS, RUNTIME_ERROR, RUNTIME_PAUSE, RUNTIME_RESUME, AGENT_ERROR, plus MODEL_ERROR / MODEL_STREAM_CHUNK as low-priority).
 - 2026-06-30: Added the "EventBus is a required dependency" principle. The runtime layer's classes (`Context`, `PlanBuildReviewLoop`, `HistoryWire`) take the bus as a required parameter; no `NOOP_BUS` defaults, no `eventBus?: EventBus` shortcuts. The principle generalises: any class that emits events commits to the bus.
+- 2026-06-30: Phase 15 closes the 5 previously-open orphan events: `RUNTIME_STATUS` (now emitted alongside `STATE_CHANGE` in `emitStatusTransition`), `RUNTIME_ERROR` (emitted by `transitionToErrorAndThrow`), `RUNTIME_PAUSE`/`RESUME` (new `Runtime.pause()` / `Runtime.resume()` methods, new `RuntimeStatus.PAUSED` state with `setPaused()` / `setRunning()` on the state machine), and `AGENT_ERROR` (try/catch around `agent.execute()` in `Runtime.executeAgent()`, with re-throw). The `MODEL_RESPONSE` payload now includes `usage` (which feeds the `MetricsCollector` and the cost tracker). `MODEL_ERROR` and `MODEL_STREAM_CHUNK` remain open (low priority — they require dedicated providers/streams and have no current consumer).
