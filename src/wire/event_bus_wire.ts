@@ -8,10 +8,18 @@ export class EventBusWire {
   constructor(
     private readonly logger: Logger,
     private readonly eventStore: EventStore,
+    private readonly defaultSessionId?: string,
   ) {}
 
   initialize(): EventBusAdapter {
-    const bus = new EventBusAdapter({ logger: this.logger, eventStore: this.eventStore })
+    const options: ConstructorParameters<typeof EventBusAdapter>[0] = {
+      logger: this.logger,
+      eventStore: this.eventStore,
+    }
+    if (this.defaultSessionId !== undefined) {
+      options.defaultSessionId = this.defaultSessionId
+    }
+    const bus = new EventBusAdapter(options)
     this.wireSubscribers(bus)
     return bus
   }

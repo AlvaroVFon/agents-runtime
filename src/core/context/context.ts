@@ -1,15 +1,28 @@
 import type { History } from '@core/history/history_interface.js'
 import type { ContextManager } from '@core/context/context_manager.js'
 import type { Message } from '@core/types/message_types.js'
+import type { EventBus } from '@core/events/event_bus_interface.js'
+import { EventType } from '@core/events/types.js'
 
 export class Context {
   constructor(
     public readonly history: History,
     public readonly contextManager: ContextManager,
+    private readonly eventBus?: EventBus,
   ) {}
 
   getWindow(maxTokens: number): { messages: Message[]; tokens: number[] } {
-    return this.contextManager.trim(this.history.messages, this.history.messageTokens, maxTokens)
+    const beforeTokens = sum(this.history.messageTokens)
+    const result = this.contextManager.trim(
+      this.history.messages,
+      this.history.messageTokens,
+      maxTokens,
+    )
+    const afterTokens = sum(result.tokens)
+    if (this.eventBus && afterTokens < beforeTokens) {
+      this.eventBus.emit(EventType.CONTEXT_TRIM, { beforeTokens, afterTokens })
+    }
+    return result
   }
 
   addAndWindow(
@@ -20,4 +33,10 @@ export class Context {
     this.history.add(msg, tokens)
     return this.getWindow(maxTokens)
   }
+}
+
+function sum(values: readonly number[]): number {
+  let total = 0
+  for (const v of values) total += v
+  return total
 }

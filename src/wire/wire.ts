@@ -50,13 +50,14 @@ export class Wire {
     const agents = new AgentsWire(tools, catalog).initialize()
     const logger = new ConsoleLogger('eventbus')
     const eventStore = new FileEventStore(`${sessionDir}/events/${this.sessionId}.jsonl`)
+    const eventBusWire = new EventBusWire(logger, eventStore, this.sessionId)
+    this.eventBus = eventBusWire.initialize()
     const { context, history } = new HistoryWire(
       this.config,
       this.sessionId,
       this.paths,
+      this.eventBus,
     ).initialize()
-    const eventBusWire = new EventBusWire(logger, eventStore)
-    this.eventBus = eventBusWire.initialize()
 
     const runtimeConfig: RuntimeConfig = {
       defaultModelId: this.config.get('defaultModelId'),
