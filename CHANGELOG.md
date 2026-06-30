@@ -2,6 +2,20 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Open (carry-over to next session)
+
+**Library/SDK embeddability — STRATEGY §2.3, second half.** ADR-009 closed the "run from outside the package" half (the CLI is now safe to launch from any directory). The "import as a library" half is still open. To unblock `import { Wire } from 'agent-runtime'` from a third-party project, resolve these blockers in order:
+
+1. **Build story for the `bin`.** `package.json` `bin` points to `./src/index.ts` with a `node --import tsx/esm` shebang. Consumers must install `tsx` to run the CLI globally. Two options:
+   - Ship a built `dist/cli.js` and point `bin` there. Requires a working `tsc -p tsconfig.build.json` plus a `prepublishOnly`/`prepare` script.
+   - Document the `tsx` peer dependency in `README.md` and add `tsx` to `peerDependencies`.
+2. **Add a `prepublishOnly` script** that runs `pnpm build` before publish. Today `prepare` only runs `husky`.
+3. **Define an `exports` map** in `package.json`. Today consumers cannot import the package cleanly because every internal module is reached through `@core/...` / `@adapters/...` path aliases. Pick a stable public surface (`Wire`, `Loop`, `RuntimeConfig`, the public types) and expose it under `agent-runtime`.
+4. **Document the public API.** JSDoc on the exposed surface, a `docs/api/` section, and a `MIGRATION.md` for breaking changes. The current hexagon makes it cheap to mark internals (`@internal` JSDoc tag or a sub-path like `agent-runtime/internal/...`).
+5. **Adopt semver discipline.** Pick a `0.x` or `1.x` starting point, write a `CHANGELOG.md` policy (Keep a Changelog is already in use), and decide a deprecation window. The "stay GitHub-only vs publish to npm" question in STRATEGY's open questions can be answered alongside this.
+
+A reasonable next-session scope: items 1 + 3 + 4 in one sitting, with item 2 as a one-liner and item 5 deferred to the first publish.
+
 ## Phase 19 — Runtime paths separation (~1 session)
 
 - `RuntimePaths` port in `@core/paths/runtime_paths_interface.ts`: separates "runtime home" (package assets) from "project target" (`process.cwd()`, the agent's exploration target).

@@ -85,6 +85,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - **ContextManager strategies**: evaluate sliding window, hybrid summary, relevance-based, role-aware
 - **Identity system evolution**: auto-inject into system prompt or pipeline step (ADR-006)
 - **Cache evolution**: checkpointing + resume, LLM response cache (ADR-003)
+- **Library/SDK embeddability (STRATEGY §2.3 second half)**: ADR-009 closed the "run from outside the package" half. The "import as a library" half is open. See "Open (carry-over)" in `CHANGELOG.md` for the concrete blockers.
 
 ## History
 
