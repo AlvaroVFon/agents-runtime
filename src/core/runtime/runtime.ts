@@ -195,6 +195,26 @@ export class Runtime {
     this.history.add({ role: Role.USER, content: task })
   }
 
+  pause(): void {
+    if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
+      throw new Error('Runtime is not running')
+    }
+    const prevStatus = this.stateMachine.getState().status
+    this.stateMachine.setPaused()
+    this.emitStatusTransition(prevStatus)
+    this.eventBus.emit(EventType.RUNTIME_PAUSE, {}, this.eventContext)
+  }
+
+  resume(): void {
+    if (this.stateMachine.getState().status !== RuntimeStatus.PAUSED) {
+      throw new Error('Runtime is not paused')
+    }
+    const prevStatus = this.stateMachine.getState().status
+    this.stateMachine.setRunning()
+    this.emitStatusTransition(prevStatus)
+    this.eventBus.emit(EventType.RUNTIME_RESUME, {}, this.eventContext)
+  }
+
   getParsedOutput(): string | null {
     return this.parsedOutput
   }
@@ -241,6 +261,7 @@ export class Runtime {
     const prevStatus = this.stateMachine.getState().status
     this.stateMachine.setError()
     this.emitStatusTransition(prevStatus)
+    this.eventBus.emit(EventType.RUNTIME_ERROR, { error: new Error(message) }, this.eventContext)
     throw new Error(message)
   }
 
@@ -252,6 +273,7 @@ export class Runtime {
       { key: 'status', previous: prevStatus, next: newStatus },
       this.eventContext,
     )
+    this.eventBus.emit(EventType.RUNTIME_STATUS, { status: newStatus }, this.eventContext)
   }
 
   private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
@@ -266,6 +288,7 @@ export class Runtime {
       {
         modelId: model.modelId,
         durationMs: Date.now() - modelStart,
+        usage: response.usage,
       },
       this.eventContext,
     )

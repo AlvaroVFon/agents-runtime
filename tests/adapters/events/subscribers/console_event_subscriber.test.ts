@@ -96,7 +96,11 @@ describe('ConsoleEventSubscriber', () => {
   it('logs model:response with duration', () => {
     buildSubscriber()
 
-    bus.emit(EventType.MODEL_RESPONSE, { modelId: 'llama3:latest', durationMs: 1234 })
+    bus.emit(EventType.MODEL_RESPONSE, {
+      modelId: 'llama3:latest',
+      durationMs: 1234,
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    })
 
     const msg = firstInfo()
     assert.ok(msg.includes('model:response'))
@@ -221,7 +225,11 @@ describe('ConsoleEventSubscriber', () => {
 
     bus.emit(EventType.RUNTIME_START, { agentName: 'test' })
     bus.emit(EventType.MODEL_REQUEST, { modelId: 'test' })
-    bus.emit(EventType.MODEL_RESPONSE, { modelId: 'test', durationMs: 100 })
+    bus.emit(EventType.MODEL_RESPONSE, {
+      modelId: 'test',
+      durationMs: 100,
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    })
 
     assert.strictEqual(infoCalls().length, 3)
   })
