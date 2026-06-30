@@ -9,6 +9,7 @@ export class StatsCollector {
   toolTotalLatency = 0
   toolErrors = 0
   iterations = 0
+  agentSwitches = 0
   startTime: number | null = null
   private readonly registry: EventHandlerRegistry
 
@@ -19,6 +20,9 @@ export class StatsCollector {
       })
       .on(EventType.AGENT_STEP, () => {
         this.iterations++
+      })
+      .on(EventType.AGENT_SWITCH, () => {
+        this.agentSwitches++
       })
       .on(EventType.MODEL_RESPONSE, (e) => {
         this.modelCalls++

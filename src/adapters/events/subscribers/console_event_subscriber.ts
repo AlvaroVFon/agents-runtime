@@ -11,9 +11,21 @@ export class ConsoleEventSubscriber {
         const p = e.payload as EventPayloads[typeof EventType.RUNTIME_START]
         this.print(e, `▶ runtime:start [${p.agentName}]`)
       })
+      .on(EventType.AGENT_START, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.AGENT_START]
+        this.print(e, `  agent:start [${p.agentName}]`)
+      })
       .on(EventType.AGENT_STEP, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.AGENT_STEP]
         this.print(e, `  agent:step #${p.step} | ${p.action} [${p.agentName}]`)
+      })
+      .on(EventType.AGENT_SWITCH, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.AGENT_SWITCH]
+        this.print(e, `  agent:switch ${p.from} → ${p.to}`)
+      })
+      .on(EventType.AGENT_COMPLETE, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.AGENT_COMPLETE]
+        this.print(e, `  agent:complete [${p.agentName}] (${p.stopReason})`)
       })
       .on(EventType.RUNTIME_STOP, (e) => this.print(e, '■ runtime:stop'))
       .on(EventType.MODEL_REQUEST, (e) => {

@@ -42,6 +42,11 @@ export class Runtime {
     this.executionContext.reset(this.config)
     this.stateMachine.start(agentName, task, modelId)
     this.eventBus.emit(EventType.RUNTIME_START, { agentName }, this.eventContext)
+    this.eventBus.emit(
+      EventType.AGENT_START,
+      { sessionId: this.executionContext.sessionId, agentName, task },
+      this.eventContext,
+    )
 
     this.history.add({ role: Role.USER, content: task })
   }
@@ -84,8 +89,18 @@ export class Runtime {
       throw new Error('Runtime is not running')
     }
 
-    this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
     const finalState = this.stateMachine.getState()
+    this.eventBus.emit(
+      EventType.AGENT_COMPLETE,
+      {
+        sessionId: this.executionContext.sessionId,
+        agentName: finalState.agentName ?? '',
+        totalSteps: finalState.currentIteration,
+        stopReason,
+      },
+      this.eventContext,
+    )
+    this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
     const finalOutput = this.parsedOutput ?? output
@@ -110,9 +125,19 @@ export class Runtime {
     }
 
     this.executionContext.cancel()
+    const finalState = this.stateMachine.getState()
+    this.eventBus.emit(
+      EventType.AGENT_COMPLETE,
+      {
+        sessionId: this.executionContext.sessionId,
+        agentName: finalState.agentName ?? '',
+        totalSteps: finalState.currentIteration,
+        stopReason: StopReason.CANCELLED,
+      },
+      this.eventContext,
+    )
     this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
 
-    const finalState = this.stateMachine.getState()
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
     this.stateMachine.setIdle()
@@ -133,7 +158,18 @@ export class Runtime {
       this.stateMachine.setError()
       throw new Error(`Agent '${agentName}' not found`)
     }
+    const previousAgent = this.stateMachine.getState().agentName ?? ''
     this.stateMachine.switchAgent(agentName, task)
+    this.eventBus.emit(
+      EventType.AGENT_SWITCH,
+      {
+        sessionId: this.executionContext.sessionId,
+        from: previousAgent,
+        to: agentName,
+        task,
+      },
+      this.eventContext,
+    )
     this.history.add({ role: Role.USER, content: task })
   }
 

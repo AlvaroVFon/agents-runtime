@@ -11,6 +11,7 @@ export enum EventType {
   AGENT_START = 'agent:start',
   AGENT_STEP = 'agent:step',
   AGENT_COMPLETE = 'agent:complete',
+  AGENT_SWITCH = 'agent:switch',
   AGENT_ERROR = 'agent:error',
 
   WORKFLOW_START = 'workflow:start',
@@ -54,9 +55,15 @@ export interface EventPayloads extends Record<string, unknown> {
   [EventType.TOOL_START]: { toolName: string; args: Record<string, unknown> }
   [EventType.TOOL_COMPLETE]: { toolName: string; durationMs: number }
   [EventType.TOOL_ERROR]: { toolName: string; error: Error }
-  [EventType.AGENT_START]: { sessionId: string }
+  [EventType.AGENT_START]: { sessionId: string; agentName: string; task: string }
   [EventType.AGENT_STEP]: { step: number; action: string; agentName: string }
-  [EventType.AGENT_COMPLETE]: { sessionId: string; totalSteps: number }
+  [EventType.AGENT_COMPLETE]: {
+    sessionId: string
+    agentName: string
+    totalSteps: number
+    stopReason: string
+  }
+  [EventType.AGENT_SWITCH]: { sessionId: string; from: string; to: string; task: string }
   [EventType.AGENT_ERROR]: { sessionId: string; error: Error }
   [EventType.WORKFLOW_START]: { workflowId: string }
   [EventType.WORKFLOW_STEP_START]: { workflowId: string; step: string }
