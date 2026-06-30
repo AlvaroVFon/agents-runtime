@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Tool } from '@core/tool/tool_interface.js'
+import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 import { AssumeIdentityTool } from '@core/tool/assume_identity_tool.js'
 import { LoadIdentitySectionTool } from '@core/tool/load_identity_section_tool.js'
 import { FileIdentityRegistry } from '@adapters/identities/file_identity_registry.js'
@@ -14,10 +15,15 @@ export interface IdentitiesArtifacts {
 }
 
 export class IdentitiesWire {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly paths: RuntimePaths,
+  ) {}
 
   initialize(): IdentitiesArtifacts {
-    const identitiesDir = this.config.get('identitiesDir')
+    const configured = this.config.get('identitiesDir')
+    const identitiesDir =
+      configured && configured !== this.paths.identitiesDir ? configured : this.paths.identitiesDir
     const registry = new FileIdentityRegistry(identitiesDir)
     const tools: Tool[] = [new AssumeIdentityTool(registry), new LoadIdentitySectionTool(registry)]
     const catalog = this.buildCatalogSync(identitiesDir)

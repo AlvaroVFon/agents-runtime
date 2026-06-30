@@ -6,10 +6,12 @@ import { tmpdir } from 'node:os'
 
 import { SessionWire } from '@/wire/session_wire.js'
 import { DefaultConfigService } from '@adapters/config/config_service.js'
+import { FilePaths } from '@adapters/paths/file_paths.js'
 
 describe('SessionWire', () => {
   let rootDir: string
   let config: DefaultConfigService
+  let paths: FilePaths
 
   beforeEach(async () => {
     rootDir = join(
@@ -17,7 +19,8 @@ describe('SessionWire', () => {
       `session_wire_test_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     )
     await mkdir(rootDir, { recursive: true })
-    config = new DefaultConfigService({ sessionsDir: join(rootDir, 'sessions') })
+    paths = new FilePaths({ sessionsDir: join(rootDir, 'sessions') })
+    config = new DefaultConfigService(paths, { sessionsDir: join(rootDir, 'sessions') })
   })
 
   afterEach(async () => {
@@ -25,7 +28,7 @@ describe('SessionWire', () => {
   })
 
   it('returns a sessionId and the configured sessionDir', () => {
-    const wire = new SessionWire(config)
+    const wire = new SessionWire(config, paths)
     const { sessionId, sessionDir } = wire.initialize()
 
     assert.strictEqual(typeof sessionId, 'string')
@@ -34,7 +37,7 @@ describe('SessionWire', () => {
   })
 
   it('sessionId matches the timestamp pattern YYYYMMDD-HHMMSS', () => {
-    const wire = new SessionWire(config)
+    const wire = new SessionWire(config, paths)
     const { sessionId } = wire.initialize()
     assert.match(sessionId, /^\d{8}-\d{6}$/)
   })

@@ -1,4 +1,5 @@
-process.loadEnvFile()
+import { FilePaths, type FilePathsOptions } from '@adapters/paths/file_paths.js'
+import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 import { Runtime } from '@core/runtime/runtime.js'
 import { ExecutionContext } from '@core/runtime/execution_context.js'
 import type { RuntimeConfig } from '@core/runtime/runtime_interfaces.js'
@@ -18,27 +19,40 @@ import { IdentitiesWire } from '@/wire/identities_wire.js'
 
 export interface WireConfig {
   configPath?: string
+  paths?: FilePathsOptions
 }
 
 export class Wire {
   readonly sessionId: string
   readonly config: ConfigService
+  readonly paths: RuntimePaths
 
   private readonly runtime: Runtime
 
   constructor(wireConfig: WireConfig = {}) {
-    this.config = new DefaultConfigService(undefined, wireConfig.configPath)
+    this.paths = new FilePaths(wireConfig.paths ?? {})
 
-    const { sessionId, sessionDir } = new SessionWire(this.config).initialize()
+    process.loadEnvFile(this.paths.envFile)
+
+    this.config = new DefaultConfigService(this.paths, undefined, wireConfig.configPath)
+
+    const { sessionId, sessionDir } = new SessionWire(this.config, this.paths).initialize()
     this.sessionId = sessionId
 
-    const { tools: identityTools, catalog } = new IdentitiesWire(this.config).initialize()
+    const { tools: identityTools, catalog } = new IdentitiesWire(
+      this.config,
+      this.paths,
+    ).initialize()
     const tools = new ToolsWire(identityTools).initialize()
     const providers = new ProvidersWire(this.config).initialize()
     const agents = new AgentsWire(tools, catalog).initialize()
     const logger = new ConsoleLogger('eventbus')
     const eventStore = new FileEventStore(`${sessionDir}/events/${this.sessionId}.jsonl`)
-    const { context, history } = new HistoryWire(this.config, this.sessionId).initialize()
+    const { context, history } = new HistoryWire(
+      this.config,
+      this.sessionId,
+      this.paths,
+    ).initialize()
     const eventBusWire = new EventBusWire(logger, eventStore)
     const eventBus = eventBusWire.initialize()
 

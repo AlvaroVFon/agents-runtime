@@ -1,31 +1,39 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import type { Config, ConfigService } from '@core/config/config_interface.js'
+import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 
-const CONFIG_FILE = 'config.json'
+const FALLBACK: Omit<Config, 'sessionsDir' | 'identitiesDir' | 'historyPath' | 'logsDir'> = {
+  defaultModelId: 'deepseek-v4-flash',
+  maxIterations: 50,
+  openaiApiKey: process.env.OPENAI_API_KEY || '',
+  openaiBaseUrl: process.env.OPENAI_BASE_URL || '',
+  ollamaBaseUrl: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
+  bashDefaultTimeout: 30_000,
+  bashMaxTimeout: 300_000,
+  bashMaxBuffer: 1_048_576,
+  eventStoreMax: 1_000,
+  eventBusMaxListeners: 100,
+}
 
-function defaults(): Config {
+function internalPaths(
+  paths: RuntimePaths,
+): Pick<Config, 'sessionsDir' | 'identitiesDir' | 'historyPath' | 'logsDir'> {
   return {
-    defaultModelId: 'deepseek-v4-flash',
-    maxIterations: 50,
-    sessionsDir: 'sessions',
-    openaiApiKey: process.env.OPENAI_API_KEY || '',
-    openaiBaseUrl: process.env.OPENAI_BASE_URL || '',
-    ollamaBaseUrl: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
-    bashDefaultTimeout: 30_000,
-    bashMaxTimeout: 300_000,
-    bashMaxBuffer: 1_048_576,
-    eventStoreMax: 1_000,
-    eventBusMaxListeners: 100,
-    historyPath: 'logs/history.jsonl',
-    identitiesDir: 'identities',
+    sessionsDir: paths.sessionsDir,
+    identitiesDir: paths.identitiesDir,
+    historyPath: `${paths.logsDir}/history.jsonl`,
+    logsDir: paths.logsDir,
   }
 }
 
 export class DefaultConfigService implements ConfigService {
   private config: Config
 
-  constructor(overrides?: Partial<Config>, configPath?: string) {
+  constructor(
+    private readonly paths: RuntimePaths,
+    overrides?: Partial<Config>,
+    configPath?: string,
+  ) {
     this.config = this.resolve(overrides, configPath)
   }
 
@@ -42,10 +50,10 @@ export class DefaultConfigService implements ConfigService {
   }
 
   private resolve(overrides?: Partial<Config>, configPath?: string): Config {
-    const path = configPath ?? resolve(CONFIG_FILE)
+    const path = configPath ?? this.paths.configPath
     const fromFile = loadFile(path)
     const fromEnv = loadEnv()
-    return { ...defaults(), ...fromFile, ...fromEnv, ...overrides }
+    return { ...FALLBACK, ...fromFile, ...internalPaths(this.paths), ...fromEnv, ...overrides }
   }
 }
 
@@ -88,5 +96,3 @@ function loadEnv(): Partial<Config> {
 
   return config
 }
-
-export const config = new DefaultConfigService()

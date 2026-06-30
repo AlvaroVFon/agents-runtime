@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { ToolsWire } from '@/wire/tools_wire.js'
 import { IdentitiesWire } from '@/wire/identities_wire.js'
 import { DefaultConfigService } from '@adapters/config/config_service.js'
+import { FilePaths } from '@adapters/paths/file_paths.js'
 import { ToolName } from '@core/tool/tool_types.js'
 
 describe('IdentitiesWire', () => {
@@ -38,8 +39,9 @@ describe('IdentitiesWire', () => {
       'utf-8',
     )
 
-    const config = new DefaultConfigService({ identitiesDir: identityDir })
-    const wire = new IdentitiesWire(config)
+    const paths = new FilePaths({ identitiesDir: identityDir })
+    const config = new DefaultConfigService(paths)
+    const wire = new IdentitiesWire(config, paths)
     const { registry, tools } = wire.initialize()
 
     const names = await registry.list()
@@ -48,8 +50,9 @@ describe('IdentitiesWire', () => {
   })
 
   it('returns the two identity tools (assume_identity, load_identity_section)', () => {
-    const config = new DefaultConfigService({ identitiesDir: rootDir })
-    const wire = new IdentitiesWire(config)
+    const paths = new FilePaths({ identitiesDir: rootDir })
+    const config = new DefaultConfigService(paths)
+    const wire = new IdentitiesWire(config, paths)
     const { tools } = wire.initialize()
 
     const toolNames = tools.map((t) => t.name).sort()

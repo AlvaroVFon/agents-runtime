@@ -12,6 +12,7 @@ export interface Config {
   eventStoreMax: number
   eventBusMaxListeners: number
   identitiesDir: string
+  logsDir: string
 }
 
 export interface ConfigService {

@@ -1,4 +1,5 @@
 import type { ConfigService } from '@core/config/config_interface.js'
+import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 
 export interface SessionInfo {
   sessionId: string
@@ -12,14 +13,19 @@ export class SessionWire {
     return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
   })()
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly paths: RuntimePaths,
+  ) {}
 
   initialize(): SessionInfo {
-    const sessionDir = this.config.get('sessionsDir')
+    const sessionDir = this.paths.sessionsDir
+    const override = this.config.get('sessionsDir')
+    const effective = override !== this.paths.sessionsDir ? override : sessionDir
     console.log(`Session: ${this.sessionId}
-  config/ → ${sessionDir}
-  logs/   → ${sessionDir}/logs/
-  events/ → ${sessionDir}/events/`)
-    return { sessionId: this.sessionId, sessionDir }
+  config/ → ${effective}
+  logs/   → ${this.paths.logsDir}
+  events/ → ${this.paths.sessionsDir}/events/`)
+    return { sessionId: this.sessionId, sessionDir: effective }
   }
 }

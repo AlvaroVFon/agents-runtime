@@ -5,6 +5,7 @@ import { AgentsWire } from '@/wire/agents_wire.js'
 import { ToolsWire } from '@/wire/tools_wire.js'
 import { IdentitiesWire } from '@/wire/identities_wire.js'
 import { DefaultConfigService } from '@adapters/config/config_service.js'
+import { FilePaths } from '@adapters/paths/file_paths.js'
 import { AgentName } from '@core/agent/agent_types.js'
 import { ToolName } from '@core/tool/tool_types.js'
 import { join } from 'node:path'
@@ -20,8 +21,9 @@ describe('AgentsWire (composition root path)', () => {
       `agents_wire_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     )
     await mkdir(identitiesDir, { recursive: true })
-    const config = new DefaultConfigService({ identitiesDir })
-    const { tools: identityTools } = new IdentitiesWire(config).initialize()
+    const paths = new FilePaths({ identitiesDir })
+    const config = new DefaultConfigService(paths)
+    const { tools: identityTools } = new IdentitiesWire(config, paths).initialize()
     tools = new ToolsWire(identityTools).initialize()
   })
 

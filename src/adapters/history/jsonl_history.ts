@@ -7,6 +7,7 @@ import type { Logger } from '@core/logger/logger_interface.js'
 import type { Message } from '@core/types/message_types.js'
 import type { History } from '@core/history/history_interface.js'
 import type { ConfigService } from '@core/config/config_interface.js'
+import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 
 interface JsonlHistoryEntry {
   ts: string
@@ -24,6 +25,7 @@ export class JsonlHistory implements History {
     private readonly logger: Logger,
     private readonly config: ConfigService,
     private readonly sessionId?: string,
+    private readonly paths?: RuntimePaths,
   ) {
     this.filePath_ = this.resolveFilePath()
   }
@@ -84,10 +86,10 @@ export class JsonlHistory implements History {
     const configured = this.config.get('historyPath')
     if (configured) return resolve(configured)
 
-    const sessionDir = this.config.get('sessionsDir')
-    if (!this.sessionId) return resolve(sessionDir, 'logs', 'unknown.jsonl')
+    const logsDir = this.paths?.logsDir ?? this.config.get('logsDir')
+    if (!this.sessionId) return resolve(logsDir, 'unknown.jsonl')
 
-    return resolve(sessionDir, 'logs', `${this.sessionId}.jsonl`)
+    return resolve(logsDir, `${this.sessionId}.jsonl`)
   }
 
   private getOrCreateStream(): ReturnType<typeof createWriteStream> {

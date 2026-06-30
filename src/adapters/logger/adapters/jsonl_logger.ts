@@ -15,6 +15,7 @@ export interface JsonlLoggerOptions {
   filePath?: string
   sessionId?: string
   module?: string
+  logsDir?: string
 }
 
 export class JsonlLogger implements Logger {
@@ -31,6 +32,8 @@ export class JsonlLogger implements Logger {
       this.filePath = resolve(options.filePath)
     } else if (options?.sessionId) {
       this.filePath = resolve(`logs/session_${options.sessionId}/events.jsonl`)
+    } else if (options?.logsDir) {
+      this.filePath = resolve(options.logsDir, 'agent-runtime.jsonl')
     } else {
       this.filePath = resolve('logs/agent-runtime.jsonl')
     }

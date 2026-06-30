@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 
 import { JsonlHistory } from '@adapters/history/jsonl_history.js'
 import { DefaultConfigService } from '@adapters/config/config_service.js'
+import { FilePaths } from '@adapters/paths/file_paths.js'
 import type { Logger } from '@core/logger/logger_interface.js'
 import { Role, type Message } from '@core/types/message_types.js'
 
@@ -24,12 +25,19 @@ function tmpPath(): string {
   )
 }
 
+function freshPaths(logsDir?: string): FilePaths {
+  return new FilePaths({
+    logsDir:
+      logsDir ?? join(tmpdir(), `jlh_logs_${Date.now()}_${Math.random().toString(36).slice(2)}`),
+  })
+}
+
 describe('JsonlHistory', () => {
   it('creates file on first add', async () => {
     const path = tmpPath()
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: path }),
+      new DefaultConfigService(freshPaths(), { historyPath: path }),
       'test-session',
     )
     history.add({ role: Role.USER, content: 'hello' }, 10)
@@ -46,7 +54,7 @@ describe('JsonlHistory', () => {
   it('adds and retrieves messages', () => {
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: tmpPath() }),
+      new DefaultConfigService(freshPaths(), { historyPath: tmpPath() }),
       'test-session',
     )
     const msg: Message = { role: Role.USER, content: 'hi' }
@@ -62,7 +70,7 @@ describe('JsonlHistory', () => {
   it('accumulates tokens and messages', () => {
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: tmpPath() }),
+      new DefaultConfigService(freshPaths(), { historyPath: tmpPath() }),
       'test-session',
     )
 
@@ -76,7 +84,7 @@ describe('JsonlHistory', () => {
   it('clear resets state', () => {
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: tmpPath() }),
+      new DefaultConfigService(freshPaths(), { historyPath: tmpPath() }),
       'test-session',
     )
     history.add({ role: Role.USER, content: 'x' }, 5)
@@ -90,7 +98,7 @@ describe('JsonlHistory', () => {
     const path = tmpPath()
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: path }),
+      new DefaultConfigService(freshPaths(), { historyPath: path }),
       'test-session',
     )
     history.add({ role: Role.USER, content: 'hello' }, 10)
@@ -118,7 +126,7 @@ describe('JsonlHistory', () => {
     const path = tmpPath()
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: path }),
+      new DefaultConfigService(freshPaths(), { historyPath: path }),
       'test-session',
     )
     history.add({ role: Role.USER, content: 'x' })
@@ -133,26 +141,28 @@ describe('JsonlHistory', () => {
   it('resolves path from configured historyPath', () => {
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: '/custom/path.jsonl' }),
+      new DefaultConfigService(freshPaths(), { historyPath: '/custom/path.jsonl' }),
       'test-session',
     )
     assert.strictEqual(history.filePath, '/custom/path.jsonl')
   })
 
-  it('resolves session path when historyPath is not set', () => {
+  it('resolves session path under paths.logsDir when historyPath is empty', () => {
+    const paths = freshPaths('/my-logs')
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: '', sessionsDir: '/my-sessions' }),
+      new DefaultConfigService(paths, { historyPath: '' }),
       'my-session',
     )
-    assert.ok(history.filePath.endsWith('/my-sessions/logs/my-session.jsonl'))
+    assert.ok(history.filePath.endsWith('/my-logs/my-session.jsonl'), `got: ${history.filePath}`)
   })
 
-  it('resolves unknown path when no sessionId', () => {
+  it('resolves unknown path under paths.logsDir when no sessionId', () => {
+    const paths = freshPaths('/some-logs')
     const history = new JsonlHistory(
       noopLogger,
-      new DefaultConfigService({ historyPath: '', sessionsDir: '/sessions' }),
+      new DefaultConfigService(paths, { historyPath: '' }),
     )
-    assert.ok(history.filePath.endsWith('/sessions/logs/unknown.jsonl'))
+    assert.ok(history.filePath.endsWith('/some-logs/unknown.jsonl'), `got: ${history.filePath}`)
   })
 })
