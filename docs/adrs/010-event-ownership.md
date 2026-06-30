@@ -74,6 +74,24 @@ When the loop calls `Runtime.finish()` on a successful review:
 
 The outer layer (Loop) announces first, the inner layer (Runtime) emits its events, then the outer layer announces completion. This makes the JSONL timeline read as: "workflow started → runtime started → ... → runtime stopped → workflow completed".
 
+### EventBus is a required dependency, not an optional convenience
+
+Every class in the runtime layer that emits events takes the
+`EventBus` as a **required** constructor parameter. There are no
+optional buses, no `NOOP_BUS` defaults, and no `eventBus?: EventBus`
+parameters. A class that emits events is committing to the
+event-driven architecture; a default that "swallows" events is a
+hiding pattern that turns the runtime timeline into a no-op
+without any warning at the call site.
+
+Production wiring (the `Wire` and its sub-wires) is required to
+pass the bus. Tests use the `makeEventBus()` helper from
+`tests/helpers/index.ts`, which returns a capturing or silent
+EventBus instance — same shape, no shortcuts. TypeScript catches
+every missing bus at the call site; the guardrail test
+(`tests/integration/event_ownership.test.ts`) catches every
+wrong-emitter at runtime.
+
 ### Guardrail test
 
 A new integration test (`tests/integration/event_ownership.test.ts`) instantiates the full `Wire` with a mock model, runs `PlanBuildReviewLoop.execute()`, and asserts that every emitted event was emitted by its declared owner. A single violation fails the test. This pins the matrix in CI.
@@ -167,3 +185,4 @@ The Runtime, Agent, Tool, and Model layers are unaffected. The plain `StepLoop` 
 
 - 2026-06-30: Initial draft and acceptance
 - 2026-06-30: Added "Runtime" definition (the runtime layer, not the Runtime class — includes Context). Added per-event ownership map. Documented the 3 events that were orphans and are now emitted (STATE\_\*, CONTEXT_TRIM) and the 5 still-open orphans (RUNTIME_STATUS, RUNTIME_ERROR, RUNTIME_PAUSE, RUNTIME_RESUME, AGENT_ERROR, plus MODEL_ERROR / MODEL_STREAM_CHUNK as low-priority).
+- 2026-06-30: Added the "EventBus is a required dependency" principle. The runtime layer's classes (`Context`, `PlanBuildReviewLoop`, `HistoryWire`) take the bus as a required parameter; no `NOOP_BUS` defaults, no `eventBus?: EventBus` shortcuts. The principle generalises: any class that emits events commits to the bus.

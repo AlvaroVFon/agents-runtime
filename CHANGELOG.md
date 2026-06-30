@@ -2,6 +2,58 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Tighten the EventBus contract — drop NOOP_BUS entirely
+
+The previous post-Phase 14 work made the bus optional in three
+runtime-layer classes (`Context`, `PlanBuildReviewLoop`,
+`HistoryWire`) and shipped a `NOOP_BUS` constant as a default. The
+default was a hiding pattern: a test or wire that omitted the bus
+would silently swallow every emitted event. The runtime timeline
+became a no-op without any warning at the call site.
+
+This session removes the hiding. Every runtime-layer class that
+emits events now takes the `EventBus` as a **required** constructor
+parameter. There is no `NOOP_BUS` constant anywhere in the
+codebase. The principle is captured in ADR-010 as a generalised
+rule: _fundamental infrastructure is not optional_.
+
+- `Context.eventBus: EventBus` (was `eventBus?: EventBus`). The
+  `if (this.eventBus && ...)` guard in `getWindow` is gone; the
+  bus is always present, the emit is unconditional.
+- `PlanBuildReviewLoop(runtime, eventBus, maxReviewCycles?)` (was
+  `(runtime, maxReviewCycles?, eventBus = NOOP_BUS)`). The `NOOP_BUS`
+  constant is deleted; the parameter order changed so the required
+  `eventBus` comes before the optional `maxReviewCycles`. The wire
+  updated to the new order.
+- `HistoryWire(config, sessionId, paths, eventBus)` (was
+  `eventBus?: EventBus`).
+
+Test cascade:
+
+- `tests/helpers/index.ts:makeContext(history, eventBus)` — bus
+  is required, no default. The 31 call sites across
+  `tests/core/runtime/*.test.ts` now pass `makeEventBus()`
+  explicitly.
+- `tests/core/context/context.test.ts` (4 sites) and
+  `context_events.test.ts` updated; the "no bus" test (which
+  asserted the loop does not crash without one) is replaced with
+  a test that uses a silent `makeEventBus()` — same behaviour
+  (loop runs), honest contract (bus is explicit).
+- `tests/core/loop/plan_build_review_loop.test.ts` (12 sites) and
+  `tests/integration/event_ownership.test.ts` (3 sites) updated
+  to the new parameter order.
+- `tests/wire/history_wire.test.ts` (3 sites) updated.
+
+The `makeContext` test helper returns a duck-typed object cast to
+`Context` with `as unknown as Context` — the duck-typed object
+does not declare the private `eventBus` field, and the real
+`Context` does. The cast is honest about the gap and is contained
+to test infrastructure.
+
+Test count: 567 (unchanged — same number of tests, all updated
+in place). Files touched: 3 production, 12 test files, 2 docs
+(ADR-010, this CHANGELOG).
+
 ## Orphan-event gap closure (post-Phase 14, ~1 session)
 
 Closed the last three orphan events that the enum declared but no
