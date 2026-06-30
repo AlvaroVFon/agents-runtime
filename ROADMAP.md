@@ -67,6 +67,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-006: Identities — Swappable Reasoning Profiles (Accepted)
 - ADR-007: Output Strategy — Polymorphic Validation via Strategy (Accepted)
 - ADR-009: Runtime Home and Project Target — Separated Path Resolution (Accepted)
+- ADR-010: Event Ownership — Strict Per-Layer Emission Matrix (Accepted)
 
 ## Learnings
 
