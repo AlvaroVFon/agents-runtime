@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 13, 16, 19 complete — Next: Phase 14 | **Estimate**: ~25-27 sessions
+**State**: Phases 13, 16, 17, 19 complete · Phase 14 in progress | **Estimate**: ~25-27 sessions
 
 ## Stack
 
@@ -27,14 +27,14 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | 11  | Tool safety guardrails             | ~1       | 4            | ✅    |
 | 12  | Tool contract fixes                | ~1       | 4, 8         | ✅    |
 | 13  | Deterministic agent output         | ~2       | 7, 8, 11     | ✅    |
-| 14  | Agentic loop pipeline              | ~2       | 13           | ⬜    |
+| 14  | Agentic loop pipeline              | ~2       | 13           | 🟡    |
 | 15  | Observability (Tracing + Metrics)  | ~1-2     | 14           | ⬜    |
 | 16  | Identity system (patterns)         | ~2       | 4, 12        | ✅    |
-| 17  | Tool result cache                  | ~1       | 4, 8, 12     | ⬜    |
+| 17  | Plan step complexity               | ~1       | 13           | ✅    |
 | 18  | Session management                 | ~2       | 8, 12        | ⬜    |
 | 19  | Runtime paths separation           | ~1       | 8, 10, 16    | ✅    |
 
-**Order**: 13 → 14 → 15 (chain). 17, 18 parallelizable after 13.
+**Order**: 13 → 14 → 15 (chain). 18 parallelizable after 13.
 
 ## Components
 
@@ -75,10 +75,10 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                                | Detail                                                          |
-| -------- | ----------------------------------- | --------------------------------------------------------------- |
-| 1        | **Phase 14: Agentic loop pipeline** | ReviewLoop as first-class citizen. WORKFLOW\_\* events emitted. |
-| 2        | **Real E2E test**                   | `pnpm start` with local Ollama, validate Plan→Build→Review.     |
+| Priority | Task                                   | Detail                                                                               |
+| -------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1        | **Phase 14: emit WORKFLOW\_\* events** | Loop emits workflow events. Strict ownership matrix (ADR-010). Console+Stats update. |
+| 2        | **Event ownership integration test**   | Integration test pinning the matrix: who emits what, never.                          |
 
 ## Investigations
 
@@ -91,6 +91,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 | Task                             | Phase |
 | -------------------------------- | ----- |
+| Plan step complexity             | 17    |
 | Runtime paths separation         | 19    |
 | Identity system (PatternLibrary) | 16    |
 | Output Strategy Pattern          | 13    |
