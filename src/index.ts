@@ -1,3 +1,4 @@
+#!/usr/bin/env -S node --import tsx/esm
 import { CliProgram } from '@/app/cli/program.js'
 
 async function main() {

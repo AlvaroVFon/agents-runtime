@@ -10,12 +10,20 @@ The runtime is organized as concentric rings. The **runtime** sits at
 the center. The **wiring layer** (composition root) connects
 infrastructure concerns (config, sessions, history, events) to the
 runtime. **Adapters** implement the ports. **Core** defines the
-contracts.
+contracts. **Application** (`src/app/`) is the outermost layer —
+the CLI that drives the core.
 
 ```mermaid
 flowchart TB
-    subgraph CLI["CLI entry point — src/index.ts"]
-        Entry[parseArgs + main]
+    subgraph CLI["CLI entry — src/index.ts"]
+        Entry[agent-runtime<br/>shebang + CliProgram.parse]
+    end
+
+    subgraph App["Application layer — src/app/cli/"]
+        Program[CliProgram]
+        Fmt[ResultFormatter]
+        Run[RunCommand]
+        Pipeline[PipelineCommand]
     end
 
     subgraph Wire["Composition root — src/wire/"]
@@ -60,7 +68,13 @@ flowchart TB
         Step[StepLoop]
     end
 
-    Entry --> WireMain
+    Entry --> Program
+    Program --> Run
+    Program --> Pipeline
+    Program --> Fmt
+
+    Run --> WireMain
+    Pipeline --> WireMain
     WireMain --> ProvidersWire
     WireMain --> ToolsWire
     WireMain --> AgentsWire
@@ -108,7 +122,12 @@ flowchart TB
   any core type. May not import from `wire/`.
 - **`wire/`** is the composition root. May import from any layer.
   Nothing imports from `wire/`.
-- **`src/index.ts`** is the only file that imports from `wire/`.
+- **`app/`** is the application layer. Imports from `wire/` and
+  `core/`. Owns the user-facing interface (CLI, future TUI, etc.).
+- **`src/index.ts`** is the thin entry point. Uses `#!/usr/bin/env -S node
+  --import tsx/esm` as shebang so the binary works via `bin` field in
+  `package.json`. The `bin` field points to the source file (`./src/index.ts`) —
+  tsx handles transpilation and path alias resolution at runtime.
 
 These rules are not enforced by tooling — they're enforced by review
 and the architectural decisions captured in the ADRs.

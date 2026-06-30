@@ -21,6 +21,9 @@
     "type": "git",
     "url": "https://github.com/AlvaroVFon/agent-runtime.git"
   },
+  "bin": {
+    "agent-runtime": "./src/index.ts"
+  },
   "files": [
     "dist",
     "identities",
