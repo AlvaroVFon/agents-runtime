@@ -17,7 +17,7 @@ export class EventBusWire {
   }
 
   private wireSubscribers(bus: EventBusAdapter): void {
-    new ConsoleEventSubscriber(bus)
+    new ConsoleEventSubscriber(bus, this.logger)
     new StatsCollector(bus)
   }
 }
