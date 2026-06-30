@@ -2,6 +2,25 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Phase 14 — Agentic loop pipeline (closed, ~2 sessions)
+
+Closed the partial work from earlier in the phase by emitting the
+missing `WORKFLOW_*` events and adding the AGENT\_\* events that the
+enum declared but no code emitted.
+
+- `Runtime.start()` emits `AGENT_START` (with `agentName`, `task`) after `RUNTIME_START`.
+- `Runtime.finish()` and `Runtime.stop()` emit `AGENT_COMPLETE` (with `agentName`, `totalSteps`, `stopReason`) before `RUNTIME_STOP`.
+- `Runtime.switchAgent()` captures the previous agent name and emits new `AGENT_SWITCH` (with `from`, `to`, `task`). Closes the silent-transition gap (Learning 003).
+- `PlanBuildReviewLoop` takes an optional `EventBus` (3rd constructor param, default no-op) and emits `WORKFLOW_START`, `WORKFLOW_STEP_START`/`DONE` (one pair per stage), `WORKFLOW_COMPLETE`, and `WORKFLOW_ERROR` around its calls to the Runtime. Generates a fresh `workflowId` (`randomUUID()`) per `execute()` and correlates by `sessionId` via `Runtime.getSessionId()` (new public getter).
+- `Runtime.getSessionId()` added so the Loop can embed the session id in its `EventContext` for cross-layer correlation.
+- `ConsoleEventSubscriber` renders `AGENT_START`/`AGENT_SWITCH`/`AGENT_COMPLETE` and all five `WORKFLOW_*`. `StatsCollector` gains `agentSwitches` and `workflowSteps` counters shown in the final summary.
+- ADR-010 written: strict per-layer emission matrix. Runtime owns `RUNTIME_*`, `STATE_*`, `MODEL_*`, `TOOL_*`, `CONTEXT_TRIM`, all 5 `AGENT_*`. Any `Loop` owns `WORKFLOW_*`. Subscribers are pure (read-only).
+- `tests/integration/event_ownership.test.ts` pins the matrix end-to-end: monkey-patches `bus.emit` to inspect the JS call stack and asserts the loop never emits non-`WORKFLOW_*` and the Runtime never emits `WORKFLOW_*`. Also asserts the documented emission order (WORKFLOW_START before RUNTIME_START, AGENT_START after RUNTIME_START, WORKFLOW_COMPLETE before RUNTIME_STOP) and that FileEventStore captures every emit (no in-memory vs disk drift).
+- `tests/integration/real_ollama.test.ts` opt-in E2E smoke test against a local Ollama + a small model. Skips by default; activated with `E2E_REAL_OLLAMA=1 E2E_OLLAMA_MODEL=<model>`. Trivial task ("reply pong") so any small model passes.
+- `docs/workflows/plan_build_review_loop.md` (minimal) + `plan_build_review_loop.reference.md` (long-form event sequence, config, edge cases).
+- Learning 003 written: the AGENT_SWITCH gap and why it mattered.
+- Test count: 506 → 550 (+44). Files touched: `src/core/events/types.ts`, `src/core/runtime/runtime.ts`, `src/core/loop/plan_build_review_loop.ts`, `src/adapters/events/subscribers/{console,stats}_*.ts`, `src/wire/wire.ts`, plus the new tests/docs/ADR.
+
 ## Open (carry-over to next session)
 
 **Library/SDK embeddability — STRATEGY §2.3, second half.** ADR-009 closed the "run from outside the package" half (the CLI is now safe to launch from any directory). The "import as a library" half is still open. To unblock `import { Wire } from 'agent-runtime'` from a third-party project, resolve these blockers in order:

@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 13, 16, 17, 19 complete · Phase 14 in progress | **Estimate**: ~25-27 sessions
+**State**: Phases 13, 14, 16, 17, 19 complete | **Estimate**: ~25-27 sessions
 
 ## Stack
 
@@ -27,7 +27,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | 11  | Tool safety guardrails             | ~1       | 4            | ✅    |
 | 12  | Tool contract fixes                | ~1       | 4, 8         | ✅    |
 | 13  | Deterministic agent output         | ~2       | 7, 8, 11     | ✅    |
-| 14  | Agentic loop pipeline              | ~2       | 13           | 🟡    |
+| 14  | Agentic loop pipeline              | ~2       | 13           | ✅    |
 | 15  | Observability (Tracing + Metrics)  | ~1-2     | 14           | ⬜    |
 | 16  | Identity system (patterns)         | ~2       | 4, 12        | ✅    |
 | 17  | Plan step complexity               | ~1       | 13           | ✅    |
@@ -77,10 +77,10 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                                   | Detail                                                                               |
-| -------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
-| 1        | **Phase 14: emit WORKFLOW\_\* events** | Loop emits workflow events. Strict ownership matrix (ADR-010). Console+Stats update. |
-| 2        | **Event ownership integration test**   | Integration test pinning the matrix: who emits what, never.                          |
+| Priority | Task                             | Detail                                                               |
+| -------- | -------------------------------- | -------------------------------------------------------------------- |
+| 1        | **Phase 15: Observability**      | Tracing + Metrics. Depends on the WORKFLOW\_\* timeline from 14.     |
+| 2        | **Phase 18: Session management** | Multi-Runtime, isolated sessions, session resume. See STRATEGY §2.6. |
 
 ## Investigations
 
