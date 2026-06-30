@@ -1,7 +1,6 @@
 {
   "defaultModelId": "deepseek-v4-flash",
   "maxIterations": 50,
-  "sessionsDir": "sessions",
   "openaiApiKey": "",
   "openaiBaseUrl": "",
   "ollamaBaseUrl": "http://127.0.0.1:11434",

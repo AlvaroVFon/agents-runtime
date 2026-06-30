@@ -90,9 +90,6 @@ function loadEnv(): Partial<Config> {
   if (process.env.HISTORY_PATH) {
     config.historyPath = process.env.HISTORY_PATH
   }
-  if (process.env.IDENTITIES_DIR) {
-    config.identitiesDir = process.env.IDENTITIES_DIR
-  }
 
   return config
 }
