@@ -8,6 +8,7 @@ import { HistoryWire } from '@/wire/history_wire.js'
 import { DefaultConfigService } from '@adapters/config/config_service.js'
 import { FilePaths } from '@adapters/paths/file_paths.js'
 import { Role } from '@core/types/message_types.js'
+import { makeEventBus } from '@/tests/helpers/index.js'
 
 describe('HistoryWire', () => {
   let rootDir: string
@@ -35,7 +36,7 @@ describe('HistoryWire', () => {
   })
 
   it('returns a context and a history', () => {
-    const wire = new HistoryWire(config, 'test-session', paths)
+    const wire = new HistoryWire(config, 'test-session', paths, makeEventBus())
     const result = wire.initialize()
 
     assert.ok(result.context)
@@ -43,7 +44,7 @@ describe('HistoryWire', () => {
   })
 
   it('appends messages via the history adapter', () => {
-    const wire = new HistoryWire(config, 'append-session', paths)
+    const wire = new HistoryWire(config, 'append-session', paths, makeEventBus())
     const { history } = wire.initialize()
 
     history.add({ role: Role.USER, content: 'hello' })
@@ -53,7 +54,7 @@ describe('HistoryWire', () => {
   })
 
   it('keeps the same sessionId-derived path in both context and history', () => {
-    const wire = new HistoryWire(config, 'session-xyz', paths)
+    const wire = new HistoryWire(config, 'session-xyz', paths, makeEventBus())
     const { history } = wire.initialize()
 
     assert.ok(history.filePath.includes('history.jsonl'))

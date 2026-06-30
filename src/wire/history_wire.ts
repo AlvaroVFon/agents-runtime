@@ -16,7 +16,7 @@ export class HistoryWire {
     private readonly config: ConfigService,
     private readonly sessionId: string,
     private readonly paths: RuntimePaths,
-    private readonly eventBus?: EventBus,
+    private readonly eventBus: EventBus,
   ) {}
 
   initialize(): HistoryContext {
