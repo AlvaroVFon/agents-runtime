@@ -1,5 +1,4 @@
 import type { Agent } from '@/core/agent/agent.interface.js'
-import { parseOutput } from '@/core/agent/output_parser.js'
 import type { Context } from '@/core/context/context.js'
 import type { EventBus, EventContext } from '@/core/events/event_bus.interface.js'
 import { EventType } from '@/core/events/types.js'
@@ -232,7 +231,7 @@ export class Runtime {
       return { toolResults, shouldContinue: true, stopReason: null }
     }
 
-    const parseResult = parseOutput(response.content, agent.outputKind)
+    const parseResult = agent.parseOutput(response.content)
     if (parseResult.success) {
       this.parsedOutput = JSON.stringify(parseResult.data)
       return { toolResults: [], shouldContinue: false, stopReason: StopReason.COMPLETED }

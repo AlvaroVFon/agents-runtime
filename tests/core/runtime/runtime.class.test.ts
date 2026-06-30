@@ -14,6 +14,7 @@ import { HealthStatus } from '@/core/provider/types.js'
 import type { Model } from '@/core/model/model.interface.js'
 import { FinishReason } from '@/core/model/types.js'
 import { OutputKind } from '@/core/agent/agent.types.js'
+import { OutputParser } from '@/core/agent/output_parser.js'
 
 function createMockProvider(): Provider {
   const getModel = async (): Promise<Model> => ({
@@ -44,6 +45,8 @@ function createMockProvider(): Provider {
 }
 
 function createMockAgent(name = 'test-agent'): Agent {
+  const outputParser = new OutputParser()
+
   return {
     name,
     system: '',
@@ -56,6 +59,7 @@ function createMockAgent(name = 'test-agent'): Agent {
       finishReason: FinishReason.STOP,
       modelId: 'mock',
     }),
+    parseOutput: (content: string) => outputParser.parse(content, OutputKind.GENERAL),
   }
 }
 

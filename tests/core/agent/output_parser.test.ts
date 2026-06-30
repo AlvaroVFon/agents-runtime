@@ -2,8 +2,10 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { OutputKind } from '@/core/agent/agent.types.js'
 import type { PlanOutput, ReviewOutput, GeneralOutput } from '@/core/agent/agent_output.types.js'
-import { parseOutput } from '@/core/agent/output_parser.js'
+import { OutputParser } from '@/core/agent/output_parser.js'
 import { SystemPromptBuilder } from '@/core/agent/system_prompt.builder.js'
+
+const parser = new OutputParser()
 
 describe('OutputParser', () => {
   describe('extract and parse raw PLAN output', () => {
@@ -20,7 +22,7 @@ describe('OutputParser', () => {
           },
         ],
       })
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, true)
       if (result.success) {
         const data = result.data as PlanOutput
@@ -49,7 +51,7 @@ describe('OutputParser', () => {
         '```',
         '',
       ].join('\n')
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, true)
       if (result.success) {
         assert.strictEqual((result.data as PlanOutput).objective, 'Fix the bug')
@@ -66,7 +68,7 @@ describe('OutputParser', () => {
         }),
         '```',
       ].join('\n')
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, true)
       if (result.success) {
         assert.strictEqual((result.data as PlanOutput).objective, 'Test objective')
@@ -80,7 +82,7 @@ describe('OutputParser', () => {
         reasoning: 'Some reasoning',
         steps: [],
       })
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, false)
       if (!result.success) {
         assert.ok(result.feedback.length > 0)
@@ -92,7 +94,7 @@ describe('OutputParser', () => {
         objective: 'Do something',
         steps: [{ id: 's1', description: 'Step', agent: 'b', expectedOutcome: 'Done' }],
       })
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, false)
     })
 
@@ -102,7 +104,7 @@ describe('OutputParser', () => {
         objective: 'Test',
         steps: [],
       })
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, false)
     })
 
@@ -111,7 +113,7 @@ describe('OutputParser', () => {
         reasoning: 'No steps',
         objective: 'Test',
       })
-      const result = parseOutput(raw, OutputKind.PLAN)
+      const result = parser.parse(raw, OutputKind.PLAN)
       assert.strictEqual(result.success, false)
     })
   })
@@ -124,7 +126,7 @@ describe('OutputParser', () => {
         feedback: 'Minor style issues',
         issues: [{ severity: 'low', description: 'Missing semicolon', suggestion: 'Add it' }],
       })
-      const result = parseOutput(raw, OutputKind.REVIEW)
+      const result = parser.parse(raw, OutputKind.REVIEW)
       assert.strictEqual(result.success, true)
       if (result.success) {
         const data = result.data as ReviewOutput
@@ -139,7 +141,7 @@ describe('OutputParser', () => {
         feedback: 'Needs work',
         issues: [],
       })
-      const result = parseOutput(raw, OutputKind.REVIEW)
+      const result = parser.parse(raw, OutputKind.REVIEW)
       assert.strictEqual(result.success, false)
     })
 
@@ -149,7 +151,7 @@ describe('OutputParser', () => {
         approved: true,
         feedback: 'Looks fine',
       })
-      const result = parseOutput(raw, OutputKind.REVIEW)
+      const result = parser.parse(raw, OutputKind.REVIEW)
       assert.strictEqual(result.success, false)
     })
   })
@@ -161,7 +163,7 @@ describe('OutputParser', () => {
         summary: 'Found the root cause',
         keyFindings: ['Bug in config parser'],
       })
-      const result = parseOutput(raw, OutputKind.GENERAL)
+      const result = parser.parse(raw, OutputKind.GENERAL)
       assert.strictEqual(result.success, true)
       if (result.success) {
         const data = result.data as GeneralOutput
@@ -172,29 +174,29 @@ describe('OutputParser', () => {
 
     it('fails when summary is missing', () => {
       const raw = JSON.stringify({ reasoning: 'No summary' })
-      const result = parseOutput(raw, OutputKind.GENERAL)
+      const result = parser.parse(raw, OutputKind.GENERAL)
       assert.strictEqual(result.success, false)
     })
   })
 
   describe('edge cases', () => {
     it('fails on non-JSON text', () => {
-      const result = parseOutput('Hello world, I am a response', OutputKind.GENERAL)
+      const result = parser.parse('Hello world, I am a response', OutputKind.GENERAL)
       assert.strictEqual(result.success, false)
     })
 
     it('fails on empty string', () => {
-      const result = parseOutput('', OutputKind.GENERAL)
+      const result = parser.parse('', OutputKind.GENERAL)
       assert.strictEqual(result.success, false)
     })
 
     it('fails on JSON array instead of object', () => {
-      const result = parseOutput('["a", "b"]', OutputKind.GENERAL)
+      const result = parser.parse('["a", "b"]', OutputKind.GENERAL)
       assert.strictEqual(result.success, false)
     })
 
     it('returns useful feedback message on failure', () => {
-      const result = parseOutput('not json', OutputKind.GENERAL)
+      const result = parser.parse('not json', OutputKind.GENERAL)
       assert.ok(!result.success)
       if (!result.success) {
         assert.ok(result.feedback.includes('not be parsed as JSON'))

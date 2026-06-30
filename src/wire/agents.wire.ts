@@ -2,6 +2,7 @@ import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
 import { AgentDescription, AgentName, AgentSystem } from '@/core/agent/agent.types.js'
 import { AGENT_OUTPUT_KIND } from '@/core/agent/agent.types.js'
+import { OutputParser } from '@/core/agent/output_parser.js'
 import { OUTPUT_STRATEGIES } from '@/core/agent/output_strategies.js'
 import { AgentsRegistry } from '@/core/agent/agents.registry.js'
 import { SystemPromptBuilder } from '@/core/agent/system_prompt.builder.js'
@@ -10,6 +11,7 @@ import type { ToolRegistry } from '@/core/tool/tool_registry.js'
 
 export class AgentsWire {
   private readonly agents: AgentsRegistry = new AgentsRegistry()
+  private readonly outputParser = new OutputParser()
 
   constructor(
     private readonly tools: ToolRegistry,
@@ -80,6 +82,6 @@ export class AgentsWire {
       .add(20, OUTPUT_STRATEGIES[outputKind].formatInstructions())
       .build(system)
 
-    return new SimpleAgent(name, systemPrompt, description, tools, outputKind)
+    return new SimpleAgent(name, systemPrompt, description, tools, outputKind, this.outputParser)
   }
 }

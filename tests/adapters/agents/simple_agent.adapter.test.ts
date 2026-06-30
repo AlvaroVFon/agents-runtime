@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { Role, type Message } from '@/core/types/message.types.js'
+import { OutputParser } from '@/core/agent/output_parser.js'
 import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
 import { OutputKind } from '@/core/agent/agent.types.js'
 import { makeModel, stubResponse } from '@/tests/helpers/index.js'
@@ -15,6 +16,7 @@ describe('SimpleAgent', () => {
       'test-desc',
       tools,
       OutputKind.GENERAL,
+      new OutputParser(),
     )
 
     assert.strictEqual(agent.name, 'test-name')
@@ -30,7 +32,14 @@ describe('SimpleAgent', () => {
       return stubResponse({ content: 'mock response' })
     })
 
-    const agent = new SimpleAgent('test', 'You are a helpful bot', '...', [], OutputKind.GENERAL)
+    const agent = new SimpleAgent(
+      'test',
+      'You are a helpful bot',
+      '...',
+      [],
+      OutputKind.GENERAL,
+      new OutputParser(),
+    )
     await agent.execute([{ role: Role.USER, content: 'hello world' }], model)
 
     assert.strictEqual(captured.length, 2)
@@ -41,7 +50,7 @@ describe('SimpleAgent', () => {
   it('returns the ModelResponse from model.chat', async () => {
     const expected = stubResponse({ content: 'mock response' })
     const model = makeModel(async () => expected)
-    const agent = new SimpleAgent('test', 'sys', 'desc', [], OutputKind.GENERAL)
+    const agent = new SimpleAgent('test', 'sys', 'desc', [], OutputKind.GENERAL, new OutputParser())
 
     const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
 

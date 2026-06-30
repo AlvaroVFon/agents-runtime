@@ -11,6 +11,7 @@ import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { FinishReason } from '@/core/model/types.js'
 import { OutputKind } from '@/core/agent/agent.types.js'
+import { OutputParser } from '@/core/agent/output_parser.js'
 
 function mockProvider(id: string, hasModel: boolean): Provider {
   return {
@@ -47,6 +48,8 @@ function createMockModel(providerId: string, modelId: string): Model {
 }
 
 function mockAgent(name: string): Agent {
+  const outputParser = new OutputParser()
+
   return {
     name,
     system: '',
@@ -59,6 +62,7 @@ function mockAgent(name: string): Agent {
       finishReason: FinishReason.STOP,
       modelId: 'm',
     }),
+    parseOutput: (content: string) => outputParser.parse(content, OutputKind.GENERAL),
   }
 }
 
