@@ -36,6 +36,7 @@ export enum EventType {
 export interface EventMetadata {
   traceId: string
   spanId: string
+  parentSpanId?: string
   timestamp: string
   sequence: number
   sessionId?: string
@@ -49,7 +50,11 @@ export interface Event<T extends EventType = EventType> {
 
 export interface EventPayloads extends Record<string, unknown> {
   [EventType.MODEL_REQUEST]: { modelId: string }
-  [EventType.MODEL_RESPONSE]: { modelId: string; durationMs: number }
+  [EventType.MODEL_RESPONSE]: {
+    modelId: string
+    durationMs: number
+    usage: { promptTokens: number; completionTokens: number; totalTokens: number }
+  }
   [EventType.MODEL_ERROR]: { modelId: string; error: Error }
   [EventType.MODEL_STREAM_CHUNK]: { modelId: string; chunk: string }
   [EventType.TOOL_START]: { toolName: string; args: Record<string, unknown> }

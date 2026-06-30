@@ -281,6 +281,30 @@ describe('EventBusAdapter', () => {
     })
   })
 
+  describe('parentSpanId', () => {
+    it('propagates parentSpanId from context to metadata', () => {
+      const events: Event[] = []
+      bus.on(EventType.RUNTIME_START, (e) => {
+        events.push(e)
+      })
+
+      bus.emit(EventType.RUNTIME_START, undefined, { parentSpanId: 'parent-1' })
+
+      assert.strictEqual(events[0]!.metadata.parentSpanId, 'parent-1')
+    })
+
+    it('omits parentSpanId when context does not provide it', () => {
+      const events: Event[] = []
+      bus.on(EventType.RUNTIME_START, (e) => {
+        events.push(e)
+      })
+
+      bus.emit(EventType.RUNTIME_START)
+
+      assert.strictEqual(events[0]!.metadata.parentSpanId, undefined)
+    })
+  })
+
   describe('maxListeners', () => {
     it('exports a default of 100', () => {
       assert.strictEqual(EVENT_BUS_DEFAULT_MAX_LISTENERS, 100)

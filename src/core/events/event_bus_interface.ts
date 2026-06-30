@@ -7,6 +7,7 @@ export interface Disposable {
 
 export interface EventContext {
   traceId?: string
+  parentSpanId?: string
   sessionId?: string
 }
 

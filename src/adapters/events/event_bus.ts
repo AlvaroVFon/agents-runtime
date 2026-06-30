@@ -98,6 +98,9 @@ export class EventBusAdapter implements EventBus {
       timestamp: new Date().toISOString(),
       sequence: ++this.sequence,
     }
+    if (context?.parentSpanId !== undefined) {
+      metadata.parentSpanId = context.parentSpanId
+    }
     const sessionId = context?.sessionId ?? this.defaultSessionId
     if (sessionId !== undefined) {
       metadata.sessionId = sessionId
