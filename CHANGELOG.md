@@ -2,6 +2,18 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Phase 19 — Runtime paths separation (~1 session)
+
+- `RuntimePaths` port in `@core/paths/runtime_paths_interface.ts`: separates "runtime home" (package assets) from "project target" (`process.cwd()`, the agent's exploration target).
+- `FilePaths` adapter with `findUp` from `import.meta.dirname`, env-var overrides (`AGENT_RUNTIME_HOME`, `AGENT_RUNTIME_CONFIG`, `AGENT_RUNTIME_SESSIONS_DIR`, `AGENT_RUNTIME_LOGS_DIR`), and XDG fallback (`~/.local/share/agent-runtime/`) when the runtime-home path is not writable.
+- `Wire` is the composition root that owns the `FilePaths` instance and propagates it to `SessionWire`, `IdentitiesWire`, `HistoryWire`, and `DefaultConfigService`.
+- `Config` internal-path fields (`identitiesDir`, `sessionsDir`, `historyPath`, `logsDir`) are now computed from `RuntimePaths` and always win over `config.json`. The user can no longer pin identities from `config.json`; override is via env var or `FilePaths` constructor.
+- `process.loadEnvFile(paths.envFile)` replaces the cwd-based `.env` lookup.
+- `config.json` and `config.example.json` cleaned of `sessionsDir` (no longer user-configurable via JSON).
+- 19 new tests in `tests/core/paths/`, `tests/adapters/paths/`, and `tests/integration/cross_project.test.ts` (the last pins the contract: `chdir` to a foreign tmpdir, instantiate `Wire`, assert that the foreign dir stays empty and `runtimeHome` is the package repo).
+- ADR-009 accepted.
+- STRATEGY §2.3 status updated: the "run from outside the package" half of the gap is closed; the "import as a library" half is still open.
+
 ## Phase 17 — Plan step complexity (~1 session)
 
 - `complexity: 'low' | 'medium' | 'high'` added to every `PlanOutput.steps` element

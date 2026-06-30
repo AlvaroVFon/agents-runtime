@@ -192,6 +192,14 @@ addressed or explicitly deferred.
 
 **Depends on**: gaps 1.1, 1.2, 1.7, 1.8.
 
+**Status (2026-06-30)**: the _run-from-outside_ half of this gap
+is closed. The CLI no longer requires being launched from the
+package root: `RuntimePaths` (ADR-009) anchors identities, config,
+and logs to the package, and the agent's exploration target is
+`process.cwd()`. A new `cross_project` integration test pins the
+contract. Remaining work: the _import-as-library_ half — clean
+public exports, JSDoc, and semver discipline — is still open.
+
 ## 2.4 TUI with Ink
 
 **What it is**: a terminal UI with three panels — input at the

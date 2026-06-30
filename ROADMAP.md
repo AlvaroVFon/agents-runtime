@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 13, 16 complete — Next: Phase 14 | **Estimate**: ~25-27 sessions
+**State**: Phases 13, 16, 19 complete — Next: Phase 14 | **Estimate**: ~25-27 sessions
 
 ## Stack
 
@@ -32,29 +32,31 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | 16  | Identity system (patterns)         | ~2       | 4, 12        | ✅    |
 | 17  | Tool result cache                  | ~1       | 4, 8, 12     | ⬜    |
 | 18  | Session management                 | ~2       | 8, 12        | ⬜    |
+| 19  | Runtime paths separation           | ~1       | 8, 10, 16    | ✅    |
 
 **Order**: 13 → 14 → 15 (chain). 17, 18 parallelizable after 13.
 
 ## Components
 
-| Component           | Responsibility                                                               |
-| ------------------- | ---------------------------------------------------------------------------- |
-| Agent               | Agent loop: execute(messages → response), system prompt prepend              |
-| Runtime             | Lifecycle orchestration, manual step, events, tool execution                 |
-| Model (Ollama)      | LLM abstraction via Ollama (chat/stream, tool calling)                       |
-| Model (OpenAI)      | LLM abstraction via OpenAI-compatible API (chat/stream, tool calling)        |
-| Tool                | Atomic capability unit with validate() + safe() + execute()                  |
-| ToolRegistry        | Registration, lookup, schema generation for LLMs                             |
-| History             | Message history (persistent JSONL)                                           |
-| ContextManager      | Context window management (sliding window)                                   |
-| EventBus            | EventBusAdapter + FileEventStore + subscribers (Console, StatsCollector)     |
-| RuntimeStateMachine | State machine: idle→running→error, metrics accumulation                      |
-| ExecutionContext    | Immutable per-execution context (traceId, sessionId, abortSignal)            |
-| System Tools        | BashTool, ReadFileTool, WriteFileTool, ListDirTool, GrepTool                 |
-| ConfigService       | Config interface + DefaultConfigService (JSON + env + defaults)              |
-| Guardrails          | safe() in Tool interface, patterns.ts blocklists, hook in Runtime            |
-| OutputParser        | PlanOutput, ReviewOutput types. System prompt forces JSON. Parser validates. |
-| PatternLibrary      | Library of reasoning profiles (Identities). See ADR-006                      |
+| Component           | Responsibility                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Agent               | Agent loop: execute(messages → response), system prompt prepend                                        |
+| Runtime             | Lifecycle orchestration, manual step, events, tool execution                                           |
+| Model (Ollama)      | LLM abstraction via Ollama (chat/stream, tool calling)                                                 |
+| Model (OpenAI)      | LLM abstraction via OpenAI-compatible API (chat/stream, tool calling)                                  |
+| Tool                | Atomic capability unit with validate() + safe() + execute()                                            |
+| ToolRegistry        | Registration, lookup, schema generation for LLMs                                                       |
+| History             | Message history (persistent JSONL)                                                                     |
+| ContextManager      | Context window management (sliding window)                                                             |
+| EventBus            | EventBusAdapter + FileEventStore + subscribers (Console, StatsCollector)                               |
+| RuntimeStateMachine | State machine: idle→running→error, metrics accumulation                                                |
+| ExecutionContext    | Immutable per-execution context (traceId, sessionId, abortSignal)                                      |
+| System Tools        | BashTool, ReadFileTool, WriteFileTool, ListDirTool, GrepTool                                           |
+| ConfigService       | Config interface + DefaultConfigService (JSON + env + defaults)                                        |
+| Guardrails          | safe() in Tool interface, patterns.ts blocklists, hook in Runtime                                      |
+| OutputParser        | PlanOutput, ReviewOutput types. System prompt forces JSON. Parser validates.                           |
+| PatternLibrary      | Library of reasoning profiles (Identities). See ADR-006                                                |
+| RuntimePaths        | Separates "package home" (config, identities, sessions, logs) from "project target" (cwd). See ADR-009 |
 
 ## ADRs
 
@@ -64,6 +66,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-005: Tool Contract — Minimal Interface, Self-Contained Tool (Accepted)
 - ADR-006: Identities — Swappable Reasoning Profiles (Accepted)
 - ADR-007: Output Strategy — Polymorphic Validation via Strategy (Accepted)
+- ADR-009: Runtime Home and Project Target — Separated Path Resolution (Accepted)
 
 ## Learnings
 
@@ -87,6 +90,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 | Task                             | Phase |
 | -------------------------------- | ----- |
+| Runtime paths separation         | 19    |
 | Identity system (PatternLibrary) | 16    |
 | Output Strategy Pattern          | 13    |
 | Agentic loop pipeline            | 14    |
