@@ -31,6 +31,21 @@ Each event is owned by exactly one layer. The owner is the only code allowed to 
 | Any `Loop` impl | `WORKFLOW_*`                                                                      | `RUNTIME_*`, `MODEL_*`, `TOOL_*`, `AGENT_*` |
 | Subscribers     | nothing — observe only                                                            | everything                                  |
 
+"Runtime" in the matrix is the **runtime execution layer**, not the
+`Runtime` class alone. It includes:
+
+- `Runtime` itself (`start`, `finish`, `stop`, `switchAgent`, `step`)
+- `Context` (which emits `CONTEXT_TRIM` when `getWindow()` actually
+  trims tokens)
+- `RuntimeStateMachine` (state is observed by `Runtime`; the state
+  machine stays a pure FSM and does not touch the bus)
+
+If a future runtime-layer helper is added (e.g. a `ContextManager`
+wrapper, an `OutputParser` audit hook), it falls under the same
+owner. The rule is functional, not nominal: any class that the
+`Runtime` composes and that fires during step execution owns its
+events under the runtime layer.
+
 `AGENT_*` lives in the Runtime because the Runtime owns the lifecycle of a single agent execution: `start()`, `switchAgent()`, `finish()`, `stop()`. The loop is the _consumer_ of these events (to correlate the planner stage with the planner's `AGENT_START`), never the emitter.
 
 `WORKFLOW_*` lives in the Loop because the Loop owns the multi-stage orchestration: which stage is running, what stage just finished, when the whole workflow is done. The Runtime is the _consumer_ of these events (to know it has been driven through `n` stages by an outer coordinator), never the emitter.
@@ -62,6 +77,44 @@ The outer layer (Loop) announces first, the inner layer (Runtime) emits its even
 ### Guardrail test
 
 A new integration test (`tests/integration/event_ownership.test.ts`) instantiates the full `Wire` with a mock model, runs `PlanBuildReviewLoop.execute()`, and asserts that every emitted event was emitted by its declared owner. A single violation fails the test. This pins the matrix in CI.
+
+### Per-event ownership map
+
+The matrix above is the rule. This is the inverse map — for every
+`EventType`, who is allowed to emit it and where the call site is.
+
+| EventType             | Owner   | Emitter                                                                 | Status                  |
+| --------------------- | ------- | ----------------------------------------------------------------------- | ----------------------- |
+| `RUNTIME_START`       | Runtime | `Runtime.start()`                                                       | emitted                 |
+| `RUNTIME_STOP`        | Runtime | `Runtime.finish()` / `Runtime.stop()`                                   | emitted                 |
+| `RUNTIME_STATUS`      | Runtime | _(none yet)_                                                            | **orphan — open**       |
+| `RUNTIME_ERROR`       | Runtime | _(none yet — would wrap the unhandled throws in `step()`)_              | **orphan — open**       |
+| `RUNTIME_PAUSE`       | Runtime | _(no `pause()` method on `Runtime` yet)_                                | **orphan — open**       |
+| `RUNTIME_RESUME`      | Runtime | _(no `resume()` method on `Runtime` yet)_                               | **orphan — open**       |
+| `STATE_CHANGE`        | Runtime | `Runtime` helper `emitStatusTransition()` on every status mutation      | emitted (post-Phase 14) |
+| `STATE_SNAPSHOT`      | Runtime | `Runtime.start()` / `Runtime.switchAgent()` / `Runtime.finish/stop()`   | emitted (post-Phase 14) |
+| `AGENT_START`         | Runtime | `Runtime.start()`                                                       | emitted (Phase 14)      |
+| `AGENT_STEP`          | Runtime | `Runtime.step()`                                                        | emitted                 |
+| `AGENT_SWITCH`        | Runtime | `Runtime.switchAgent()`                                                 | emitted (Phase 14)      |
+| `AGENT_COMPLETE`      | Runtime | `Runtime.finish()` / `Runtime.stop()`                                   | emitted (Phase 14)      |
+| `AGENT_ERROR`         | Runtime | _(none yet — the throws in `resolveAgent`/`resolveModel` are uncaught)_ | **orphan — open**       |
+| `MODEL_REQUEST`       | Runtime | `Runtime.executeAgent()`                                                | emitted                 |
+| `MODEL_RESPONSE`      | Runtime | `Runtime.executeAgent()`                                                | emitted                 |
+| `MODEL_ERROR`         | Runtime | _(wraps `agent.execute()` throws — not yet implemented)_                | orphan — open (low)     |
+| `MODEL_STREAM_CHUNK`  | Runtime | _(not yet implemented; reserved for streaming integration)_             | orphan — open (low)     |
+| `TOOL_START`          | Runtime | `Runtime.executeSingleTool()`                                           | emitted                 |
+| `TOOL_COMPLETE`       | Runtime | `Runtime.executeSingleTool()`                                           | emitted                 |
+| `TOOL_ERROR`          | Runtime | `Runtime.executeSingleTool()`                                           | emitted                 |
+| `CONTEXT_TRIM`        | Runtime | `Context.getWindow()` (only when after-tokens < before-tokens)          | emitted (post-Phase 14) |
+| `WORKFLOW_START`      | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
+| `WORKFLOW_STEP_START` | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
+| `WORKFLOW_STEP_DONE`  | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
+| `WORKFLOW_COMPLETE`   | Loop    | `PlanBuildReviewLoop.execute()`                                         | emitted (Phase 14)      |
+| `WORKFLOW_ERROR`      | Loop    | `PlanBuildReviewLoop.execute()` (try/catch)                             | emitted (Phase 14)      |
+
+"orphan — open" means the type is declared in the enum and payload
+map, but no current code path emits it. The runtime layer is the
+declared owner; the missing work is a follow-up, not a redesign.
 
 ## Consequences
 
@@ -113,3 +166,4 @@ The Runtime, Agent, Tool, and Model layers are unaffected. The plain `StepLoop` 
 ## Changelog
 
 - 2026-06-30: Initial draft and acceptance
+- 2026-06-30: Added "Runtime" definition (the runtime layer, not the Runtime class — includes Context). Added per-event ownership map. Documented the 3 events that were orphans and are now emitted (STATE\_\*, CONTEXT_TRIM) and the 5 still-open orphans (RUNTIME_STATUS, RUNTIME_ERROR, RUNTIME_PAUSE, RUNTIME_RESUME, AGENT_ERROR, plus MODEL_ERROR / MODEL_STREAM_CHUNK as low-priority).

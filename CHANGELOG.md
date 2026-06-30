@@ -2,6 +2,56 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Orphan-event gap closure (post-Phase 14, ~1 session)
+
+Closed the last three orphan events that the enum declared but no
+code emitted. After Phase 14, the runtime had three more `EventType`
+entries with no emitter: `STATE_CHANGE`, `STATE_SNAPSHOT`, and
+`CONTEXT_TRIM`. They are now emitted, handlers are wired, and the
+ownership map in ADR-010 documents every type in the enum.
+
+- **STATE_CHANGE** and **STATE_SNAPSHOT** are emitted by the `Runtime`
+  via a new private helper `emitStatusTransition()` that captures
+  the previous status before mutating the state machine and emits
+  only on a real transition. `STATE_SNAPSHOT` carries the full
+  `RuntimeState` and fires at three boundaries: after
+  `RUNTIME_START`, after `AGENT_SWITCH`, and before `RUNTIME_STOP`.
+  Three `setError()` call sites were extracted into a single
+  `transitionToErrorAndThrow()` helper so the running→error
+  transition is always announced.
+- **CONTEXT_TRIM** is emitted by `Context.getWindow()` only when
+  the after-tokens are strictly less than the before-tokens. A
+  no-op trim (budget large enough) does not emit, so the JSONL is
+  not flooded with trivial calls. The `Context` constructor takes
+  an optional `EventBus`; existing tests that don't pass a bus
+  stay unchanged.
+- **ConsoleEventSubscriber** now uses the `Logger` port instead of
+  `console.log`. The custom `[HH:MM:SS]` prefix is dropped in
+  favor of the logger's standard `[ISO] [LEVEL] [module]` format.
+  Same handler for every event type, the `EventBusWire` passes the
+  logger through. All 18 subscriber tests were rewritten against
+  a mock logger.
+- **Wire reordering**: `EventBusWire` is now created before
+  `HistoryWire` so the `Context` can be wired with the real bus. The
+  `defaultSessionId` option is set on the `EventBusAdapter` so
+  events emitted from `Context` (and any other non-Runtime path)
+  pick up the session id via the bus default.
+- **ADR-010 updated**: added a "Runtime" definition (the runtime
+  layer, not the `Runtime` class — includes `Context`) and a
+  per-event ownership map covering every entry in the enum. The
+  map documents 3 newly-emitted types and 5 still-open orphans
+  (RUNTIME_STATUS, RUNTIME_ERROR, RUNTIME_PAUSE, RUNTIME_RESUME,
+  AGENT_ERROR) with their declared owners and follow-up paths.
+
+Test count: 550 → 567 (+17). Files touched:
+`src/adapters/events/subscribers/console_event_subscriber.ts`,
+`src/core/context/context.ts`, `src/core/runtime/runtime.ts`,
+`src/wire/event_bus_wire.ts`, `src/wire/history_wire.ts`,
+`src/wire/wire.ts`, `docs/adrs/010-event-ownership.md`, plus
+`tests/core/runtime/agent_events.test.ts` (rewritten logger tests),
+`tests/core/runtime/state_events.test.ts` (new),
+`tests/core/context/context_events.test.ts` (new).
+
 ## Phase 14 — Agentic loop pipeline (closed, ~2 sessions)
 
 Closed the partial work from earlier in the phase by emitting the

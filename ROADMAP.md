@@ -74,6 +74,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - 001: Runtime is not thread-safe for concurrent execution
 - 002: Context trimming breaks tool/assistant message pair integrity
 - 003: Runtime emitted events but agent transitions were invisible — AGENT_SWITCH was missing
+- 004: The "Runtime" owner in the event matrix is a layer, not a class — Context emits CONTEXT_TRIM under it
 
 ## Next
 
@@ -88,6 +89,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - **Identity system evolution**: auto-inject into system prompt or pipeline step (ADR-006)
 - **Cache evolution**: checkpointing + resume, LLM response cache (ADR-003)
 - **Library/SDK embeddability (STRATEGY §2.3 second half)**: ADR-009 closed the "run from outside the package" half. The "import as a library" half is open. See "Open (carry-over)" in `CHANGELOG.md` for the concrete blockers.
+- **Open orphan events** (per ADR-010 ownership map): `RUNTIME_STATUS`, `RUNTIME_ERROR`, `RUNTIME_PAUSE`, `RUNTIME_RESUME`, `AGENT_ERROR`. The runtime layer is the declared owner; needs `pause`/`resume` methods on Runtime (don't exist) and a `try/catch` in `step()` for `AGENT_ERROR`.
 
 ## History
 
