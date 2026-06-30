@@ -14,7 +14,6 @@
   - `name` is **snake_case**
   - `role` is the responsibility. Allowed values:
     - `interface` — domain contract
-    - `adapter` — concrete implementation of a core contract
     - `types` — shared type/enum/constants file
     - `tool` — system tool exposed to the agent
     - `exception` — custom error class
@@ -22,8 +21,8 @@
     - `wire` — composition root for a subsystem
     - `subscriber` — event handler that reacts to bus emissions
     - `state_machine` — finite-state pattern helper
-  - files under `@adapters/` with `_adapter` role omit the suffix: `config_service.ts` (not `config_service_adapter.ts`)
-  - utility classes without a standard role use plain names (e.g. `jsonl_history.ts`, `event_handler_registry.ts`)
+  - domain classes without a standard role use plain names (e.g. `simple_agent.ts`, `step_loop.ts`, `jsonl_history.ts`, `event_handler_registry.ts`)
+  - files under `@adapters/` with adapter role omit the suffix: `config_service.ts` (not `config_service_adapter.ts`)
   - files with **multiple** related interfaces may use plural `name_interfaces.ts`
 - functions and variables use **camelCase**
 - classes use **PascalCase**
