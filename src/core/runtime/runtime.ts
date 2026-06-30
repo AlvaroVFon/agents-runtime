@@ -130,6 +130,7 @@ export class Runtime {
   switchAgent(agentName: string, task: string): void {
     const agent = this.agents.find((a) => a.name === agentName)
     if (!agent) {
+      this.stateMachine.setError()
       throw new Error(`Agent '${agentName}' not found`)
     }
     this.stateMachine.switchAgent(agentName, task)

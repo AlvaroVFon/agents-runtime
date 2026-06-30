@@ -267,6 +267,7 @@ See ADR-007 for the full decision.
 - Pipeline enabled by default in CLI (`PIPELINE=false` to disable)
 
 **Remaining for Phase 14:**
+
 - `WORKFLOW_*` events emitted during pipeline stages
 - Reusable pipeline for other workflows beyond plan→build→review
 
@@ -312,7 +313,7 @@ Resolves Learning 001 — Runtime is not thread-safe for concurrency.
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Phase 13: Output Strategy Pattern** | Strategy pattern replaces switches. outputKind mandatory. OutputParser → module function. handleStepResult delegates. determineStopReason removed. ADR-007. See docs/adrs/007-output-strategy.md.       |
 | **OutputParser refactor**             | Static class removed, feedback messages extracted to constants, cyclomatic complexity reduced with isJsonObject guard.                                                                                  |
-| **Phase 14: Pipeline loop**           | PlanBuildReviewLoop (Planner→Builder→Reviewer with approval loop). Runtime.switchAgent() + getParsedOutput(). Agent name in events and console logs.                                                   |
+| **Phase 14: Pipeline loop**           | PlanBuildReviewLoop (Planner→Builder→Reviewer with approval loop). Runtime.switchAgent() + getParsedOutput(). Agent name in events and console logs.                                                    |
 | **Phase 16: Identities**              | IdentityRegistry + FileIdentityRegistry. 2 tools: assume_identity + load_identity_section. 3 seeds (senior-debugger, system-architect, security-reviewer). ADR-006. 22 integration tests + 4 wire tests |
 | **Tool contract fixes**               | Minimal interface (execute-only), self-contained tools, abortSignal propagated, AbortSignal.any in BashTool, rename `validate`→`parse`                                                                  |
 | **ConfigService injection refactor**  | ConfigService injected via constructors, `configure()` method added                                                                                                                                     |
