@@ -1,6 +1,7 @@
 import { Command } from 'commander'
 import { RunCommand } from '@/app/cli/commands/run.js'
 import { PipelineCommand } from '@/app/cli/commands/pipeline.js'
+import { InspectCommand } from '@/app/cli/commands/inspect.js'
 
 const DESCRIPTION =
   'Pedagogical agent runtime — hexagonal architecture, ' +
@@ -11,7 +12,7 @@ const ENV_HELP = `Environment variables:
   AGENT_MODEL               Default model id
   TASK                      Default task description
   OLLAMA_HOST               Ollama endpoint (default: http://127.0.0.1:11434)
-  OPENAI_API_KEY            OpenAI API key
+  OPENAI_API_KEY            OpenAI-compatible API key
   OPENAI_BASE_URL           OpenAI-compatible base URL
   OPENAI_MODEL              OpenAI model id
   AGENT_RUNTIME_HOME        Package root (auto-detected via findUp; override only if needed)
@@ -31,6 +32,7 @@ export class CliProgram {
 
     this.program.addCommand(new RunCommand().create(), { isDefault: true })
     this.program.addCommand(new PipelineCommand().create())
+    this.program.addCommand(new InspectCommand().create())
   }
 
   async parse(argv: string[]): Promise<void> {
