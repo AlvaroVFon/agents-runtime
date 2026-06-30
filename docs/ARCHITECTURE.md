@@ -125,7 +125,7 @@ flowchart TB
 - **`app/`** is the application layer. Imports from `wire/` and
   `core/`. Owns the user-facing interface (CLI, future TUI, etc.).
 - **`src/index.ts`** is the thin entry point. Uses `#!/usr/bin/env -S node
-  --import tsx/esm` as shebang so the binary works via `bin` field in
+--import tsx/esm` as shebang so the binary works via `bin` field in
   `package.json`. The `bin` field points to the source file (`./src/index.ts`) —
   tsx handles transpilation and path alias resolution at runtime.
 

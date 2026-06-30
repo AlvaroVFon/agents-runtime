@@ -1,5 +1,5 @@
 {
-  "defaultModelId": "deepseek-v4-flash-free",
+  "defaultModelId": "deepseek-v4-flash",
   "maxIterations": 50,
   "sessionsDir": "sessions",
   "openaiApiKey": "",
