@@ -91,18 +91,6 @@ describe('RuntimeStateMachine', () => {
     assert.strictEqual(sm.getState().status, RuntimeStatus.IDLE)
   })
 
-  it('reset returns to initial idle state', () => {
-    const sm = new RuntimeStateMachine()
-    sm.start('a', 'task', 'm1')
-    sm.incrementIteration()
-    sm.accumulateUsage(10, 5, 15)
-    sm.reset()
-    const state = sm.getState()
-    assert.strictEqual(state.status, RuntimeStatus.IDLE)
-    assert.strictEqual(state.currentIteration, 0)
-    assert.strictEqual(state.agentName, null)
-  })
-
   it('getState returns a copy (immutable)', () => {
     const sm = new RuntimeStateMachine()
     sm.start('a', 'task')

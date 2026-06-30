@@ -8,7 +8,7 @@ import type { EventBus } from '@/core/events/event_bus.interface.js'
 import type { History } from '@/core/history/history.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
-import { RuntimeStatus, StopReason } from '@/core/runtime/runtime.interfaces.js'
+import { StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { Role } from '@/core/types/message.types.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import type { Model } from '@/core/model/model.interface.js'
@@ -107,30 +107,6 @@ describe('Runtime class', () => {
     runtime = makeRuntime()
   })
 
-  it('starts in idle state', () => {
-    const s = runtime.getState()
-    assert.strictEqual(s.status, RuntimeStatus.IDLE)
-    assert.strictEqual(s.currentIteration, 0)
-  })
-
-  it('start() transitions to running', () => {
-    runtime.start('test-agent', 'do something')
-    const s = runtime.getState()
-    assert.strictEqual(s.status, RuntimeStatus.RUNNING)
-    assert.strictEqual(s.agentName, 'test-agent')
-    assert.strictEqual(s.task, 'do something')
-  })
-
-  it('start() with modelId stores it', () => {
-    runtime.start('test-agent', 'task', 'custom-model')
-    assert.strictEqual(runtime.getState().modelId, 'custom-model')
-  })
-
-  it('start() without modelId leaves it null', () => {
-    runtime.start('test-agent', 'task')
-    assert.strictEqual(runtime.getState().modelId, null)
-  })
-
   it('start() throws if already running', () => {
     runtime.start('test-agent', 'task')
     assert.throws(() => runtime.start('test-agent', 'another'), { message: /idle/i })
@@ -146,10 +122,10 @@ describe('Runtime class', () => {
 
   it('step() increments iteration', async () => {
     runtime.start('test-agent', 'task')
-    await runtime.step()
-    assert.strictEqual(runtime.getState().currentIteration, 1)
-    await runtime.step()
-    assert.strictEqual(runtime.getState().currentIteration, 2)
+    const step1 = await runtime.step()
+    assert.strictEqual(step1.iteration, 1)
+    const step2 = await runtime.step()
+    assert.strictEqual(step2.iteration, 2)
   })
 
   it('finish() returns RuntimeResult and resets to idle', () => {
@@ -158,7 +134,7 @@ describe('Runtime class', () => {
     assert.ok(result.durationMs >= 0)
     assert.strictEqual(result.iterations, 0)
     assert.strictEqual(result.stopReason, StopReason.COMPLETED)
-    assert.strictEqual(runtime.getState().status, RuntimeStatus.IDLE)
+    assert.throws(() => runtime.finish(), { message: /not running/i })
   })
 
   it('finish() preserves provided stopReason', () => {
@@ -181,20 +157,11 @@ describe('Runtime class', () => {
   it('stop() sets status to IDLE', () => {
     runtime.start('test-agent', 'task')
     runtime.stop()
-    assert.strictEqual(runtime.getState().status, RuntimeStatus.IDLE)
+    assert.throws(() => runtime.finish(), { message: /not running/i })
   })
 
   it('stop() throws if runtime is idle', () => {
     assert.throws(() => runtime.stop(), { message: /not running/i })
-  })
-
-  it('reset() clears state to idle defaults', () => {
-    runtime.start('test-agent', 'task')
-    runtime.reset()
-    const s = runtime.getState()
-    assert.strictEqual(s.status, RuntimeStatus.IDLE)
-    assert.strictEqual(s.agentName, null)
-    assert.strictEqual(s.currentIteration, 0)
   })
 
   it('start() adds user message to history', () => {

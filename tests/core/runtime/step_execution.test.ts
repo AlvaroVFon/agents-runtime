@@ -198,8 +198,8 @@ describe('step() — core execution', () => {
     runtime.start('a', 'task')
     await runtime.step()
     await runtime.step()
-    const state = runtime.getState()
-    assert.strictEqual(state.accumulatedUsage.totalTokens, 30)
+    const result = runtime.finish()
+    assert.strictEqual(result.usage.totalTokens, 30)
   })
 
   it('returns assistant toolCalls in StepResult.response', async () => {

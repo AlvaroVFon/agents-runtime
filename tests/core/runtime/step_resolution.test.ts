@@ -2,7 +2,7 @@ import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 import { ExecutionContext } from '@/core/runtime/execution_context.js'
 import { Runtime } from '@/core/runtime/runtime.js'
-import { RuntimeStatus, StopReason } from '@/core/runtime/runtime.interfaces.js'
+import { StopReason } from '@/core/runtime/runtime.interfaces.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
 import type { Context } from '@/core/context/context.js'
@@ -267,6 +267,6 @@ describe('step() — agent and model resolution', () => {
     )
     runtime.start('alice', 'hi')
     await assert.rejects(() => runtime.step())
-    assert.strictEqual(runtime.getState().status, RuntimeStatus.ERROR)
+    assert.throws(() => runtime.start('alice', 'hi'), { message: /idle/i })
   })
 })

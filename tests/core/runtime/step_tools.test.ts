@@ -274,7 +274,7 @@ describe('step() — tool execution', () => {
 
     runtime.start('a', 'task')
     await runtime.step()
-    assert.strictEqual(runtime.getState().toolCallsExecuted, 2)
+    assert.strictEqual(runtime.finish().toolCallsExecuted, 2)
   })
 
   describe('max iterations guard', () => {
@@ -367,6 +367,8 @@ describe('step() — tool execution', () => {
   it('propagates abortSignal to tool execute and surfaces a cancellation result', async () => {
     const observed: { aborted: boolean; gotSignal: boolean } = { aborted: false, gotSignal: false }
 
+    const executionContext = new ExecutionContext({ defaultModelId: 'm' })
+
     const blockingTool = makeTool('blocking', async (_args, _id, signal) => {
       observed.gotSignal = signal !== undefined
       if (signal) {
@@ -379,7 +381,7 @@ describe('step() — tool execution', () => {
       return { toolCallId: 'tc1', output: 'finished' }
     })
 
-    const runtime = makeRuntime(
+    const runtime = new Runtime(
       [
         makeProvider(
           makeModel(async () =>
@@ -403,11 +405,13 @@ describe('step() — tool execution', () => {
       makeContext(history),
       history,
       makeEventBus(),
+      { defaultModelId: 'm' },
+      executionContext,
     )
 
     runtime.start('a', 'task')
     const stepPromise = runtime.step()
-    setTimeout(() => runtime.cancel(), 20)
+    setTimeout(() => executionContext.cancel(), 20)
     await stepPromise
 
     assert.strictEqual(observed.gotSignal, true, 'tool should receive an AbortSignal')

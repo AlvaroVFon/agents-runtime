@@ -60,10 +60,6 @@ export class RuntimeStateMachine {
     this.state.status = RuntimeStatus.IDLE
   }
 
-  reset(): void {
-    this.state = this.initialState()
-  }
-
   private assertStatus(expected: RuntimeStatus): void {
     if (this.state.status !== expected) {
       throw new Error(`Expected status '${expected}' but got '${this.state.status}'`)

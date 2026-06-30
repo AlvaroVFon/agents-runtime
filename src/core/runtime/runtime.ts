@@ -8,13 +8,13 @@ import type { Model } from '@/core/model/model.interface.js'
 import type { Provider } from '@/core/provider/provider.interface.js'
 import { Role, type Message } from '@/core/types/message.types.js'
 import type { ModelResponse } from '@/core/model/types.js'
+import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolCall, ToolResult } from '@/core/tool/types.js'
 import {
+  RuntimeStatus,
   type RuntimeConfig,
-  type RuntimeState,
   type StepResult,
   type RuntimeResult,
-  RuntimeStatus,
   StopReason,
 } from './runtime.interfaces.js'
 import { RuntimeStateMachine } from './state_machine.js'
@@ -128,12 +128,24 @@ export class Runtime {
     }
   }
 
-  getState(): RuntimeState {
-    return this.stateMachine.getState()
+  switchAgent(agentName: string, task: string): void {
+    const agent = this.agents.find((a) => a.name === agentName)
+    if (!agent) {
+      throw new Error(`Agent '${agentName}' not found`)
+    }
+    this.stateMachine.switchAgent(agentName, task)
+    this.history.add({ role: Role.USER, content: task })
   }
 
-  reset(): void {
-    this.stateMachine.reset()
+  getParsedOutput(): string | null {
+    return this.parsedOutput
+  }
+
+  private get eventContext(): EventContext {
+    return {
+      traceId: this.executionContext.traceId,
+      sessionId: this.executionContext.sessionId,
+    }
   }
 
   private assertRunning(): void {
@@ -182,23 +194,6 @@ export class Runtime {
     )
 
     return response
-  }
-
-  switchAgent(agentName: string, task: string): void {
-    const agent = this.agents.find((a) => a.name === agentName)
-    if (!agent) {
-      throw new Error(`Agent '${agentName}' not found`)
-    }
-    this.stateMachine.switchAgent(agentName, task)
-    this.history.add({ role: Role.USER, content: task })
-  }
-
-  getParsedOutput(): string | null {
-    return this.parsedOutput
-  }
-
-  cancel(): void {
-    this.executionContext.cancel()
   }
 
   private recordAssistantResponse(response: ModelResponse): void {
@@ -260,42 +255,7 @@ export class Runtime {
   private async executeTools(agent: Agent, toolCalls: ToolCall[]): Promise<ToolResult[]> {
     const signal = this.executionContext.abortSignal
     const results = await Promise.all(
-      toolCalls.map(async (tc) => {
-        const tool = agent.tools.find((t) => t.name === tc.name)
-        if (!tool) {
-          return { toolCallId: tc.id, output: `Error: tool "${tc.name}" not found` }
-        }
-
-        this.eventBus.emit(
-          EventType.TOOL_START,
-          { toolName: tc.name, args: tc.arguments },
-          this.eventContext,
-        )
-        const toolStart = Date.now()
-        try {
-          const result = await tool.execute(tc.arguments, tc.id, signal)
-          this.eventBus.emit(
-            EventType.TOOL_COMPLETE,
-            {
-              toolName: tc.name,
-              durationMs: Date.now() - toolStart,
-            },
-            this.eventContext,
-          )
-          return result
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err)
-          this.eventBus.emit(
-            EventType.TOOL_ERROR,
-            {
-              toolName: tc.name,
-              error: err instanceof Error ? err : new Error(msg),
-            },
-            this.eventContext,
-          )
-          return { toolCallId: tc.id, output: `Error: ${msg}` }
-        }
-      }),
+      toolCalls.map((tc) => this.executeSingleTool(tc, agent, signal)),
     )
 
     this.stateMachine.addToolCalls(results.length)
@@ -311,10 +271,48 @@ export class Runtime {
     return results
   }
 
-  private get eventContext(): EventContext {
-    return {
-      traceId: this.executionContext.traceId,
-      sessionId: this.executionContext.sessionId,
+  private async executeSingleTool(
+    tc: ToolCall,
+    agent: Agent,
+    signal: AbortSignal,
+  ): Promise<ToolResult> {
+    this.eventBus.emit(
+      EventType.TOOL_START,
+      { toolName: tc.name, args: tc.arguments },
+      this.eventContext,
+    )
+    const toolStart = Date.now()
+    try {
+      const tool = this.resolveTool(tc, agent)
+      const result = await tool.execute(tc.arguments, tc.id, signal)
+      this.eventBus.emit(
+        EventType.TOOL_COMPLETE,
+        {
+          toolName: tc.name,
+          durationMs: Date.now() - toolStart,
+        },
+        this.eventContext,
+      )
+      return result
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      this.eventBus.emit(
+        EventType.TOOL_ERROR,
+        {
+          toolName: tc.name,
+          error: err instanceof Error ? err : new Error(msg),
+        },
+        this.eventContext,
+      )
+      return { toolCallId: tc.id, output: `Error: ${msg}` }
     }
+  }
+
+  private resolveTool(tc: ToolCall, agent: Agent): Tool {
+    const tool = agent.tools.find((t) => t.name === tc.name)
+    if (!tool) {
+      throw new Error(`Tool "${tc.name}" not found`)
+    }
+    return tool
   }
 }
