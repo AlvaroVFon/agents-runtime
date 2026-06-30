@@ -108,15 +108,16 @@ describe('Context CONTEXT_TRIM event', () => {
     assert.ok(payload.afterTokens < payload.beforeTokens, 'after should be less than before')
   })
 
-  it('does NOT emit any events when no EventBus is provided', () => {
-    const context = new Context(history, new SlidingWindowContextManager())
+  it('trims correctly even when the EventBus does not capture (silent bus is fine)', () => {
+    const bus = makeEventBus()
+    const context = new Context(history, new SlidingWindowContextManager(), bus)
 
     for (let i = 0; i < 20; i++) {
       history.add(userMsg(`msg-${i}`, 100).msg, 100)
     }
 
     const result = context.getWindow(500)
-    assert.ok(result.messages.length > 0, 'trim should still happen even without bus')
+    assert.ok(result.messages.length > 0, 'trim should still happen')
     assert.ok(result.tokens.length > 0, 'trim should still return tokens')
   })
 

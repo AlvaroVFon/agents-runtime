@@ -80,7 +80,7 @@ function mockContext(): Context {
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
     getWindow: () => ({ messages: [], tokens: [] }),
     addAndWindow: () => ({ messages: [], tokens: [] }),
-  }
+  } as unknown as Context
 }
 
 function mockEventBus(): EventBus {

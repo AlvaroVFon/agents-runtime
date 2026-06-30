@@ -37,7 +37,7 @@ describe('Runtime events', () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [makeAgent(async () => stubResponse())],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -52,7 +52,7 @@ describe('Runtime events', () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [makeAgent(async () => stubResponse())],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -68,7 +68,7 @@ describe('Runtime events', () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [makeAgent(async () => stubResponse())],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -84,7 +84,7 @@ describe('Runtime events', () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [makeAgent(async () => stubResponse())],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -121,7 +121,7 @@ describe('Runtime events', () => {
           { tools: [makeTool('bash')] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -172,7 +172,7 @@ describe('Runtime events', () => {
           { tools: [failingTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -189,7 +189,7 @@ describe('Runtime events', () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse(), 'llama3'))],
       [makeAgent(async () => stubResponse())],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'llama3' },

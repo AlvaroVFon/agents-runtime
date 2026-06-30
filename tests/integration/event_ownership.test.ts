@@ -13,10 +13,12 @@ import { AgentName } from '@core/agent/agent_types.js'
 import { OutputKind } from '@core/agent/agent_types.js'
 import { OutputParser } from '@core/agent/output_parser.js'
 import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
+import type { Context } from '@core/context/context.js'
 import { FinishReason } from '@core/model/types.js'
 import type { Agent } from '@core/agent/agent_interface.js'
 import type { Event, EventPayloads } from '@core/events/types.js'
 import { EventType } from '@core/events/types.js'
+import type { EventBus } from '@core/events/event_bus_interface.js'
 import type { History } from '@core/history/history_interface.js'
 import type { Model } from '@core/model/model_interface.js'
 import type { ModelResponse } from '@core/model/types.js'
@@ -139,7 +141,7 @@ function makeHistory(): History {
   }
 }
 
-function makeContext(history: History) {
+function makeContext(history: History, eventBus: EventBus): Context {
   return {
     history,
     contextManager: {
@@ -150,7 +152,8 @@ function makeContext(history: History) {
       history.add(msg)
       return { messages: [...history.messages], tokens: [] }
     },
-  }
+    eventBus,
+  } as unknown as Context
 }
 
 describe('event ownership matrix (ADR-010)', () => {
@@ -220,7 +223,7 @@ describe('event ownership matrix (ADR-010)', () => {
         makeAgent(AgentName.BUILDER, OutputKind.GENERAL),
         makeAgent(AgentName.REVIEWER, OutputKind.REVIEW),
       ],
-      makeContext(history),
+      makeContext(history, bus),
       history,
       bus,
       { defaultModelId: 'stub' },
@@ -294,7 +297,7 @@ describe('event ownership matrix (ADR-010)', () => {
         makeAgent(AgentName.BUILDER, OutputKind.GENERAL),
         makeAgent(AgentName.REVIEWER, OutputKind.REVIEW),
       ],
-      makeContext(history),
+      makeContext(history, bus),
       history,
       bus,
       { defaultModelId: 'stub' },
@@ -356,7 +359,7 @@ describe('event ownership matrix (ADR-010)', () => {
         makeAgent(AgentName.BUILDER, OutputKind.GENERAL),
         makeAgent(AgentName.REVIEWER, OutputKind.REVIEW),
       ],
-      makeContext(history),
+      makeContext(history, bus),
       history,
       bus,
       { defaultModelId: 'stub' },

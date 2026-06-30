@@ -72,7 +72,7 @@ export function makeAgent(
   }
 }
 
-export function makeContext(history: History): Context {
+export function makeContext(history: History, eventBus: EventBus): Context {
   return {
     history,
     contextManager: {
@@ -83,7 +83,8 @@ export function makeContext(history: History): Context {
       history.add(msg, tokens)
       return { messages: history.messages.slice() as Message[], tokens: [] }
     },
-  }
+    eventBus,
+  } as unknown as Context
 }
 
 export function makeEventBus(capture?: {

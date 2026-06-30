@@ -31,7 +31,7 @@ describe('Runtime STATE_* events', () => {
     return new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       agents,
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },

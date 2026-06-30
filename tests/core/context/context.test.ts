@@ -5,6 +5,7 @@ import { Context } from '@core/context/context.js'
 import type { History } from '@core/history/history_interface.js'
 import { SlidingWindowContextManager } from '@core/context/sliding_window_context_manager.js'
 import { Role, type Message } from '@core/types/message_types.js'
+import { makeEventBus } from '@/tests/helpers/index.js'
 
 class InMemoryHistory implements History {
   readonly messages: Message[] = []
@@ -34,7 +35,7 @@ describe('Context', () => {
     const history = new InMemoryHistory()
     history.add({ role: Role.USER, content: 'a' }, 10)
     history.add({ role: Role.USER, content: 'b' }, 20)
-    const ctx = new Context(history, new SlidingWindowContextManager())
+    const ctx = new Context(history, new SlidingWindowContextManager(), makeEventBus())
 
     const window = ctx.getWindow(25)
 
@@ -46,7 +47,7 @@ describe('Context', () => {
     const history = new InMemoryHistory()
     history.add({ role: Role.USER, content: 'a' }, 5)
     history.add({ role: Role.USER, content: 'b' }, 5)
-    const ctx = new Context(history, new SlidingWindowContextManager())
+    const ctx = new Context(history, new SlidingWindowContextManager(), makeEventBus())
 
     const window = ctx.getWindow(100)
 
@@ -55,7 +56,7 @@ describe('Context', () => {
 
   it('addAndWindow adds and returns trimmed window', () => {
     const history = new InMemoryHistory()
-    const ctx = new Context(history, new SlidingWindowContextManager())
+    const ctx = new Context(history, new SlidingWindowContextManager(), makeEventBus())
 
     ctx.addAndWindow({ role: Role.USER, content: 'first' }, 50, 100)
     ctx.addAndWindow({ role: Role.USER, content: 'second' }, 60, 100)
@@ -68,7 +69,7 @@ describe('Context', () => {
   it('exposes history and contextManager', () => {
     const history = new InMemoryHistory()
     const cm = new SlidingWindowContextManager()
-    const ctx = new Context(history, cm)
+    const ctx = new Context(history, cm, makeEventBus())
 
     assert.strictEqual(ctx.history, history)
     assert.strictEqual(ctx.contextManager, cm)

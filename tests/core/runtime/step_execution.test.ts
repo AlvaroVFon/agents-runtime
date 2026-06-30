@@ -70,7 +70,7 @@ describe('step() — core execution', () => {
     const runtime = makeRuntime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [agent],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -98,7 +98,7 @@ describe('step() — core execution', () => {
           stubResponse({ content: 'response!', finishReason: FinishReason.STOP }),
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -125,7 +125,7 @@ describe('step() — core execution', () => {
           stubResponse({ content: JSON.stringify({ reasoning: 'ok', summary: 'done' }) }),
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -139,7 +139,7 @@ describe('step() — core execution', () => {
     const runtime = makeRuntime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [makeAgent(async () => stubResponse())],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -169,7 +169,7 @@ describe('step() — core execution', () => {
           }),
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -191,7 +191,7 @@ describe('step() — core execution', () => {
           stubResponse({ usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } }),
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -211,7 +211,7 @@ describe('step() — core execution', () => {
         ),
       ],
       [makeAgent(async () => stubResponse({ finishReason: FinishReason.TOOL_CALLS, toolCalls }))],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )

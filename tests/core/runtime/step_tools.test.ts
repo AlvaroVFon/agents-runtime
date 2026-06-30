@@ -76,7 +76,7 @@ describe('step() — tool execution', () => {
           { tools: [bashTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -137,7 +137,7 @@ describe('step() — tool execution', () => {
           { tools: [slowTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -181,7 +181,7 @@ describe('step() — tool execution', () => {
           { tools: [availableTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -222,7 +222,7 @@ describe('step() — tool execution', () => {
           { tools: [failingTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -267,7 +267,7 @@ describe('step() — tool execution', () => {
           { tools: [bashTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
     )
@@ -283,7 +283,7 @@ describe('step() — tool execution', () => {
       const runtime = new Runtime(
         [makeProvider(makeModel(async () => stubResponse({ content: valid })))],
         [makeAgent(async () => stubResponse({ content: valid }))],
-        makeContext(history),
+        makeContext(history, makeEventBus()),
         history,
         makeEventBus(),
         { defaultModelId: 'm', maxIterations: 2 },
@@ -306,7 +306,7 @@ describe('step() — tool execution', () => {
       const runtime = new Runtime(
         [makeProvider(makeModel(async () => stubResponse({ finishReason: FinishReason.STOP })))],
         [makeAgent(async () => stubResponse({ finishReason: FinishReason.STOP }))],
-        makeContext(history),
+        makeContext(history, makeEventBus()),
         history,
         makeEventBus(),
         { defaultModelId: 'm' },
@@ -351,7 +351,7 @@ describe('step() — tool execution', () => {
           { tools: [makeTool('bash')] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
       { defaultModelId: 'm' },
@@ -402,7 +402,7 @@ describe('step() — tool execution', () => {
           { tools: [blockingTool] },
         ),
       ],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeEventBus(),
       { defaultModelId: 'm' },

@@ -30,7 +30,7 @@ describe('Runtime AGENT_* events', () => {
     return new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       agents,
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },
@@ -141,7 +141,7 @@ describe('Runtime AGENT_* events', () => {
     const runtime = new Runtime(
       [makeProvider(makeModel(async () => stubResponse()))],
       [makeAgent(async () => stubResponse(), { name: 'planner' })],
-      makeContext(history),
+      makeContext(history, makeEventBus()),
       history,
       makeCapturingEventBus(),
       { defaultModelId: 'm' },

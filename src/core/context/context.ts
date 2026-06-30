@@ -8,7 +8,7 @@ export class Context {
   constructor(
     public readonly history: History,
     public readonly contextManager: ContextManager,
-    private readonly eventBus?: EventBus,
+    private readonly eventBus: EventBus,
   ) {}
 
   getWindow(maxTokens: number): { messages: Message[]; tokens: number[] } {
@@ -19,7 +19,7 @@ export class Context {
       maxTokens,
     )
     const afterTokens = sum(result.tokens)
-    if (this.eventBus && afterTokens < beforeTokens) {
+    if (afterTokens < beforeTokens) {
       this.eventBus.emit(EventType.CONTEXT_TRIM, { beforeTokens, afterTokens })
     }
     return result
