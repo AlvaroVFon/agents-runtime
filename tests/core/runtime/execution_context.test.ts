@@ -18,6 +18,20 @@ describe('ExecutionContext', () => {
     assert.strictEqual(ctx.sessionId, 'my-session')
   })
 
+  it('sessionId is readonly — reset() preserves it', () => {
+    const ctx = new ExecutionContext(testConfig, 'parent-session')
+    ctx.reset(testConfig)
+    assert.strictEqual(ctx.sessionId, 'parent-session')
+  })
+
+  it('reset() rotates traceId but keeps sessionId', () => {
+    const ctx = new ExecutionContext(testConfig, 'parent-session')
+    const beforeTrace = ctx.traceId
+    ctx.reset(testConfig)
+    assert.notStrictEqual(ctx.traceId, beforeTrace)
+    assert.strictEqual(ctx.sessionId, 'parent-session')
+  })
+
   it('exposes abortSignal', () => {
     const ctx = new ExecutionContext(testConfig)
     assert.ok(ctx.abortSignal instanceof AbortSignal)
@@ -31,7 +45,16 @@ describe('ExecutionContext', () => {
     assert.strictEqual(ctx.abortSignal.aborted, true)
   })
 
-  it('multiple contexts have unique traceIds', () => {
+  it('reset() installs a fresh AbortController', () => {
+    const ctx = new ExecutionContext(testConfig)
+    ctx.cancel()
+    assert.strictEqual(ctx.isCancelled, true)
+    ctx.reset(testConfig)
+    assert.strictEqual(ctx.isCancelled, false)
+    assert.strictEqual(ctx.abortSignal.aborted, false)
+  })
+
+  it('multiple contexts have unique traceIds and sessionIds', () => {
     const ctx1 = new ExecutionContext(testConfig)
     const ctx2 = new ExecutionContext(testConfig)
     assert.notStrictEqual(ctx1.traceId, ctx2.traceId)

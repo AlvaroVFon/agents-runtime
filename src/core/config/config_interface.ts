@@ -8,11 +8,9 @@ export interface Config {
   bashDefaultTimeout: number
   bashMaxTimeout: number
   bashMaxBuffer: number
-  historyPath: string
   eventStoreMax: number
   eventBusMaxListeners: number
   identitiesDir: string
-  logsDir: string
 }
 
 export interface ConfigService {

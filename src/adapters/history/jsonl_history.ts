@@ -6,7 +6,6 @@ import { existsSync, mkdirSync } from 'node:fs'
 import type { Logger } from '@core/logger/logger_interface.js'
 import type { Message } from '@core/types/message_types.js'
 import type { History } from '@core/history/history_interface.js'
-import type { ConfigService } from '@core/config/config_interface.js'
 import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 
 interface JsonlHistoryEntry {
@@ -23,11 +22,11 @@ export class JsonlHistory implements History {
 
   constructor(
     private readonly logger: Logger,
-    private readonly config: ConfigService,
-    private readonly sessionId?: string,
-    private readonly paths?: RuntimePaths,
+    private readonly paths: RuntimePaths,
+    private readonly sessionId: string,
+    filePath?: string,
   ) {
-    this.filePath_ = this.resolveFilePath()
+    this.filePath_ = filePath ?? this.resolveFilePath()
   }
 
   get filePath(): string {
@@ -83,13 +82,7 @@ export class JsonlHistory implements History {
   }
 
   private resolveFilePath(): string {
-    const configured = this.config.get('historyPath')
-    if (configured) return resolve(configured)
-
-    const logsDir = this.paths?.logsDir ?? this.config.get('logsDir')
-    if (!this.sessionId) return resolve(logsDir, 'unknown.jsonl')
-
-    return resolve(logsDir, `${this.sessionId}.jsonl`)
+    return resolve(this.paths.sessionsDir, 'history', `${this.sessionId}.jsonl`)
   }
 
   private getOrCreateStream(): ReturnType<typeof createWriteStream> {

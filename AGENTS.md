@@ -55,8 +55,10 @@ in `docs/core/`, `docs/adapters/`, and `docs/wire/`.
 - **ADRs**: architectural decisions are recorded in `docs/adrs/`. Use
   the `adr-creation` skill when proposing or superseding one.
 - **Session isolation**: every `bootstrap()` generates a fresh UUID.
-  History → `sessions/<uuid>_history.jsonl`, events →
-  `sessions/<uuid>_events.jsonl`. Each run is isolated.
+  History → `sessions/history/<sessionId>.jsonl`, events →
+  `sessions/events/<sessionId>.jsonl`, metrics →
+  `sessions/metrics/<sessionId>.jsonl`. Each run is isolated
+  under one `sessionsDir` root (see ADR-012).
 
 ## Scripts
 

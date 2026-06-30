@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 13, 14, 15, 16, 17, 19 complete | **Estimate**: ~25-27 sessions
+**State**: Phases 13, 14, 15, 16, 17, 19 complete; Phase 18 (partial — stable sessionId + unified sessionsDir root) complete | **Estimate**: ~25-27 sessions
 
 ## Stack
 
@@ -71,6 +71,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-009: Runtime Home and Project Target — Separated Path Resolution (Accepted)
 - ADR-010: Event Ownership — Strict Per-Layer Emission Matrix (Accepted)
 - ADR-011: Tracing and Metrics — Bus-Addons, Not Bus-Replacements (Accepted)
+- ADR-012: Stable sessionId and unified sessionsDir root (Accepted)
 
 ## Learnings
 
@@ -79,12 +80,13 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - 003: Runtime emitted events but agent transitions were invisible — AGENT_SWITCH was missing
 - 004: The "Runtime" owner in the event matrix is a layer, not a class — Context emits CONTEXT_TRIM under it
 - 005: Observability is bus-additive. Adding `parentSpanId` to `EventMetadata` (one optional field) and wiring two ports (`Tracer`, `Metrics`) is enough for tracing, metrics, and cost tracking — no bus rewrite.
+- 006: `ExecutionContext.reset()` rotating `sessionId` per `start()` is a foot-gun — it broke the correlation between the wire-level session and the per-stage events. The fix is to keep `sessionId` readonly and use `traceId` as the per-stage identifier. See ADR-012.
 
 ## Next
 
-| Priority | Task                             | Detail                                                               |
-| -------- | -------------------------------- | -------------------------------------------------------------------- |
-| 1        | **Phase 18: Session management** | Multi-Runtime, isolated sessions, session resume. See STRATEGY §2.6. |
+| Priority | Task                                                              | Detail                                                                                                                   |
+| -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1        | **Phase 18 (continued): Session management — caller's sessionId** | Accept an optional `sessionId` in `WireConfig` (default: generate). `Wire.replaySession(id)` factory. See STRATEGY §1.5. |
 
 ## Investigations
 
@@ -97,25 +99,26 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## History
 
-| Task                              | Phase |
-| --------------------------------- | ----- |
-| Observability (Tracing + Metrics) | 15    |
-| Plan step complexity              | 17    |
-| Runtime paths separation          | 19    |
-| Identity system (PatternLibrary)  | 16    |
-| Output Strategy Pattern           | 13    |
-| Agentic loop pipeline             | 14    |
-| Tool contract fixes               | 12    |
-| Guardrails                        | 11    |
-| ConfigService injection           | 10    |
-| Component Docs                    | 9     |
-| Runtime + StateMachine            | 8     |
-| Agent and Execution Loop          | 7     |
-| EventBus                          | 6     |
-| History and Context Management    | 5     |
-| Tool system                       | 4     |
-| OpenAI-compatible Provider        | 3b    |
-| Model Provider (Ollama)           | 3     |
+| Task                                | Phase        |
+| ----------------------------------- | ------------ |
+| Stable sessionId + sessionsDir root | 18 (partial) |
+| Observability (Tracing + Metrics)   | 15           |
+| Plan step complexity                | 17           |
+| Runtime paths separation            | 19           |
+| Identity system (PatternLibrary)    | 16           |
+| Output Strategy Pattern             | 13           |
+| Agentic loop pipeline               | 14           |
+| Tool contract fixes                 | 12           |
+| Guardrails                          | 11           |
+| ConfigService injection             | 10           |
+| Component Docs                      | 9            |
+| Runtime + StateMachine              | 8            |
+| Agent and Execution Loop            | 7            |
+| EventBus                            | 6            |
+| History and Context Management      | 5            |
+| Tool system                         | 4            |
+| OpenAI-compatible Provider          | 3b           |
+| Model Provider (Ollama)             | 3            |
 
 ---
 

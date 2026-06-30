@@ -2,6 +2,103 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Phase 18 (partial): Stable sessionId + unified sessionsDir root
+
+User reported "many files in `sessions/`" and the suspicion that the
+runtime was generating one file per subsession when it should be
+grouped by parent session. Diagnosis showed two distinct problems
+in the on-disk layout, both fixed in this commit.
+
+### Identity: `sessionId` is wire-level and stable
+
+- `ExecutionContext.sessionId` is now `readonly` and set once in the
+  constructor. The `Wire` injects its own sessionId (from
+  `SessionWire`) at construction. `Runtime.start()` no longer
+  rotates it via `reset()` — the per-start cycle is identified by
+  `traceId` only.
+- `ExecutionContext.reset(config, sessionId?)` → `reset(config)`.
+  The signature drops the `sessionId` parameter; the method still
+  rotates `traceId` and resets the `AbortController`.
+- All events emitted by a `Runtime` over the whole wire lifetime
+  share the same `metadata.sessionId`. The `inspect --trace <id>`
+  filter is the way to slice within a session.
+
+### Layout: one root, subdirs by concern
+
+- `RuntimePaths.logsDir` is **removed**. The only public path for
+  tracing is `sessionsDir`.
+- `FilePathsOptions.logsDir` and `AGENT_RUNTIME_LOGS_DIR` are
+  removed. `Config.logsDir` and `Config.historyPath` are removed.
+- The `sessionsDir` root now holds:
+  - `events/<sessionId>.jsonl` — `FileEventStore`
+  - `history/<sessionId>.jsonl` — `JsonlHistory`
+  - `metrics/<sessionId>.jsonl` — `MetricsCollector.flush()`
+  - `logs/<sessionId>.jsonl` — reserved for `Logger` port (unwired)
+- The shared `logs/history.jsonl` (which accumulated all sessions in
+  one unbounded file) is gone. The dead `logs/<sessionId>.jsonl`
+  branch in `JsonlHistory` is also gone.
+
+### Breaking changes
+
+- `JsonlHistory` constructor: `(logger, config, sessionId?, paths?)`
+  → `(logger, paths, sessionId, filePath?)`. The `ConfigService` is
+  no longer consulted for path resolution; the optional `filePath`
+  argument is the only escape hatch for custom locations.
+- `EventBusWire` 4th argument: `logsDir` → `sessionsDir`.
+- `MetricsCollector` options: `logsDir` field → `sessionsDir`.
+- `agent-runtime inspect <sessionId>` reads from
+  `sessionsDir/metrics/<id>.jsonl` (was:
+  `logs/session_<id>/metrics.jsonl`).
+- `agent-runtime` help drops the `AGENT_RUNTIME_LOGS_DIR` entry.
+
+### Migration
+
+Old `logs/` directories and their contents (the shared
+`history.jsonl`, the `session_<id>/metrics.jsonl` bundles) are
+discarded. `sessions/events/<id>.jsonl` files from before this
+change are still readable (the on-disk format did not change), but
+their `metadata.sessionId` may be inconsistent inside a single
+file. Re-running the session regenerates a clean file.
+
+### Documentation
+
+- New ADR: `docs/adrs/012-session-id-stability.md` (Accepted).
+- New learning: `docs/learnings/006-session-id-rotation.md`.
+- Updated: `docs/core/runtime.md`, `docs/core/runtime_paths.md`,
+  `docs/core/events.md`, `docs/core/metrics.md`,
+  `docs/adapters/file_paths.adapter.md`,
+  `docs/adapters/jsonl-history.adapter.md`,
+  `docs/adapters/metrics_collector.subscriber.md`,
+  `docs/adapters/file-event-store.adapter.md`,
+  `docs/app/cli/inspect.command.md`, `docs/STRATEGY.md` §1.5.
+
+### Test count
+
+614 (was 607 before this change). New tests cover sessionId
+stability across `Runtime.start()` cycles
+(`tests/core/runtime/session_id_stability.test.ts`), the per-session
+file layout (`tests/wire/history_wire.test.ts`,
+`tests/adapters/paths/file_paths.test.ts`,
+`tests/core/paths/runtime_paths.test.ts`,
+`tests/integration/cross_project.test.ts`), the bus defaultSessionId
+fallback (`tests/wire/event_bus_wire.test.ts`), and the new
+ExecutionContext.reset contract (`tests/core/runtime/execution_context.test.ts`).
+Two per-session path tests in `jsonl_history.test.ts` were replaced
+by per-`sessionsDir` path assertions. Files touched:
+`src/core/paths/runtime_paths_interface.ts`,
+`src/core/config/config_interface.ts`,
+`src/core/runtime/execution_context.ts`,
+`src/adapters/paths/file_paths.ts`,
+`src/adapters/config/config_service.ts`,
+`src/adapters/history/jsonl_history.ts`,
+`src/adapters/events/subscribers/metrics_collector_subscriber.ts`,
+`src/wire/event_bus_wire.ts`,
+`src/wire/history_wire.ts`,
+`src/wire/session_wire.ts`,
+`src/wire/wire.ts`,
+`src/app/cli/commands/inspect.ts`,
+`src/app/cli/program.ts`.
+
 ## Phase 15: Observability (Tracing + Metrics) + orphan-event closure
 
 Two new ports ship on top of the existing bus. Both are

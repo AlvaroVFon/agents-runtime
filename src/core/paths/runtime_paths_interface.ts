@@ -4,6 +4,5 @@ export interface RuntimePaths {
   readonly configPath: string
   readonly identitiesDir: string
   readonly sessionsDir: string
-  readonly logsDir: string
   readonly envFile: string
 }

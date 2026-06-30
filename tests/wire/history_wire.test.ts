@@ -1,7 +1,7 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert'
 import { mkdir, rm } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { HistoryWire } from '@/wire/history_wire.js'
@@ -23,12 +23,8 @@ describe('HistoryWire', () => {
     await mkdir(rootDir, { recursive: true })
     paths = new FilePaths({
       sessionsDir: join(rootDir, 'sessions'),
-      logsDir: join(rootDir, 'logs'),
     })
-    config = new DefaultConfigService(paths, {
-      sessionsDir: join(rootDir, 'sessions'),
-      historyPath: join(rootDir, 'logs', 'history.jsonl'),
-    })
+    config = new DefaultConfigService(paths)
   })
 
   afterEach(async () => {
@@ -53,10 +49,10 @@ describe('HistoryWire', () => {
     assert.strictEqual(history.messages[0]?.content, 'hello')
   })
 
-  it('keeps the same sessionId-derived path in both context and history', () => {
+  it('writes to <sessionsDir>/history/<sessionId>.jsonl', () => {
     const wire = new HistoryWire(config, 'session-xyz', paths, makeEventBus())
     const { history } = wire.initialize()
 
-    assert.ok(history.filePath.includes('history.jsonl'))
+    assert.strictEqual(history.filePath, resolve(paths.sessionsDir, 'history', 'session-xyz.jsonl'))
   })
 })

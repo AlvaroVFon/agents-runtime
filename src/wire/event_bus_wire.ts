@@ -12,7 +12,7 @@ export class EventBusWire {
     private readonly logger: Logger,
     private readonly eventStore: EventStore,
     private readonly defaultSessionId?: string,
-    private readonly logsDir?: string,
+    private readonly sessionsDir?: string,
   ) {
     this.metrics = new InMemoryMetrics()
   }
@@ -40,8 +40,8 @@ export class EventBusWire {
     if (this.defaultSessionId !== undefined) {
       options.sessionId = this.defaultSessionId
     }
-    if (this.logsDir !== undefined) {
-      options.logsDir = this.logsDir
+    if (this.sessionsDir !== undefined) {
+      options.sessionsDir = this.sessionsDir
     }
     new MetricsCollector(options)
   }

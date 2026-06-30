@@ -162,7 +162,7 @@ describe('MetricsCollector', () => {
     assert.ok(text.includes('0 calls'))
   })
 
-  it('does not throw when flushed without a sessionId/logsDir', async () => {
+  it('does not throw when flushed without a sessionId/sessionsDir', async () => {
     bus.emit(EventType.RUNTIME_STOP)
     await new Promise((r) => setImmediate(r))
   })

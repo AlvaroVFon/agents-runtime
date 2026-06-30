@@ -13,7 +13,6 @@ export interface FilePathsOptions {
   configPath?: string
   identitiesDir?: string
   sessionsDir?: string
-  logsDir?: string
 }
 
 export class FilePaths implements RuntimePaths {
@@ -21,14 +20,12 @@ export class FilePaths implements RuntimePaths {
   private readonly configPathOverride_: string | undefined
   private readonly identitiesOverride_: string | undefined
   private readonly sessionsOverride_: string | undefined
-  private readonly logsOverride_: string | undefined
 
   constructor(options: FilePathsOptions = {}) {
     this.runtimeHome_ = options.runtimeHome ?? resolveRuntimeHome()
     this.configPathOverride_ = options.configPath
     this.identitiesOverride_ = options.identitiesDir
     this.sessionsOverride_ = options.sessionsDir
-    this.logsOverride_ = options.logsDir
   }
 
   get runtimeHome(): string {
@@ -56,14 +53,6 @@ export class FilePaths implements RuntimePaths {
       this.sessionsOverride_ ??
       process.env.AGENT_RUNTIME_SESSIONS_DIR ??
       this.writableDir(join(this.runtimeHome_, 'sessions'))
-    )
-  }
-
-  get logsDir(): string {
-    return (
-      this.logsOverride_ ??
-      process.env.AGENT_RUNTIME_LOGS_DIR ??
-      this.writableDir(join(this.runtimeHome_, 'logs'))
     )
   }
 

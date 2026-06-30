@@ -24,9 +24,7 @@ describe('DefaultConfigService', () => {
       'bashMaxBuffer',
       'eventStoreMax',
       'eventBusMaxListeners',
-      'historyPath',
       'identitiesDir',
-      'logsDir',
     ]
     for (const key of keys) {
       assert.ok(cs.get(key) !== undefined, `${key} should be defined`)

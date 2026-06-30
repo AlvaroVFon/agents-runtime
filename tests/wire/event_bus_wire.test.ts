@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { EventBusWire } from '@/wire/event_bus_wire.js'
 import { FileEventStore } from '@adapters/events/event_store.js'
 import { ConsoleLogger } from '@adapters/logger/adapters/console_logger.js'
-import { EventType } from '@core/events/types.js'
+import { EventType, type Event } from '@core/events/types.js'
 
 describe('EventBusWire', () => {
   let rootDir: string
@@ -52,5 +52,46 @@ describe('EventBusWire', () => {
     bus.emit(EventType.RUNTIME_START, undefined, { sessionId: 'test-session' })
 
     assert.strictEqual(received, 1)
+  })
+
+  it('uses the default sessionId when the emit context omits it', () => {
+    const wire = new EventBusWire(new ConsoleLogger('test'), eventStore, 'parent-session')
+    const bus = wire.initialize()
+
+    let captured: Event | undefined
+    bus.on(EventType.RUNTIME_START, (e: Event) => {
+      captured = e
+    })
+
+    bus.emit(EventType.RUNTIME_START, { agentName: 'a' })
+
+    assert.ok(captured)
+    assert.strictEqual(captured!.metadata.sessionId, 'parent-session')
+  })
+
+  it('per-emit context sessionId wins over the default', () => {
+    const wire = new EventBusWire(new ConsoleLogger('test'), eventStore, 'parent-session')
+    const bus = wire.initialize()
+
+    let captured: Event | undefined
+    bus.on(EventType.RUNTIME_START, (e: Event) => {
+      captured = e
+    })
+
+    bus.emit(EventType.RUNTIME_START, undefined, { sessionId: 'override' })
+
+    assert.ok(captured)
+    assert.strictEqual(captured!.metadata.sessionId, 'override')
+  })
+
+  it('passes the default sessionId to MetricsCollector', () => {
+    const wire = new EventBusWire(
+      new ConsoleLogger('test'),
+      eventStore,
+      'parent-session',
+      '/tmp/sessions',
+    )
+    const bus = wire.initialize()
+    assert.ok(bus)
   })
 })

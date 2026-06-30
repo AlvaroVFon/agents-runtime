@@ -23,9 +23,10 @@ export class SessionWire {
     const override = this.config.get('sessionsDir')
     const effective = override !== this.paths.sessionsDir ? override : sessionDir
     console.log(`Session: ${this.sessionId}
-  config/ → ${effective}
-  logs/   → ${this.paths.logsDir}
-  events/ → ${this.paths.sessionsDir}/events/`)
+  root:     ${effective}
+  events/   ${effective}/events/<id>.jsonl
+  history/  ${effective}/history/<id>.jsonl
+  metrics/  ${effective}/metrics/<id>.jsonl`)
     return { sessionId: this.sessionId, sessionDir: effective }
   }
 }

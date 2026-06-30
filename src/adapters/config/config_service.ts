@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { Config, ConfigService } from '@core/config/config_interface.js'
 import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 
-const FALLBACK: Omit<Config, 'sessionsDir' | 'identitiesDir' | 'historyPath' | 'logsDir'> = {
+const FALLBACK: Omit<Config, 'sessionsDir' | 'identitiesDir'> = {
   defaultModelId: 'deepseek-v4-flash',
   maxIterations: 50,
   openaiApiKey: process.env.OPENAI_API_KEY || '',
@@ -15,14 +15,10 @@ const FALLBACK: Omit<Config, 'sessionsDir' | 'identitiesDir' | 'historyPath' | '
   eventBusMaxListeners: 100,
 }
 
-function internalPaths(
-  paths: RuntimePaths,
-): Pick<Config, 'sessionsDir' | 'identitiesDir' | 'historyPath' | 'logsDir'> {
+function internalPaths(paths: RuntimePaths): Pick<Config, 'sessionsDir' | 'identitiesDir'> {
   return {
     sessionsDir: paths.sessionsDir,
     identitiesDir: paths.identitiesDir,
-    historyPath: `${paths.logsDir}/history.jsonl`,
-    logsDir: paths.logsDir,
   }
 }
 
@@ -86,9 +82,6 @@ function loadEnv(): Partial<Config> {
   }
   if (process.env.SESSIONS_DIR) {
     config.sessionsDir = process.env.SESSIONS_DIR
-  }
-  if (process.env.HISTORY_PATH) {
-    config.historyPath = process.env.HISTORY_PATH
   }
 
   return config

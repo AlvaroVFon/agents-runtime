@@ -50,10 +50,9 @@ export class Wire {
     const agents = new AgentsWire(tools, catalog).initialize()
     const logger = new ConsoleLogger('eventbus')
     const eventStore = new FileEventStore(`${sessionDir}/events/${this.sessionId}.jsonl`)
-    const eventBusWire = new EventBusWire(logger, eventStore, this.sessionId, this.paths.logsDir)
+    const eventBusWire = new EventBusWire(logger, eventStore, this.sessionId, sessionDir)
     this.eventBus = eventBusWire.initialize()
     const { context, history } = new HistoryWire(
-      this.config,
       this.sessionId,
       this.paths,
       this.eventBus,
@@ -63,7 +62,7 @@ export class Wire {
       defaultModelId: this.config.get('defaultModelId'),
       maxIterations: this.config.get('maxIterations'),
     }
-    const executionContext = new ExecutionContext(runtimeConfig)
+    const executionContext = new ExecutionContext(runtimeConfig, this.sessionId)
 
     this.runtime = new Runtime(
       providers,

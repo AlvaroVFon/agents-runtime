@@ -52,7 +52,7 @@ export class InspectCommand {
 
     const paths = new FilePaths({})
     const defaultEvents = resolve(paths.sessionsDir, 'events', `${sessionId}.jsonl`)
-    const defaultMetrics = resolve(paths.logsDir, `session_${sessionId}`, 'metrics.jsonl')
+    const defaultMetrics = resolve(paths.sessionsDir, 'metrics', `${sessionId}.jsonl`)
     const eventsPath = options.eventsPath ?? defaultEvents
     const metricsPath = options.metricsPath ?? defaultMetrics
 

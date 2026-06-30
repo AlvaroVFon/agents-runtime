@@ -51,19 +51,33 @@ describe('Cross-project execution (CLI launched from outside the package repo)',
     )
   })
 
-  it('config, identities, sessions, logs all live inside the runtime home', () => {
+  it('config, identities, and sessions all live inside the runtime home', () => {
     process.chdir(foreignDir)
     const wire = new Wire()
 
     assert.strictEqual(wire.paths.configPath, join(REPO_ROOT, 'config.json'))
     assert.strictEqual(wire.paths.identitiesDir, join(REPO_ROOT, 'identities'))
     assert.strictEqual(wire.paths.sessionsDir, join(REPO_ROOT, 'sessions'))
-    assert.strictEqual(wire.paths.logsDir, join(REPO_ROOT, 'logs'))
     assert.strictEqual(wire.paths.envFile, join(REPO_ROOT, '.env'))
 
     assert.strictEqual(wire.config.get('identitiesDir'), join(REPO_ROOT, 'identities'))
     assert.strictEqual(wire.config.get('sessionsDir'), join(REPO_ROOT, 'sessions'))
-    assert.strictEqual(wire.config.get('logsDir'), join(REPO_ROOT, 'logs'))
+  })
+
+  it('does not expose a logsDir on the paths port', () => {
+    process.chdir(foreignDir)
+    const wire = new Wire()
+
+    assert.strictEqual(
+      (wire.paths as unknown as Record<string, unknown>)['logsDir'],
+      undefined,
+      'logsDir was removed from RuntimePaths — tracing lives under sessionsDir',
+    )
+    assert.strictEqual(
+      (wire.config.getAll() as unknown as Record<string, unknown>)['logsDir'],
+      undefined,
+      'logsDir was removed from Config',
+    )
   })
 
   it('does not write any runtime file inside the foreign project', () => {

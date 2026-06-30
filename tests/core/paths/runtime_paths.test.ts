@@ -10,7 +10,6 @@ describe('RuntimePaths interface', () => {
       configPath: '/runtime/config.json',
       identitiesDir: '/runtime/identities',
       sessionsDir: '/runtime/sessions',
-      logsDir: '/runtime/logs',
       envFile: '/runtime/.env',
     }
     assert.strictEqual(paths.runtimeHome, '/runtime')
@@ -18,7 +17,18 @@ describe('RuntimePaths interface', () => {
     assert.strictEqual(paths.configPath, '/runtime/config.json')
     assert.strictEqual(paths.identitiesDir, '/runtime/identities')
     assert.strictEqual(paths.sessionsDir, '/runtime/sessions')
-    assert.strictEqual(paths.logsDir, '/runtime/logs')
     assert.strictEqual(paths.envFile, '/runtime/.env')
+  })
+
+  it('has no logsDir field — tracing lives under sessionsDir', () => {
+    const paths: RuntimePaths = {
+      runtimeHome: '/r',
+      projectTarget: '/c',
+      configPath: '/r/config.json',
+      identitiesDir: '/r/identities',
+      sessionsDir: '/r/sessions',
+      envFile: '/r/.env',
+    }
+    assert.strictEqual((paths as unknown as Record<string, unknown>)['logsDir'], undefined)
   })
 })

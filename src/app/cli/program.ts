@@ -13,12 +13,11 @@ const ENV_HELP = `Environment variables:
   TASK                      Default task description
   OLLAMA_HOST               Ollama endpoint (default: http://127.0.0.1:11434)
   OPENAI_API_KEY            OpenAI-compatible API key
-  OPENAI_BASE_URL           OpenAI-compatible base URL
+  OPENAI_BASE_URL            OpenAI-compatible base URL
   OPENAI_MODEL              OpenAI model id
   AGENT_RUNTIME_HOME        Package root (auto-detected via findUp; override only if needed)
   AGENT_RUNTIME_CONFIG      Path to config JSON file (default: <runtimeHome>/config.json)
-  AGENT_RUNTIME_SESSIONS_DIR  Override sessions directory (default: <runtimeHome>/sessions)
-  AGENT_RUNTIME_LOGS_DIR      Override logs directory (default: <runtimeHome>/logs)`
+  AGENT_RUNTIME_SESSIONS_DIR  Override sessions directory (default: <runtimeHome>/sessions)`
 
 export class CliProgram {
   private readonly program: Command

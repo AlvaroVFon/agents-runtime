@@ -11,7 +11,7 @@ export interface MetricsCollectorOptions {
   metrics: Metrics
   logger: Logger
   sessionId?: string
-  logsDir?: string
+  sessionsDir?: string
 }
 
 export class MetricsCollector {
@@ -90,9 +90,9 @@ export class MetricsCollector {
   }
 
   private async flush(): Promise<void> {
-    const { sessionId, logsDir, metrics } = this.options
-    if (!sessionId || !logsDir) return
-    const path = join(logsDir, `session_${sessionId}`, 'metrics.jsonl')
+    const { sessionId, sessionsDir, metrics } = this.options
+    if (!sessionId || !sessionsDir) return
+    const path = join(sessionsDir, 'metrics', `${sessionId}.jsonl`)
     await metrics.flush(path).catch((err: unknown) => {
       this.options.logger.error('[MetricsCollector] flush failed:', err)
     })

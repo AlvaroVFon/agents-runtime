@@ -81,6 +81,15 @@ labeled **[Blocker]** / **[Should-fix]** / **[Nice-to-have]**.
   `WireConfig` (default: generate). Add a `Wire.replaySession(id)`
   factory that rebuilds a `Wire` whose `JsonlHistory` reads the
   existing session file instead of starting empty.
+- **Status (2026-06-30, ADR-012)**: the "stable `sessionId`" half is
+  closed. `ExecutionContext.sessionId` is `readonly` and set once at
+  construction from the wire; `Runtime.start()` no longer rotates it
+  via `reset()`. All per-session artifacts now live under
+  `sessionsDir/<concern>/<id>.jsonl` (events, history, metrics, logs)
+  with no shared cross-session file. The remaining work — accepting a
+  caller-supplied `sessionId` via `WireConfig`, exposing
+  `Wire.replaySession(id)` to rebuild from a previous run, and
+  listing existing sessions — is still open.
 
 ## 1.6 [Should-fix] `EventStore` is a circular buffer
 

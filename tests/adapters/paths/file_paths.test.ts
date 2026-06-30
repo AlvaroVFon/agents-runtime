@@ -22,7 +22,6 @@ describe('FilePaths adapter', () => {
     delete process.env.AGENT_RUNTIME_HOME
     delete process.env.AGENT_RUNTIME_CONFIG
     delete process.env.AGENT_RUNTIME_SESSIONS_DIR
-    delete process.env.AGENT_RUNTIME_LOGS_DIR
     delete process.env.XDG_DATA_HOME
   })
 
@@ -136,28 +135,6 @@ describe('FilePaths adapter', () => {
     })
   })
 
-  describe('logsDir resolution', () => {
-    it('defaults to <runtimeHome>/logs (writable)', () => {
-      const paths = new FilePaths()
-      assert.strictEqual(paths.logsDir, join(paths.runtimeHome, 'logs'))
-    })
-
-    it('honors AGENT_RUNTIME_LOGS_DIR env var', () => {
-      process.env.AGENT_RUNTIME_LOGS_DIR = '/tmp/custom-logs'
-      try {
-        const paths = new FilePaths()
-        assert.strictEqual(paths.logsDir, '/tmp/custom-logs')
-      } finally {
-        delete process.env.AGENT_RUNTIME_LOGS_DIR
-      }
-    })
-
-    it('honors explicit logsDir option', () => {
-      const paths = new FilePaths({ logsDir: '/tmp/explicit-logs' })
-      assert.strictEqual(paths.logsDir, '/tmp/explicit-logs')
-    })
-  })
-
   describe('envFile', () => {
     it('points to <runtimeHome>/.env', () => {
       const paths = new FilePaths()
@@ -173,8 +150,12 @@ describe('FilePaths adapter', () => {
       assert.strictEqual(typeof paths.configPath, 'string')
       assert.strictEqual(typeof paths.identitiesDir, 'string')
       assert.strictEqual(typeof paths.sessionsDir, 'string')
-      assert.strictEqual(typeof paths.logsDir, 'string')
       assert.strictEqual(typeof paths.envFile, 'string')
+    })
+
+    it('exposes no logsDir property', () => {
+      const paths = new FilePaths()
+      assert.strictEqual((paths as unknown as Record<string, unknown>)['logsDir'], undefined)
     })
   })
 })
