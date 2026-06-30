@@ -81,6 +81,6 @@ export class Wire {
   }
 
   createPipelineLoop(): PlanBuildReviewLoop {
-    return new PlanBuildReviewLoop(this.runtime, 3, this.eventBus)
+    return new PlanBuildReviewLoop(this.runtime, this.eventBus, 3)
   }
 }

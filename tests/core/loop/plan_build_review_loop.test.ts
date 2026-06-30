@@ -144,7 +144,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const startIndex = events.findIndex((e) => e.type === EventType.WORKFLOW_START)
@@ -164,7 +164,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const sequence = events.filter((e) => e.type.startsWith('workflow:')).map((e) => e.type)
@@ -188,7 +188,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const workflowIds = new Set(
@@ -217,8 +217,8 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop1 = new PlanBuildReviewLoop(runtime1 as never, 3, bus1)
-    const loop2 = new PlanBuildReviewLoop(runtime2 as never, 3, bus2)
+    const loop1 = new PlanBuildReviewLoop(runtime1 as never, bus1, 3)
+    const loop2 = new PlanBuildReviewLoop(runtime2 as never, bus2, 3)
     await loop1.execute(AgentName.PLANNER, 'task')
     await loop2.execute(AgentName.PLANNER, 'task')
 
@@ -238,7 +238,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const planDone = events.find(
@@ -260,7 +260,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: 'irrelevant',
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     const result = await loop.execute(AgentName.PLANNER, 'task')
 
     assert.strictEqual(result.stopReason, StopReason.ERROR)
@@ -278,7 +278,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const complete = events.find((e) => e.type === EventType.WORKFLOW_COMPLETE)
@@ -318,7 +318,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       getSessionId: mock.fn((): string => 'session-1'),
     }
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const reviewSteps = events.filter(
@@ -339,7 +339,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)
     await loop.execute(AgentName.PLANNER, 'task')
 
     const forbidden = events.filter(
@@ -356,14 +356,14 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
     )
   })
 
-  it('works without an EventBus (default no-op bus)', async () => {
+  it('runs end-to-end with a silent EventBus (no capture)', async () => {
     const runtime = createMockRuntime({
       plan: planJson(2),
       build: buildOutputJson('done'),
       review: reviewJson(true),
     })
 
-    const loop = new PlanBuildReviewLoop(runtime as never, 3)
+    const loop = new PlanBuildReviewLoop(runtime as never, makeCapturingEventBus().bus, 3)
     const result = await loop.execute(AgentName.PLANNER, 'task')
     assert.strictEqual(result.stopReason, StopReason.COMPLETED)
   })

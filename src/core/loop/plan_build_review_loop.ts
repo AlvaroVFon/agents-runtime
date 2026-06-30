@@ -7,20 +7,11 @@ import type { PlanOutput, ReviewOutput } from '@core/agent/agent_output_types.js
 import type { EventBus, EventContext } from '@core/events/event_bus_interface.js'
 import { EventType } from '@core/events/types.js'
 
-const NOOP_BUS: EventBus = {
-  emit: () => {},
-  on: () => ({ [Symbol.dispose]: () => {} }),
-  once: () => ({ [Symbol.dispose]: () => {} }),
-  off: () => {},
-  removeAllListeners: () => {},
-  getStore: () => undefined,
-}
-
 export class PlanBuildReviewLoop implements Loop {
   constructor(
     private readonly runtime: Runtime,
+    private readonly eventBus: EventBus,
     private readonly maxReviewCycles = 3,
-    private readonly eventBus: EventBus = NOOP_BUS,
   ) {}
 
   async execute(_agentName: string, task: string, modelId?: string): Promise<RuntimeResult> {

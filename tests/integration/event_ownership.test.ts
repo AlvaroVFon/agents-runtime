@@ -229,7 +229,7 @@ describe('event ownership matrix (ADR-010)', () => {
       { defaultModelId: 'stub' },
       new ExecutionContext({ defaultModelId: 'stub' }),
     )
-    const loop = new PlanBuildReviewLoop(runtime, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime, bus, 3)
 
     await loop.execute(AgentName.PLANNER, 'noop task', 'stub')
 
@@ -315,7 +315,7 @@ describe('event ownership matrix (ADR-010)', () => {
       return originalEmit(type, payload)
     }) as typeof bus.emit
 
-    const loop = new PlanBuildReviewLoop(runtime, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime, bus, 3)
     try {
       await loop.execute(AgentName.PLANNER, 'task', 'stub')
     } finally {
@@ -365,7 +365,7 @@ describe('event ownership matrix (ADR-010)', () => {
       { defaultModelId: 'stub' },
       new ExecutionContext({ defaultModelId: 'stub' }),
     )
-    const loop = new PlanBuildReviewLoop(runtime, 3, bus)
+    const loop = new PlanBuildReviewLoop(runtime, bus, 3)
 
     const originalEmit = bus.emit.bind(bus)
     const workflowEmitted: string[] = []
