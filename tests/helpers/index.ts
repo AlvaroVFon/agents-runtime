@@ -10,6 +10,7 @@ import type { Provider } from '@/core/provider/provider.interface.js'
 import { HealthStatus } from '@/core/provider/types.js'
 import { FinishReason } from '@/core/model/types.js'
 import { OutputParser } from '@/core/agent/output_parser.js'
+import { OutputStrategiesRegistry } from '@/core/agent/output_strategies.registry.js'
 import type { Tool } from '@/core/tool/tool.interface.js'
 import type { ToolResult } from '@/core/tool/types.js'
 
@@ -57,7 +58,7 @@ export function makeAgent(
   const execute: Agent['execute'] = (messages, model) =>
     (executeOrFn as (m: Message[], mo: Model) => Promise<ModelResponse>)(messages, model)
 
-  const outputParser = new OutputParser()
+  const outputParser = new OutputParser(new OutputStrategiesRegistry())
 
   return {
     name: options.name ?? 'a',

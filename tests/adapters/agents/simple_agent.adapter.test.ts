@@ -3,6 +3,7 @@ import assert from 'node:assert'
 
 import { Role, type Message } from '@/core/types/message.types.js'
 import { OutputParser } from '@/core/agent/output_parser.js'
+import { OutputStrategiesRegistry } from '@/core/agent/output_strategies.registry.js'
 import { SimpleAgent } from '@/adapters/agents/simple_agent.adapter.js'
 import { OutputKind } from '@/core/agent/agent.types.js'
 import { makeModel, stubResponse } from '@/tests/helpers/index.js'
@@ -16,7 +17,7 @@ describe('SimpleAgent', () => {
       'test-desc',
       tools,
       OutputKind.GENERAL,
-      new OutputParser(),
+      new OutputParser(new OutputStrategiesRegistry()),
     )
 
     assert.strictEqual(agent.name, 'test-name')
@@ -38,7 +39,7 @@ describe('SimpleAgent', () => {
       '...',
       [],
       OutputKind.GENERAL,
-      new OutputParser(),
+      new OutputParser(new OutputStrategiesRegistry()),
     )
     await agent.execute([{ role: Role.USER, content: 'hello world' }], model)
 
@@ -50,7 +51,14 @@ describe('SimpleAgent', () => {
   it('returns the ModelResponse from model.chat', async () => {
     const expected = stubResponse({ content: 'mock response' })
     const model = makeModel(async () => expected)
-    const agent = new SimpleAgent('test', 'sys', 'desc', [], OutputKind.GENERAL, new OutputParser())
+    const agent = new SimpleAgent(
+      'test',
+      'sys',
+      'desc',
+      [],
+      OutputKind.GENERAL,
+      new OutputParser(new OutputStrategiesRegistry()),
+    )
 
     const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
 

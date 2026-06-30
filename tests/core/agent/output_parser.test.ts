@@ -3,9 +3,10 @@ import assert from 'node:assert'
 import { OutputKind } from '@/core/agent/agent.types.js'
 import type { PlanOutput, ReviewOutput, GeneralOutput } from '@/core/agent/agent_output.types.js'
 import { OutputParser } from '@/core/agent/output_parser.js'
+import { OutputStrategiesRegistry } from '@/core/agent/output_strategies.registry.js'
 import { SystemPromptBuilder } from '@/core/agent/system_prompt.builder.js'
 
-const parser = new OutputParser()
+const parser = new OutputParser(new OutputStrategiesRegistry())
 
 describe('OutputParser', () => {
   describe('extract and parse raw PLAN output', () => {

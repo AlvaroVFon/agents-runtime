@@ -90,8 +90,25 @@ class GeneralOutputStrategy implements OutputStrategy {
   }
 }
 
-export const OUTPUT_STRATEGIES: Record<OutputKind, OutputStrategy> = {
-  [OutputKind.PLAN]: new PlanOutputStrategy(),
-  [OutputKind.REVIEW]: new ReviewOutputStrategy(),
-  [OutputKind.GENERAL]: new GeneralOutputStrategy(),
+export class OutputStrategiesRegistry {
+  private strategies = new Map<OutputKind, OutputStrategy>()
+
+  constructor() {
+    this.register(OutputKind.PLAN, new PlanOutputStrategy())
+    this.register(OutputKind.REVIEW, new ReviewOutputStrategy())
+    this.register(OutputKind.GENERAL, new GeneralOutputStrategy())
+  }
+
+  register(kind: OutputKind, strategy: OutputStrategy): this {
+    this.strategies.set(kind, strategy)
+    return this
+  }
+
+  get(kind: OutputKind): OutputStrategy | undefined {
+    return this.strategies.get(kind)
+  }
+
+  getAll(): OutputStrategy[] {
+    return Array.from(this.strategies.values())
+  }
 }

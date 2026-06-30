@@ -1,8 +1,10 @@
 import type { AgentOutput, ParseResult } from './agent_output.types.js'
 import type { OutputKind } from './agent.types.js'
-import { OUTPUT_STRATEGIES } from './output_strategies.js'
+import type { OutputStrategiesRegistry } from './output_strategies.registry.js'
 
 export class OutputParser {
+  constructor(private readonly strategies: OutputStrategiesRegistry) {}
+
   private readonly MSG_NOT_OBJECT =
     'Expected a JSON object, but got something else. Please respond with a JSON object.'
 
@@ -76,7 +78,8 @@ export class OutputParser {
       missing.add('reasoning (string)')
     }
 
-    const strategyMissing = OUTPUT_STRATEGIES[kind].validate(parsed)
+    const strategy = this.strategies.get(kind)
+    const strategyMissing = strategy ? strategy.validate(parsed) : []
     for (const field of strategyMissing) {
       missing.add(field)
     }
