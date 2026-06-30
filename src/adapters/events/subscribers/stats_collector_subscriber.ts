@@ -10,6 +10,7 @@ export class StatsCollector {
   toolErrors = 0
   iterations = 0
   agentSwitches = 0
+  workflowSteps = 0
   startTime: number | null = null
   private readonly registry: EventHandlerRegistry
 
@@ -23,6 +24,9 @@ export class StatsCollector {
       })
       .on(EventType.AGENT_SWITCH, () => {
         this.agentSwitches++
+      })
+      .on(EventType.WORKFLOW_STEP_DONE, () => {
+        this.workflowSteps++
       })
       .on(EventType.MODEL_RESPONSE, (e) => {
         this.modelCalls++
@@ -60,6 +64,7 @@ export class StatsCollector {
     console.log(` Duration: ${duration} (${this.iterations} steps)`)
     console.log(` Model:   ${this.modelCalls} calls, avg ${avgModel}`)
     console.log(` Tools:   ${this.toolCalls} calls, avg ${avgTool}, ${this.toolErrors} errors`)
+    console.log(` Agents:  ${this.agentSwitches} switches, ${this.workflowSteps} workflow steps`)
     console.log('═══════════════════════════════════')
   }
 }

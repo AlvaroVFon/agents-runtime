@@ -27,6 +27,26 @@ export class ConsoleEventSubscriber {
         const p = e.payload as EventPayloads[typeof EventType.AGENT_COMPLETE]
         this.print(e, `  agent:complete [${p.agentName}] (${p.stopReason})`)
       })
+      .on(EventType.WORKFLOW_START, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.WORKFLOW_START]
+        this.print(e, `▶ workflow:start ${p.workflowId.slice(0, 8)}`)
+      })
+      .on(EventType.WORKFLOW_STEP_START, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.WORKFLOW_STEP_START]
+        this.print(e, `  workflow:step:start ${p.step}`)
+      })
+      .on(EventType.WORKFLOW_STEP_DONE, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.WORKFLOW_STEP_DONE]
+        this.print(e, `  workflow:step:done ${p.step} → ${p.result}`)
+      })
+      .on(EventType.WORKFLOW_COMPLETE, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.WORKFLOW_COMPLETE]
+        this.print(e, `■ workflow:complete (${p.totalSteps} steps)`)
+      })
+      .on(EventType.WORKFLOW_ERROR, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.WORKFLOW_ERROR]
+        this.print(e, `✗ workflow:error ${p.error.message}`)
+      })
       .on(EventType.RUNTIME_STOP, (e) => this.print(e, '■ runtime:stop'))
       .on(EventType.MODEL_REQUEST, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.MODEL_REQUEST]

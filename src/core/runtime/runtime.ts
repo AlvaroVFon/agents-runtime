@@ -177,6 +177,10 @@ export class Runtime {
     return this.parsedOutput
   }
 
+  getSessionId(): string {
+    return this.executionContext.sessionId
+  }
+
   private get eventContext(): EventContext {
     return {
       traceId: this.executionContext.traceId,

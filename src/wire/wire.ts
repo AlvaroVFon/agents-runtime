@@ -16,6 +16,7 @@ import { EventBusWire } from '@/wire/event_bus_wire.js'
 import { SessionWire } from '@/wire/session_wire.js'
 import { HistoryWire } from '@/wire/history_wire.js'
 import { IdentitiesWire } from '@/wire/identities_wire.js'
+import type { EventBus } from '@core/events/event_bus_interface.js'
 
 export interface WireConfig {
   configPath?: string
@@ -26,6 +27,7 @@ export class Wire {
   readonly sessionId: string
   readonly config: ConfigService
   readonly paths: RuntimePaths
+  readonly eventBus: EventBus
 
   private readonly runtime: Runtime
 
@@ -54,7 +56,7 @@ export class Wire {
       this.paths,
     ).initialize()
     const eventBusWire = new EventBusWire(logger, eventStore)
-    const eventBus = eventBusWire.initialize()
+    this.eventBus = eventBusWire.initialize()
 
     const runtimeConfig: RuntimeConfig = {
       defaultModelId: this.config.get('defaultModelId'),
@@ -67,7 +69,7 @@ export class Wire {
       agents,
       context,
       history,
-      eventBus,
+      this.eventBus,
       runtimeConfig,
       executionContext,
     )
@@ -78,6 +80,6 @@ export class Wire {
   }
 
   createPipelineLoop(): PlanBuildReviewLoop {
-    return new PlanBuildReviewLoop(this.runtime)
+    return new PlanBuildReviewLoop(this.runtime, 3, this.eventBus)
   }
 }
