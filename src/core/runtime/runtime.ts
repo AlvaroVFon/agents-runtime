@@ -40,11 +40,20 @@ export class Runtime {
     }
 
     this.executionContext.reset(this.config)
+
+    const prevStatus = this.stateMachine.getState().status
     this.stateMachine.start(agentName, task, modelId)
+    this.emitStatusTransition(prevStatus)
+
     this.eventBus.emit(EventType.RUNTIME_START, { agentName }, this.eventContext)
     this.eventBus.emit(
       EventType.AGENT_START,
       { sessionId: this.executionContext.sessionId, agentName, task },
+      this.eventContext,
+    )
+    this.eventBus.emit(
+      EventType.STATE_SNAPSHOT,
+      { snapshot: this.stateMachine.getState() },
       this.eventContext,
     )
 
@@ -100,6 +109,12 @@ export class Runtime {
       },
       this.eventContext,
     )
+    this.eventBus.emit(EventType.STATE_SNAPSHOT, { snapshot: finalState }, this.eventContext)
+
+    const prevStatus = this.stateMachine.getState().status
+    this.stateMachine.setIdle()
+    this.emitStatusTransition(prevStatus)
+
     this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
@@ -112,8 +127,6 @@ export class Runtime {
       usage: { ...finalState.accumulatedUsage },
       durationMs,
     }
-
-    this.stateMachine.setIdle()
 
     return result
   }
@@ -136,11 +149,15 @@ export class Runtime {
       },
       this.eventContext,
     )
+    this.eventBus.emit(EventType.STATE_SNAPSHOT, { snapshot: finalState }, this.eventContext)
+
+    const prevStatus = this.stateMachine.getState().status
+    this.stateMachine.setIdle()
+    this.emitStatusTransition(prevStatus)
+
     this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
 
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
-
-    this.stateMachine.setIdle()
 
     return {
       output: '',
@@ -155,8 +172,8 @@ export class Runtime {
   switchAgent(agentName: string, task: string): void {
     const agent = this.agents.find((a) => a.name === agentName)
     if (!agent) {
-      this.stateMachine.setError()
-      throw new Error(`Agent '${agentName}' not found`)
+      this.transitionToErrorAndThrow(`Agent '${agentName}' not found`)
+      return
     }
     const previousAgent = this.stateMachine.getState().agentName ?? ''
     this.stateMachine.switchAgent(agentName, task)
@@ -168,6 +185,11 @@ export class Runtime {
         to: agentName,
         task,
       },
+      this.eventContext,
+    )
+    this.eventBus.emit(
+      EventType.STATE_SNAPSHOT,
+      { snapshot: this.stateMachine.getState() },
       this.eventContext,
     )
     this.history.add({ role: Role.USER, content: task })
@@ -198,8 +220,7 @@ export class Runtime {
     const agentName = this.stateMachine.getState().agentName
     const agent = this.agents.find((a) => a.name === agentName)
     if (!agent) {
-      this.stateMachine.setError()
-      throw new Error(`Agent '${agentName}' not found`)
+      this.transitionToErrorAndThrow(`Agent '${agentName}' not found`)
     }
     return agent
   }
@@ -213,8 +234,24 @@ export class Runtime {
         continue
       }
     }
+    this.transitionToErrorAndThrow(`No provider found for model '${modelId}'`)
+  }
+
+  private transitionToErrorAndThrow(message: string): never {
+    const prevStatus = this.stateMachine.getState().status
     this.stateMachine.setError()
-    throw new Error(`No provider found for model '${modelId}'`)
+    this.emitStatusTransition(prevStatus)
+    throw new Error(message)
+  }
+
+  private emitStatusTransition(prevStatus: RuntimeStatus): void {
+    const newStatus = this.stateMachine.getState().status
+    if (prevStatus === newStatus) return
+    this.eventBus.emit(
+      EventType.STATE_CHANGE,
+      { key: 'status', previous: prevStatus, next: newStatus },
+      this.eventContext,
+    )
   }
 
   private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
