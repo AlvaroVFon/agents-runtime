@@ -47,6 +47,11 @@ in `docs/core/`, `docs/adapters/`, and `docs/wire/`.
   lives in `.opencode/skills/`. Use `eventbus-pattern`,
   `tool-pattern`, `provider-pattern` when touching those subsystems.
   Loaded on-demand, not eagerly.
+- **Roadmap updates**: use the `update-roadmap` skill when a phase
+  changes status, a new phase/component/ADR/learning is added, or the
+  Next/Investigations sections need to be updated. ROADMAP.md is
+  forward-looking and lean (~100 lines); session history lives in
+  CHANGELOG.md.
 - **ADRs**: architectural decisions are recorded in `docs/adrs/`. Use
   the `adr-creation` skill when proposing or superseding one.
 - **Session isolation**: every `bootstrap()` generates a fresh UUID.
