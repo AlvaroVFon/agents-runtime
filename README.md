@@ -100,7 +100,9 @@ pnpm start builder ollama:llama3.1:8b   "fix the race condition in src/wire/wire
   guardrails for destructive bash and sensitive files, abort signal
   propagation
 - **EventBus** — observable execution with subscribers (console
-  timeline, stats collector, file event store)
+  timeline, stats collector, file event store). Strict per-layer
+  emission matrix ([ADR-010](docs/adrs/010-event-ownership.md))
+  pins which layer owns which event type.
 - **Identities** — swappable reasoning profiles the agent discovers and
   assumes autonomously (see above)
 - **Session isolation** — fresh timestamp per run, isolated history
@@ -208,22 +210,50 @@ that runs in the test suite.
 
 ## Scripts
 
-| Script               | What it does                                             |
-| -------------------- | -------------------------------------------------------- |
-| `pnpm start`         | Runs the demo task with default agent and model          |
-| `pnpm dev`           | Runs with `tsx watch` for development                    |
-| `pnpm test`          | Runs all 487 tests via `node:test`                       |
-| `pnpm test:coverage` | Same, with coverage report (90% required per feature)    |
-| `pnpm typecheck`     | Runs `tsc --noEmit` with strict mode                     |
-| `pnpm lint`          | Runs `oxlint` with TypeScript + Unicorn + OXC plugins    |
-| `pnpm format`        | Runs `oxfmt --write`                                     |
-| `pnpm check`         | Runs lint + typecheck + format check + tests (use in CI) |
-| `pnpm build`         | Builds the library to `dist/`                            |
+| Script                | What it does                                             |
+| --------------------- | -------------------------------------------------------- |
+| `pnpm start`          | Runs the demo task with default agent and model          |
+| `pnpm start pipeline` | Runs the plan→build→review pipeline on the demo task     |
+| `pnpm dev`            | Runs with `tsx watch` for development                    |
+| `pnpm test`           | Runs all tests via `node:test`                           |
+| `pnpm test:coverage`  | Same, with coverage report (90% required per feature)    |
+| `pnpm typecheck`      | Runs `tsc --noEmit` with strict mode                     |
+| `pnpm lint`           | Runs `oxlint` with TypeScript + Unicorn + OXC plugins    |
+| `pnpm format`         | Runs `oxfmt --write`                                     |
+| `pnpm check`          | Runs lint + typecheck + format check + tests (use in CI) |
+| `pnpm build`          | Builds the library to `dist/`                            |
+
+## End-to-end test with real Ollama
+
+The unit tests use stub models. To verify the full stack — Wire,
+`FileEventStore`, real Ollama SDK, real model — there is an opt-in
+smoke test:
+
+```bash
+# 1. Make sure Ollama is running locally (default: http://127.0.0.1:11434)
+ollama serve &
+ollama pull qwen2.5:3b
+
+# 2. Run the smoke test
+E2E_REAL_OLLAMA=1 E2E_OLLAMA_MODEL=qwen2.5:3b pnpm test tests/integration/real_ollama.test.ts
+```
+
+The test runs the `PlanBuildReviewLoop` end-to-end with a trivial
+task ("Reply with the single word: pong"), then reads back the
+events JSONL and asserts the documented sequence is present
+(`RUNTIME_START` → `AGENT_START` → `WORKFLOW_START` → …
+→ `WORKFLOW_COMPLETE` → `AGENT_COMPLETE` → `RUNTIME_STOP`, plus
+at least one `AGENT_SWITCH`).
+
+The test is skipped by default so CI stays deterministic. Use it as
+a manual smoke check after touching the loop, the runtime, or the
+event payload.
 
 ## Project state
 
-16 of 18 planned phases complete. See [`ROADMAP.md`](ROADMAP.md) for the
-full picture.
+17 of 20 planned phases complete, with Phase 14 (agentic loop
+pipeline) closed in this iteration. See [`ROADMAP.md`](ROADMAP.md) for
+the full picture.
 
 ## License
 

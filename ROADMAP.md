@@ -73,6 +73,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 - 001: Runtime is not thread-safe for concurrent execution
 - 002: Context trimming breaks tool/assistant message pair integrity
+- 003: Runtime emitted events but agent transitions were invisible — AGENT_SWITCH was missing
 
 ## Next
 
