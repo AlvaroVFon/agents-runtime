@@ -4,7 +4,7 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { AssumeIdentityTool } from '@/adapters/tools/system/assume_identity.tool.js'
+import { AssumeIdentityTool } from '@/core/tool/assume_identity.tool.js'
 import { FileIdentityRegistry } from '@/adapters/identities/file_identity_registry.adapter.js'
 
 describe('AssumeIdentityTool', () => {

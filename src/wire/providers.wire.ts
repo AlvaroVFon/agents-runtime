@@ -1,4 +1,4 @@
-import { CharDiv4TokenEstimator } from '@/adapters/estimator/char_div4_token_estimator.adapter.js'
+import { CharDiv4TokenEstimator } from '@/core/estimator/char_div4_token_estimator.adapter.js'
 import { OllamaProvider } from '@/adapters/providers/ollama/provider.adapter.js'
 import type { ConfigService } from '@/core/config/config.interface.js'
 import type { TokenEstimator } from '@/core/estimator/token_estimator.interface.js'

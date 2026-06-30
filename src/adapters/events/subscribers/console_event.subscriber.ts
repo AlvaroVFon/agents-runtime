@@ -1,4 +1,4 @@
-import { EventHandlerRegistry } from '@/adapters/events/event_handler_registry.js'
+import { EventHandlerRegistry } from '@/core/events/event_handler_registry.js'
 import { EventType, type Event, type EventPayloads } from '@/core/events/types.js'
 import type { EventBus } from '@/core/events/event_bus.interface.js'
 

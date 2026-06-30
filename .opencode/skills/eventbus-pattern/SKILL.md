@@ -85,7 +85,7 @@ function run() {
 Group handlers per module and attach/detach in bulk:
 
 ```ts
-import { EventHandlerRegistry } from '@/adapters/events/event_handler_registry.js'
+import { EventHandlerRegistry } from '@/core/events/event_handler_registry.js'
 
 const myHandlers = new EventHandlerRegistry()
   .on(EventType.MODEL_REQUEST, handleRequest)

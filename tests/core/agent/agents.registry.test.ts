@@ -5,8 +5,12 @@ import { AgentsRegistry } from '@/core/agent/agents.registry.js'
 import { AgentName } from '@/core/agent/agent.types.js'
 import type { Agent } from '@/core/agent/agent.interface.js'
 import { OutputKind } from '@/core/agent/agent.types.js'
+import { OutputParser } from '@/core/agent/output_parser.js'
+import { OutputStrategiesRegistry } from '@/core/agent/output_strategies.registry.js'
 import type { ModelResponse } from '@/core/model/types.js'
 import { FinishReason } from '@/core/model/types.js'
+
+const stubParser = new OutputParser(new OutputStrategiesRegistry())
 
 function stubAgent(name: string): Agent {
   return {
@@ -21,6 +25,7 @@ function stubAgent(name: string): Agent {
       finishReason: FinishReason.STOP,
       modelId: 'mock',
     }),
+    parseOutput: (content: string) => stubParser.parse(content, OutputKind.GENERAL),
   }
 }
 

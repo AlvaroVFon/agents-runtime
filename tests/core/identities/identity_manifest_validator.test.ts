@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { IdentityManifestValidator } from '@/adapters/identities/identity_manifest_validator.js'
+import { IdentityManifestValidator } from '@/core/identities/identity_manifest_validator.js'
 
 const validator = new IdentityManifestValidator()
 

@@ -6,7 +6,7 @@ import type {
   IdentitySectionFile,
 } from '@/core/identities/identity.types.js'
 import { IdentityFileSystem } from './identity_filesystem.js'
-import { IdentityManifestValidator } from './identity_manifest_validator.js'
+import { IdentityManifestValidator } from '@/core/identities/identity_manifest_validator.js'
 
 const IDENTITY_MANIFEST_FILENAME = 'identity.json'
 

@@ -3,8 +3,8 @@ import assert from 'node:assert'
 import { resolve } from 'node:path'
 
 import { FileIdentityRegistry } from '@/adapters/identities/file_identity_registry.adapter.js'
-import { AssumeIdentityTool } from '@/adapters/tools/system/assume_identity.tool.js'
-import { LoadIdentitySectionTool } from '@/adapters/tools/system/load_identity_section.tool.js'
+import { AssumeIdentityTool } from '@/core/tool/assume_identity.tool.js'
+import { LoadIdentitySectionTool } from '@/core/tool/load_identity_section.tool.js'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..')
 const IDENTITIES_DIR = resolve(REPO_ROOT, 'identities')

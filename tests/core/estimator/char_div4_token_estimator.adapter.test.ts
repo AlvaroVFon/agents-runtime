@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { CharDiv4TokenEstimator } from '@/adapters/estimator/char_div4_token_estimator.adapter.js'
+import { CharDiv4TokenEstimator } from '@/core/estimator/char_div4_token_estimator.adapter.js'
 
 describe('CharDiv4TokenEstimator', () => {
   const estimator = new CharDiv4TokenEstimator()

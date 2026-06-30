@@ -4,7 +4,7 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { LoadIdentitySectionTool } from '@/adapters/tools/system/load_identity_section.tool.js'
+import { LoadIdentitySectionTool } from '@/core/tool/load_identity_section.tool.js'
 import { FileIdentityRegistry } from '@/adapters/identities/file_identity_registry.adapter.js'
 
 describe('LoadIdentitySectionTool', () => {

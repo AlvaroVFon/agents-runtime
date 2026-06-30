@@ -12,7 +12,7 @@ import {
 } from '@/core/model/types.js'
 import type { Message } from '@/core/types/message.types.js'
 import { ProviderId } from '@/core/provider/provider_id.js'
-import { mapAsyncIterable } from '@/adapters/history/async_iterable.js'
+import { mapAsyncIterable } from '@/core/history/async_iterable.js'
 import { toolAdapter } from './tool.adapter.js'
 import { messageAdapter } from './message.adapter.js'
 

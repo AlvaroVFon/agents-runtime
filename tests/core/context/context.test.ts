@@ -3,7 +3,7 @@ import assert from 'node:assert'
 
 import { Context } from '@/core/context/context.js'
 import type { History } from '@/core/history/history.interface.js'
-import { SlidingWindowContextManager } from '@/adapters/context/sliding_window_context_manager.adapter.js'
+import { SlidingWindowContextManager } from '@/core/context/sliding_window_context_manager.adapter.js'
 import { Role, type Message } from '@/core/types/message.types.js'
 
 class InMemoryHistory implements History {
