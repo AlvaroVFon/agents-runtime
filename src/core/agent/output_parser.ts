@@ -1,6 +1,6 @@
-import type { AgentOutput, ParseResult } from './agent_output.types.js'
-import type { OutputKind } from './agent.types.js'
-import type { OutputStrategiesRegistry } from './output_strategies.registry.js'
+import type { AgentOutput, ParseResult } from './agent_output_types.js'
+import type { OutputKind } from './agent_types.js'
+import type { OutputStrategiesRegistry } from './output_strategies_registry.js'
 
 export class OutputParser {
   constructor(private readonly strategies: OutputStrategiesRegistry) {}

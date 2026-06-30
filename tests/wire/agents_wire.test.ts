@@ -1,0 +1,98 @@
+import { describe, it, beforeEach } from 'node:test'
+import assert from 'node:assert'
+
+import { AgentsWire } from '@/wire/agents_wire.js'
+import { ToolsWire } from '@/wire/tools_wire.js'
+import { IdentitiesWire } from '@/wire/identities_wire.js'
+import { DefaultConfigService } from '@adapters/config/config_service.js'
+import { AgentName } from '@core/agent/agent_types.js'
+import { ToolName } from '@core/tool/tool_types.js'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { mkdir } from 'node:fs/promises'
+
+describe('AgentsWire (composition root path)', () => {
+  let tools: ReturnType<ToolsWire['initialize']>
+
+  beforeEach(async () => {
+    const identitiesDir = join(
+      tmpdir(),
+      `agents_wire_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    )
+    await mkdir(identitiesDir, { recursive: true })
+    const config = new DefaultConfigService({ identitiesDir })
+    const { tools: identityTools } = new IdentitiesWire(config).initialize()
+    tools = new ToolsWire(identityTools).initialize()
+  })
+
+  it('registers the five predefined agents', () => {
+    const wire = new AgentsWire(tools)
+    const agents = wire.initialize()
+
+    const names = agents.map((a) => a.name).sort()
+    const expected = Object.values(AgentName).sort()
+    assert.deepStrictEqual(names, expected)
+  })
+
+  it('appends the identity catalog to each agent system prompt when provided', () => {
+    const catalog = '\n\n[CATALOG-MARKER] You have identities.'
+    const wire = new AgentsWire(tools, catalog)
+    const agents = wire.initialize()
+
+    for (const agent of agents) {
+      assert.ok(
+        agent.system.includes('[CATALOG-MARKER]'),
+        `agent ${agent.name} should contain the catalog marker`,
+      )
+    }
+  })
+
+  it('scopes the builder agent to write+bash tools (no list/grep)', () => {
+    const wire = new AgentsWire(tools)
+    const agents = wire.initialize()
+    const builder = agents.find((a) => a.name === AgentName.BUILDER)
+    assert.ok(builder, 'builder agent must exist')
+
+    const toolNames = builder.tools.map((t) => t.name).sort()
+    assert.deepStrictEqual(toolNames, [
+      ToolName.ASSUME_IDENTITY,
+      ToolName.BASH,
+      ToolName.LOAD_IDENTITY_SECTION,
+      ToolName.READ_FILE,
+      ToolName.WRITE_FILE,
+    ])
+  })
+
+  it('scopes the reviewer agent to read-only tools (no write/bash)', () => {
+    const wire = new AgentsWire(tools)
+    const agents = wire.initialize()
+    const reviewer = agents.find((a) => a.name === AgentName.REVIEWER)
+    assert.ok(reviewer, 'reviewer agent must exist')
+
+    const toolNames = reviewer.tools.map((t) => t.name).sort()
+    assert.deepStrictEqual(toolNames, [
+      ToolName.ASSUME_IDENTITY,
+      ToolName.GREP,
+      ToolName.LIST_DIR,
+      ToolName.LOAD_IDENTITY_SECTION,
+      ToolName.READ_FILE,
+    ])
+  })
+
+  it('attaches identity tools to every agent (assume_identity + load_identity_section)', () => {
+    const wire = new AgentsWire(tools)
+    const agents = wire.initialize()
+
+    for (const agent of agents) {
+      const toolNames = agent.tools.map((t) => t.name)
+      assert.ok(
+        toolNames.includes(ToolName.ASSUME_IDENTITY),
+        `agent ${agent.name} should have assume_identity`,
+      )
+      assert.ok(
+        toolNames.includes(ToolName.LOAD_IDENTITY_SECTION),
+        `agent ${agent.name} should have load_identity_section`,
+      )
+    }
+  })
+})

@@ -1,5 +1,5 @@
-import type { EventHandler, EventType } from '@/core/events/types.js'
-import type { Disposable } from '@/core/events/event_bus.interface.js'
+import type { EventHandler, EventType } from '@core/events/types.js'
+import type { Disposable } from '@core/events/event_bus_interface.js'
 
 interface Registration {
   type: EventType

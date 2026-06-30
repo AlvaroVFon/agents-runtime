@@ -32,7 +32,7 @@ The identity system is a **library of reasoning patterns** organized by topic th
 | **Reasoning pattern** (this) | HOW to think about a problem | "Form a hypothesis, design an experiment, isolate one variable" |
 | Knowledge / RAG              | WHAT to know about a domain  | "useEffect runs after render"                                   |
 | Prompt template              | WHAT to say in a response    | "Write a function that {{task}}"                                |
-| Project rules                | WHAT constraints apply       | "Use pnpm, tests in node:test, files follow name.role.ts"       |
+| Project rules                | WHAT constraints apply       | "Use pnpm, tests in node:test, files follow name_role.ts"       |
 | System prompt                | WHO the agent is             | "You are a builder agent"                                       |
 
 The distinction is **reasoning vs knowledge**. RAG gives the agent more facts. The identity system gives the agent better _thinking strategies_. A senior engineer's advantage over a junior is not factual knowledge — it's the reasoning frameworks they've internalized through experience. This system encodes those frameworks.

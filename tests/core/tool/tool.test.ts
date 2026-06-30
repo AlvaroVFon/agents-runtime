@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import type { Tool } from '@/core/tool/tool.interface.js'
-import type { ToolParameters, ToolResult, ValidationResult } from '@/core/tool/types.js'
+import type { Tool } from '@core/tool/tool_interface.js'
+import type { ToolParameters, ToolResult, ValidationResult } from '@core/tool/types.js'
 
 class StubTool implements Tool {
   readonly name = 'test_tool'

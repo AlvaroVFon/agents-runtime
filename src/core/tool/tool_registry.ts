@@ -1,4 +1,4 @@
-import type { Tool } from './tool.interface.js'
+import type { Tool } from './tool_interface.js'
 
 export class ToolRegistry {
   private readonly tools = new Map<string, Tool>()

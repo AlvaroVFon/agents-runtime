@@ -4,10 +4,10 @@ import { access, readFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { JsonlHistory } from '@/adapters/history/jsonl_history.js'
-import { DefaultConfigService } from '@/adapters/config/config_service.adapter.js'
-import type { Logger } from '@/core/logger/logger.interface.js'
-import { Role, type Message } from '@/core/types/message.types.js'
+import { JsonlHistory } from '@adapters/history/jsonl_history.js'
+import { DefaultConfigService } from '@adapters/config/config_service.js'
+import type { Logger } from '@core/logger/logger_interface.js'
+import { Role, type Message } from '@core/types/message_types.js'
 
 const noopLogger: Logger = {
   debug: () => {},

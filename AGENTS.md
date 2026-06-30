@@ -10,7 +10,7 @@
 ## Code Style
 
 - always use POO
-- files follow the pattern `name.role.ts`:
+- files follow the pattern `name_role.ts`:
   - `name` is **snake_case**
   - `role` is the responsibility. Allowed values:
     - `interface` — domain contract
@@ -22,11 +22,12 @@
     - `wire` — composition root for a subsystem
     - `subscriber` — event handler that reacts to bus emissions
     - `state_machine` — finite-state pattern helper
+  - files under `@adapters/` with `_adapter` role omit the suffix: `config_service.ts` (not `config_service_adapter.ts`)
   - utility classes without a standard role use plain names (e.g. `jsonl_history.ts`, `event_handler_registry.ts`)
-  - files with **multiple** related interfaces may use plural `name.interfaces.ts`
+  - files with **multiple** related interfaces may use plural `name_interfaces.ts`
 - functions and variables use **camelCase**
 - classes use **PascalCase**
-- imports use `@/` alias with `.js` extension (`verbatimModuleSyntax`)
+- imports use `@core/`, `@adapters/`, or `@/` aliases with `.js` extension (`verbatimModuleSyntax`)
 - use `import type` for type-only imports when possible
 - **NEVER** add comments to code unless the logic is non-obvious
 

@@ -3,10 +3,10 @@ import { unlink } from 'node:fs/promises'
 import { finished } from 'node:stream/promises'
 import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
-import type { Logger } from '@/core/logger/logger.interface.js'
-import type { Message } from '@/core/types/message.types.js'
-import type { History } from '@/core/history/history.interface.js'
-import type { ConfigService } from '@/core/config/config.interface.js'
+import type { Logger } from '@core/logger/logger_interface.js'
+import type { Message } from '@core/types/message_types.js'
+import type { History } from '@core/history/history_interface.js'
+import type { ConfigService } from '@core/config/config_interface.js'
 
 interface JsonlHistoryEntry {
   ts: string

@@ -1,4 +1,4 @@
-import type { ToolCall } from '@/core/tool/types.js'
+import type { ToolCall } from '@core/tool/types.js'
 
 export enum FinishReason {
   STOP = 'stop',

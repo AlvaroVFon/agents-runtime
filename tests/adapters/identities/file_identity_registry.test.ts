@@ -4,7 +4,7 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { FileIdentityRegistry } from '@/adapters/identities/file_identity_registry.adapter.js'
+import { FileIdentityRegistry } from '@adapters/identities/file_identity_registry.js'
 
 describe('FileIdentityRegistry', () => {
   let rootDir: string

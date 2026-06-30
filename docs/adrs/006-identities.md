@@ -19,7 +19,7 @@ An **identity** is a swappable reasoning profile the agent can _assume_ for the 
 | **Identity** (this) | HOW to reason within a role | "Hypothesis-driven debugging specialist" for the builder  |
 | Knowledge / RAG     | WHAT to know about a domain | "useEffect runs after render"                             |
 | Prompt template     | WHAT to say in a response   | "Write a function that {{task}}"                          |
-| Project rules       | WHAT constraints apply      | "Use pnpm, tests in node:test, files follow name.role.ts" |
+| Project rules       | WHAT constraints apply      | "Use pnpm, tests in node:test, files follow name_role.ts" |
 | System prompt       | WHO the agent is            | "You are a builder agent"                                 |
 
 The distinction is **reasoning vs knowledge**. RAG gives the agent more facts. An identity gives the agent better _thinking strategies_ within its assigned role. A senior engineer's advantage is not factual knowledge — it is the reasoning frameworks they have internalized.

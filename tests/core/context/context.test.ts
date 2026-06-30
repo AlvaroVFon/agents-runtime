@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { Context } from '@/core/context/context.js'
-import type { History } from '@/core/history/history.interface.js'
-import { SlidingWindowContextManager } from '@/core/context/sliding_window_context_manager.adapter.js'
-import { Role, type Message } from '@/core/types/message.types.js'
+import { Context } from '@core/context/context.js'
+import type { History } from '@core/history/history_interface.js'
+import { SlidingWindowContextManager } from '@core/context/sliding_window_context_manager_adapter.js'
+import { Role, type Message } from '@core/types/message_types.js'
 
 class InMemoryHistory implements History {
   readonly messages: Message[] = []

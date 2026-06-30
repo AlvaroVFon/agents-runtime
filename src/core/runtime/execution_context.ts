@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { RuntimeConfig } from './runtime.interfaces.js'
+import type { RuntimeConfig } from './runtime_interfaces.js'
 
 // Workaround: TS4029 — @types/node defines AbortSignal in a synthetic module
 // that can't be referenced in declarations with verbatimModuleSyntax + declaration.

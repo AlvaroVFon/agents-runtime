@@ -1,21 +1,21 @@
-import type { Agent } from '@/core/agent/agent.interface.js'
-import type { Context } from '@/core/context/context.js'
-import type { EventBus, EventContext } from '@/core/events/event_bus.interface.js'
-import { EventType } from '@/core/events/types.js'
-import type { History } from '@/core/history/history.interface.js'
-import type { Model } from '@/core/model/model.interface.js'
-import type { Provider } from '@/core/provider/provider.interface.js'
-import { Role, type Message } from '@/core/types/message.types.js'
-import type { ModelResponse } from '@/core/model/types.js'
-import type { Tool } from '@/core/tool/tool.interface.js'
-import type { ToolCall, ToolResult } from '@/core/tool/types.js'
+import type { Agent } from '@core/agent/agent_interface.js'
+import type { Context } from '@core/context/context.js'
+import type { EventBus, EventContext } from '@core/events/event_bus_interface.js'
+import { EventType } from '@core/events/types.js'
+import type { History } from '@core/history/history_interface.js'
+import type { Model } from '@core/model/model_interface.js'
+import type { Provider } from '@core/provider/provider_interface.js'
+import { Role, type Message } from '@core/types/message_types.js'
+import type { ModelResponse } from '@core/model/types.js'
+import type { Tool } from '@core/tool/tool_interface.js'
+import type { ToolCall, ToolResult } from '@core/tool/types.js'
 import {
   RuntimeStatus,
   type RuntimeConfig,
   type StepResult,
   type RuntimeResult,
   StopReason,
-} from './runtime.interfaces.js'
+} from './runtime_interfaces.js'
 import { RuntimeStateMachine } from './state_machine.js'
 import { ExecutionContext } from './execution_context.js'
 

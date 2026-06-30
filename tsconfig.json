@@ -27,6 +27,8 @@
 
     // Path aliases
     "paths": {
+      "@core/*": ["./src/core/*"],
+      "@adapters/*": ["./src/adapters/*"],
       "@/*": ["./src/*"],
       "@/tests/*": ["./tests/*"]
     }

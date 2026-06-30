@@ -1,4 +1,4 @@
-import type { ModelCapabilities } from '@/core/model/types.js'
+import type { ModelCapabilities } from '@core/model/types.js'
 
 const KNOWN: Record<string, Partial<ModelCapabilities>> = {
   'gpt-4': { contextWindow: 8192, maxTokens: 8192 },

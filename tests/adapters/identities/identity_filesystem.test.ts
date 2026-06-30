@@ -4,7 +4,7 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { IdentityFileSystem } from '@/adapters/identities/identity_filesystem.js'
+import { IdentityFileSystem } from '@adapters/identities/identity_filesystem.js'
 
 describe('IdentityFileSystem', () => {
   let rootDir: string

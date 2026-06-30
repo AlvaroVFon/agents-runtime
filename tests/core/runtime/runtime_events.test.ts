@@ -1,11 +1,11 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
-import { ExecutionContext } from '@/core/runtime/execution_context.js'
-import { Runtime } from '@/core/runtime/runtime.js'
-import { EventType } from '@/core/events/types.js'
-import type { History } from '@/core/history/history.interface.js'
-import { FinishReason } from '@/core/model/types.js'
-import type { Tool } from '@/core/tool/tool.interface.js'
+import { ExecutionContext } from '@core/runtime/execution_context.js'
+import { Runtime } from '@core/runtime/runtime.js'
+import { EventType } from '@core/events/types.js'
+import type { History } from '@core/history/history_interface.js'
+import { FinishReason } from '@core/model/types.js'
+import type { Tool } from '@core/tool/tool_interface.js'
 import {
   makeAgent,
   makeContext,

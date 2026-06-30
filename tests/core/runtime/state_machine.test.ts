@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { RuntimeStateMachine } from '@/core/runtime/state_machine.js'
-import { RuntimeStatus } from '@/core/runtime/runtime.interfaces.js'
+import { RuntimeStateMachine } from '@core/runtime/state_machine.js'
+import { RuntimeStatus } from '@core/runtime/runtime_interfaces.js'
 
 describe('RuntimeStateMachine', () => {
   it('starts in idle state', () => {

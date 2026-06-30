@@ -1,4 +1,4 @@
-import { RuntimeStatus, type RuntimeState } from './runtime.interfaces.js'
+import { RuntimeStatus, type RuntimeState } from './runtime_interfaces.js'
 
 export class RuntimeStateMachine {
   private state: RuntimeState

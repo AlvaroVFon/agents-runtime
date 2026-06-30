@@ -3,7 +3,7 @@ import type {
   IdentityRole,
   IdentityValidationError,
   IdentityValidationResult,
-} from '@/core/identities/identity.types.js'
+} from '@core/identities/identity_types.js'
 
 type FieldType = 'string' | 'string[]'
 

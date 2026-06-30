@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
-import { ExecutionContext } from '@/core/runtime/execution_context.js'
-import type { RuntimeConfig } from '@/core/runtime/runtime.interfaces.js'
+import { ExecutionContext } from '@core/runtime/execution_context.js'
+import type { RuntimeConfig } from '@core/runtime/runtime_interfaces.js'
 
 const testConfig: RuntimeConfig = { defaultModelId: 'llama3' }
 

@@ -1,7 +1,7 @@
-import { AgentName } from '@/core/agent/agent.types.js'
-import type { ConfigService } from '@/core/config/config.interface.js'
-import type { RuntimeResult } from '@/core/runtime/runtime.interfaces.js'
-import { DefaultConfigService } from '@/adapters/config/config_service.adapter.js'
+import { AgentName } from '@core/agent/agent_types.js'
+import type { ConfigService } from '@core/config/config_interface.js'
+import type { RuntimeResult } from '@core/runtime/runtime_interfaces.js'
+import { DefaultConfigService } from '@adapters/config/config_service.js'
 import { Wire } from './wire/wire.js'
 
 const DEFAULT_TASK =

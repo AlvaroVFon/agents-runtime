@@ -1,11 +1,11 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert'
 
-import { EventHandlerRegistry } from '@/core/events/event_handler_registry.js'
-import { ConsoleLogger } from '@/adapters/logger/adapters/console_logger.adapter.js'
-import { EventBusAdapter } from '@/adapters/events/event_bus.adapter.js'
-import { EventType } from '@/core/events/types.js'
-import type { Event } from '@/core/events/types.js'
+import { EventHandlerRegistry } from '@core/events/event_handler_registry.js'
+import { ConsoleLogger } from '@adapters/logger/adapters/console_logger.js'
+import { EventBusAdapter } from '@adapters/events/event_bus.js'
+import { EventType } from '@core/events/types.js'
+import type { Event } from '@core/events/types.js'
 
 describe('EventHandlerRegistry', () => {
   let bus: EventBusAdapter
