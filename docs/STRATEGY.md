@@ -12,7 +12,7 @@ build on top of it once that consolidation is done.
 
 ## Status
 
-- **Core**: 16/18 phases complete (Phases 13, 17, 18 pending — see `ROADMAP.md`)
+- **Core**: 18/19 phases complete (Phase 18 partial — stable sessionId done; caller sessionId and replay pending — see `ROADMAP.md`)
 - **Application layer**: not started
 - **This document**: map of options, not an implementation plan
 
