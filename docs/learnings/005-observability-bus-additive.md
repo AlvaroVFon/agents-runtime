@@ -5,6 +5,7 @@
 Phase 15 pedía agregar tracing y métricas al runtime sin romper el contrato del bus ni la suite de tests que congeló la matriz de ownership de eventos (ADR-010).
 
 Tres opciones reales:
+
 1. Adoptar OpenTelemetry SDK completo
 2. Construir puertos `Tracer` y `Metrics` in-house con adapters in-memory + persistencia JSONL
 3. Extender el bus para que lleve spans y métricas inline

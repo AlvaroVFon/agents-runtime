@@ -5,14 +5,12 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { HistoryWire } from '@/wire/history_wire.js'
-import { DefaultConfigService } from '@adapters/config/config_service.js'
 import { FilePaths } from '@adapters/paths/file_paths.js'
 import { Role } from '@core/types/message_types.js'
 import { makeEventBus } from '@/tests/helpers/index.js'
 
 describe('HistoryWire', () => {
   let rootDir: string
-  let config: DefaultConfigService
   let paths: FilePaths
 
   beforeEach(async () => {
@@ -24,7 +22,6 @@ describe('HistoryWire', () => {
     paths = new FilePaths({
       sessionsDir: join(rootDir, 'sessions'),
     })
-    config = new DefaultConfigService(paths)
   })
 
   afterEach(async () => {
@@ -32,7 +29,7 @@ describe('HistoryWire', () => {
   })
 
   it('returns a context and a history', () => {
-    const wire = new HistoryWire(config, 'test-session', paths, makeEventBus())
+    const wire = new HistoryWire('test-session', paths, makeEventBus())
     const result = wire.initialize()
 
     assert.ok(result.context)
@@ -40,7 +37,7 @@ describe('HistoryWire', () => {
   })
 
   it('appends messages via the history adapter', () => {
-    const wire = new HistoryWire(config, 'append-session', paths, makeEventBus())
+    const wire = new HistoryWire('append-session', paths, makeEventBus())
     const { history } = wire.initialize()
 
     history.add({ role: Role.USER, content: 'hello' })
@@ -50,7 +47,7 @@ describe('HistoryWire', () => {
   })
 
   it('writes to <sessionsDir>/history/<sessionId>.jsonl', () => {
-    const wire = new HistoryWire(config, 'session-xyz', paths, makeEventBus())
+    const wire = new HistoryWire('session-xyz', paths, makeEventBus())
     const { history } = wire.initialize()
 
     assert.strictEqual(history.filePath, resolve(paths.sessionsDir, 'history', 'session-xyz.jsonl'))

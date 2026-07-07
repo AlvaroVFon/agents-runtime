@@ -9,20 +9,20 @@ Approved per ADR-006.
 
 ## Context (current system)
 
-| Element | Location | Current shape |
-| --- | --- | --- |
-| IdentityManifest | `src/core/identities/identity_types.ts:3-8` | 4 fields: name, tagline, description, roleAffinity |
-| IdentityRegistry | `src/core/identities/identity_registry_interface.ts:3-8` | 4 methods: list, get, listSections, getSection |
-| Validator | `src/core/identities/identity_manifest_validator.ts` | Fail-fast, aggregated errors |
-| FileIdentityRegistry | `src/adapters/identities/file_identity_registry.ts` | Reads `<root>/<name>/identity.json` + section dirs |
-| IdentityFileSystem | `src/adapters/identities/identity_filesystem.ts` | fs abstraction (list dirs, read files) |
-| AssumeIdentityTool | `src/core/tool/assume_identity_tool.ts` | Dual mode: catalog (no-arg) or profile (name) |
-| LoadIdentitySectionTool | `src/core/tool/load_identity_section_tool.ts` | On-demand markdown section loading |
-| IdentitiesWire | `src/wire/identities_wire.ts` | Builds catalog sync at wire time |
-| AgentsWire | `src/wire/agents_wire.ts:82` | Injects catalog at order:10 in EVERY agent |
-| EventBus | `src/core/events/types.ts` | ADR-010 ownership: Runtime owns RUNTIME\_\*, AGENT\_\*, TOOL\_\*, MODEL\_\* |
-| RuntimeState | `src/core/runtime/runtime_interfaces.ts:43-57` | No identity field; not tracked |
-| Identity types | `src/core/agent/agent_types.ts` | 5 roles: planner, builder, explorer, general, reviewer |
+| Element                 | Location                                                 | Current shape                                                               |
+| ----------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| IdentityManifest        | `src/core/identities/identity_types.ts:3-8`              | 4 fields: name, tagline, description, roleAffinity                          |
+| IdentityRegistry        | `src/core/identities/identity_registry_interface.ts:3-8` | 4 methods: list, get, listSections, getSection                              |
+| Validator               | `src/core/identities/identity_manifest_validator.ts`     | Fail-fast, aggregated errors                                                |
+| FileIdentityRegistry    | `src/adapters/identities/file_identity_registry.ts`      | Reads `<root>/<name>/identity.json` + section dirs                          |
+| IdentityFileSystem      | `src/adapters/identities/identity_filesystem.ts`         | fs abstraction (list dirs, read files)                                      |
+| AssumeIdentityTool      | `src/core/tool/assume_identity_tool.ts`                  | Dual mode: catalog (no-arg) or profile (name)                               |
+| LoadIdentitySectionTool | `src/core/tool/load_identity_section_tool.ts`            | On-demand markdown section loading                                          |
+| IdentitiesWire          | `src/wire/identities_wire.ts`                            | Builds catalog sync at wire time                                            |
+| AgentsWire              | `src/wire/agents_wire.ts:82`                             | Injects catalog at order:10 in EVERY agent                                  |
+| EventBus                | `src/core/events/types.ts`                               | ADR-010 ownership: Runtime owns RUNTIME\_\*, AGENT\_\*, TOOL\_\*, MODEL\_\* |
+| RuntimeState            | `src/core/runtime/runtime_interfaces.ts:43-57`           | No identity field; not tracked                                              |
+| Identity types          | `src/core/agent/agent_types.ts`                          | 5 roles: planner, builder, explorer, general, reviewer                      |
 
 ## User-locked decisions
 
@@ -59,18 +59,18 @@ These were confirmed by the author during the brainstorm session:
 ```ts
 // src/core/identities/identity_types.ts
 export interface IdentityManifest {
-  name: string                          // existing
-  tagline: string                       // existing
-  description: string                   // existing
-  roleAffinity: IdentityRole[]          // existing
+  name: string // existing
+  tagline: string // existing
+  description: string // existing
+  roleAffinity: IdentityRole[] // existing
 
   // new (all optional, defaults preserve backward compat)
-  version?: SemVerString                // "1.0.0"
-  tags?: string[]                       // ["async", "concurrency", "timing"]
-  whenToUse?: string                    // sharper than description: "task mentions 'flaky', 'race'"
-  whenNotToUse?: string                 // explicit anti-trigger
-  prerequisites?: string[]              // other identity names that must be assumed first
-  conflictsWith?: string[]              // identity names that must NOT co-exist
+  version?: SemVerString // "1.0.0"
+  tags?: string[] // ["async", "concurrency", "timing"]
+  whenToUse?: string // sharper than description: "task mentions 'flaky', 'race'"
+  whenNotToUse?: string // explicit anti-trigger
+  prerequisites?: string[] // other identity names that must be assumed first
+  conflictsWith?: string[] // identity names that must NOT co-exist
   estimatedTokens?: {
     profile: number
     sections: Record<string, number>
@@ -106,7 +106,7 @@ export interface IdentityRegistry {
   getSection(name: string, section: string): Promise<IdentitySection>
 
   // new
-  search(query: string): Promise<IdentityManifest[]>     // matches name/tagline/description/tags
+  search(query: string): Promise<IdentityManifest[]> // matches name/tagline/description/tags
   filterByRole(role: IdentityRole): Promise<IdentityManifest[]>
   listTags(): Promise<string[]>
 }
@@ -284,7 +284,7 @@ export interface EventMetadata {
   timestamp: string
   sequence: number
   sessionId?: string
-  activeIdentity?: string       // new
+  activeIdentity?: string // new
 }
 ```
 
@@ -472,12 +472,12 @@ In `agents_wire.ts:82`, the wire continues to pass `identityCatalog` per agent â
 
 **Proposal.** Four new events, owned by **Runtime** (per ADR-010 ownership matrix â€” Runtime owns identity events, Tools do not):
 
-| Event | Owner | Payload |
-| --- | --- | --- |
-| `IDENTITY_ASSUMED` | Runtime | `{ name, version?, source: 'tool' \| 'auto-inject' \| 'pipeline', previous: string \| null }` |
-| `IDENTITY_DROPPED` | Runtime | `{ name, reason: 'switch' \| 'explicit' \| 'session_end' }` |
-| `IDENTITY_AUTO_INJECTED` | Runtime | `{ name, trigger: 'roleAffinity' \| 'pipeline-stage' }` |
-| `IDENTITY_SECTION_LOADED` | Runtime | `{ identity, section, fileCount, tokensApprox }` |
+| Event                     | Owner   | Payload                                                                                       |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `IDENTITY_ASSUMED`        | Runtime | `{ name, version?, source: 'tool' \| 'auto-inject' \| 'pipeline', previous: string \| null }` |
+| `IDENTITY_DROPPED`        | Runtime | `{ name, reason: 'switch' \| 'explicit' \| 'session_end' }`                                   |
+| `IDENTITY_AUTO_INJECTED`  | Runtime | `{ name, trigger: 'roleAffinity' \| 'pipeline-stage' }`                                       |
+| `IDENTITY_SECTION_LOADED` | Runtime | `{ identity, section, fileCount, tokensApprox }`                                              |
 
 Add to `EventType` enum and `EventPayloads` map in `src/core/events/types.ts:1-87`. Wire emission in the new `Runtime.assumeIdentity()` / `dropIdentity()` methods (2.5) and inside `LoadIdentitySectionTool` via Runtime delegation. Update `event_ownership.test.ts` matrix.
 
@@ -522,16 +522,16 @@ Covered by prop 4.2 (metrics) plus an optional Tracer span: open `identity.<name
 
 For quick reference, proposals explicitly deferred or rejected during the brainstorm:
 
-| # | Proposal | Verdict | Why |
-| --- | --- | --- | --- |
-| 1.4 | DB-backed registry | Defer >30 identities | File-based is sufficient; hex arch supports swap |
-| 2.4 | Runtime composition | Defer indefinitely | Author composites; runtime algebra is undefined |
-| 3.3 | `identity-selector` meta | Defer | Existing catalog + roleAffinity already encodes this |
-| 3.5 | Anti-identities | Reject | Duplicates existing `anti-patterns/` sections |
-| 4.1 | Runtime identity creation | Defer | Quality bottleneck is human content, not file creation |
-| 4.4 | Learning from usage | Defer | Observability (4.2) is the right floor |
-| 5.2 | Budget-aware prompt | Defer | YAGNI for small system prompt |
-| 5.3 | "Discover via tool" catalog | Defer >10 identities | Net token cost neutral or negative now |
+| #   | Proposal                    | Verdict              | Why                                                    |
+| --- | --------------------------- | -------------------- | ------------------------------------------------------ |
+| 1.4 | DB-backed registry          | Defer >30 identities | File-based is sufficient; hex arch supports swap       |
+| 2.4 | Runtime composition         | Defer indefinitely   | Author composites; runtime algebra is undefined        |
+| 3.3 | `identity-selector` meta    | Defer                | Existing catalog + roleAffinity already encodes this   |
+| 3.5 | Anti-identities             | Reject               | Duplicates existing `anti-patterns/` sections          |
+| 4.1 | Runtime identity creation   | Defer                | Quality bottleneck is human content, not file creation |
+| 4.4 | Learning from usage         | Defer                | Observability (4.2) is the right floor                 |
+| 5.2 | Budget-aware prompt         | Defer                | YAGNI for small system prompt                          |
+| 5.3 | "Discover via tool" catalog | Defer >10 identities | Net token cost neutral or negative now                 |
 
 ---
 
