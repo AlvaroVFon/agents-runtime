@@ -16,18 +16,18 @@ export class Context {
   getWindow(maxTokens: number): { messages: Message[]; tokens: number[] } {
     const msgs = this.history.messages.slice(this.segmentStart)
     const toks = this.history.messageTokens.slice(this.segmentStart)
-    const beforeTokens = sum(toks)
+    const beforeTokens = this.sum(toks)
     const result = this.contextManager.trim(msgs, toks, maxTokens)
-    const afterTokens = sum(result.tokens)
+    const afterTokens = this.sum(result.tokens)
     if (afterTokens < beforeTokens) {
       this.eventBus.emit(EventType.CONTEXT_TRIM, { beforeTokens, afterTokens })
     }
     return result
   }
-}
 
-function sum(values: readonly number[]): number {
-  let total = 0
-  for (const v of values) total += v
-  return total
+  private sum(values: readonly number[]): number {
+    let total = 0
+    for (const v of values) total += v
+    return total
+  }
 }
