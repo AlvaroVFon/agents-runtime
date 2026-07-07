@@ -91,7 +91,7 @@ describe('sessionId stability across Runtime.start() cycles (ADR-012)', () => {
   it('all events emitted by a Runtime share the same sessionId from ExecutionContext', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'session_id_stability_'))
     try {
-      const store = new FileEventStore(join(dir, 'events.jsonl'))
+      const store = new FileEventStore(join(dir, 'events'), 'test-session')
       const bus = new EventBusAdapter({ logger: new ConsoleLogger('test'), eventStore: store })
       const captured: Event[] = []
       const disposable = bus.on(EventType.RUNTIME_START, (e) => {

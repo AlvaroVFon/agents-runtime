@@ -1,4 +1,4 @@
-import { describe, it, before, after, beforeEach } from 'node:test'
+import { describe, it, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert'
 import { mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,16 +19,16 @@ describe('EventBusWire', () => {
   })
 
   after(async () => {
-    if (eventStore) await eventStore.close()
     rmSync(rootDir, { recursive: true, force: true })
   })
 
-  beforeEach(() => {
-    const eventPath = join(
-      rootDir,
-      `events_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`,
-    )
-    eventStore = new FileEventStore(eventPath, 100)
+  beforeEach(async () => {
+    if (eventStore) await eventStore.close()
+    eventStore = new FileEventStore(join(rootDir, 'events'), `wire-${Date.now()}`)
+  })
+
+  afterEach(async () => {
+    await eventStore.close().catch(() => {})
   })
 
   it('returns a wired EventBusAdapter instance with emit/on', async () => {

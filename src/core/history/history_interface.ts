@@ -8,4 +8,6 @@ export interface History {
 
   add(message: Message, tokens?: number): void
   clear(): void
+  beginExecution?(traceId: string): void
+  endExecution?(): void
 }

@@ -58,6 +58,7 @@ export class Runtime {
       this.eventContext,
     )
 
+    this.history.beginExecution?.(this.executionContext.traceId)
     this.context.segmentStart = this.history.length
     this.history.add({ role: Role.USER, content: task })
   }
@@ -129,6 +130,8 @@ export class Runtime {
       this.eventContext,
     )
     this.eventBus.emit(EventType.STATE_SNAPSHOT, { snapshot: finalState }, this.eventContext)
+
+    this.history.endExecution?.()
 
     const prevStatus = this.stateMachine.getState().status
     this.stateMachine.setIdle()

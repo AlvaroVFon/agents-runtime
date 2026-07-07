@@ -168,7 +168,7 @@ describe('event ownership matrix (ADR-010)', () => {
       `event_ownership_test_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     )
     await mkdir(rootDir, { recursive: true })
-    store = new FileEventStore(join(rootDir, 'events.jsonl'))
+    store = new FileEventStore(join(rootDir, 'events'), 'ownership-test')
     bus = new EventBusAdapter({ logger: new ConsoleLogger('eventbus'), eventStore: store })
     captured = []
     disposables = []
@@ -259,9 +259,8 @@ describe('event ownership matrix (ADR-010)', () => {
 
     const storeFromBus = bus.getStore()
     assert.ok(storeFromBus, 'EventStore should be present')
-    const allFromStore = storeFromBus.getAll()
     assert.strictEqual(
-      allFromStore.length,
+      storeFromBus.size,
       captured.length,
       'EventStore must have recorded every emitted event (no in-memory vs disk drift)',
     )

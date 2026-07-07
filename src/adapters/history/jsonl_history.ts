@@ -18,6 +18,7 @@ export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
   private readonly tokens_: number[] = []
   private readonly filePath_: string
+  private traceId_: string | null = null
   private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(
@@ -47,6 +48,21 @@ export class JsonlHistory implements History {
 
   get length(): number {
     return this.messages_.length
+  }
+
+  beginExecution(traceId: string): void {
+    this.messages_.length = 0
+    this.tokens_.length = 0
+    this.stream?.end()
+    this.stream = undefined
+    this.traceId_ = traceId
+  }
+
+  endExecution(): void {
+    if (!this.stream) return
+    this.stream.end()
+    this.stream = undefined
+    // keep messages in memory for the caller to read
   }
 
   add(message: Message, tokens?: number): void {
@@ -82,13 +98,19 @@ export class JsonlHistory implements History {
   }
 
   private resolveFilePath(): string {
+    if (this.traceId_) {
+      return resolve(this.paths.sessionsDir, 'history', `${this.sessionId}-${this.traceId_}.jsonl`)
+    }
     return resolve(this.paths.sessionsDir, 'history', `${this.sessionId}.jsonl`)
   }
 
   private getOrCreateStream(): ReturnType<typeof createWriteStream> {
     if (!this.stream) {
-      this.ensureDir()
-      this.stream = createWriteStream(resolve(this.filePath_), { flags: 'a' })
+      const filePath = this.traceId_
+        ? resolve(this.paths.sessionsDir, 'history', `${this.sessionId}-${this.traceId_}.jsonl`)
+        : this.filePath_
+      this.ensureDir(filePath)
+      this.stream = createWriteStream(filePath, { flags: 'a' })
       this.stream.on('error', (err) => {
         this.logger.error('[JsonlHistory] stream error:', err)
       })
@@ -96,8 +118,8 @@ export class JsonlHistory implements History {
     return this.stream
   }
 
-  private ensureDir(): void {
-    const dir = dirname(this.filePath_)
+  private ensureDir(filePath: string): void {
+    const dir = dirname(filePath)
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true })
     }

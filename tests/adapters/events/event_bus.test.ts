@@ -1,7 +1,5 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert'
-import { unlink } from 'node:fs/promises'
-import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { EventBusAdapter } from '@adapters/events/event_bus.js'
@@ -13,10 +11,6 @@ import { FileEventStore } from '@adapters/events/event_store.js'
 import { EventType } from '@core/events/types.js'
 import type { Event } from '@core/events/types.js'
 import type { Logger } from '@core/logger/logger_interface.js'
-
-function tmpPath(): string {
-  return join(tmpdir(), `eventbus_test_${Date.now()}_${Math.random().toString(36).slice(2)}.jsonl`)
-}
 
 const testLogger: Logger = {
   debug: () => {},
@@ -215,19 +209,14 @@ describe('EventBusAdapter', () => {
   })
 
   describe('EventStore integration', () => {
-    const storePaths: string[] = []
+    let store: FileEventStore
 
     afterEach(async () => {
-      for (const p of storePaths) {
-        await unlink(p).catch(() => {})
-      }
-      storePaths.length = 0
+      await store?.close().catch(() => {})
     })
 
     it('pushes events to store when configured', () => {
-      const p = tmpPath()
-      storePaths.push(p)
-      const store = new FileEventStore(p)
+      store = new FileEventStore(tmpdir(), `eventbus-${Date.now()}`)
       const busWithStore = createBus({ eventStore: store })
 
       busWithStore.emit(EventType.RUNTIME_START)
@@ -237,9 +226,7 @@ describe('EventBusAdapter', () => {
     })
 
     it('getStore returns configured store', () => {
-      const p = tmpPath()
-      storePaths.push(p)
-      const store = new FileEventStore(p)
+      store = new FileEventStore(tmpdir(), `eventbus-${Date.now()}`)
       const busWithStore = createBus({ eventStore: store })
 
       assert.strictEqual(busWithStore.getStore(), store)

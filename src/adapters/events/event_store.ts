@@ -1,24 +1,19 @@
 import { createWriteStream, existsSync, mkdirSync } from 'node:fs'
-import { truncate } from 'node:fs/promises'
-import { resolve, dirname } from 'node:path'
+import { resolve, join } from 'node:path'
 import { finished } from 'node:stream/promises'
-import type { Event, EventType } from '@core/events/types.js'
+import type { Event } from '@core/events/types.js'
 import type { EventStore } from '@core/events/event_store_interface.js'
-import { EVENT_STORE_DEFAULT_MAX } from '@core/events/event_store_interface.js'
 
 export class FileEventStore implements EventStore {
-  private readonly buffer: Event[]
-  private readonly max: number
-  private readonly filePath: string
-  private stream: ReturnType<typeof createWriteStream>
+  private readonly baseDir: string
+  private readonly sessionId: string
+  private readonly streams: Map<string, ReturnType<typeof createWriteStream>>
   private count: number = 0
 
-  constructor(filePath: string, max: number = EVENT_STORE_DEFAULT_MAX) {
-    this.filePath = resolve(filePath)
-    this.max = max
-    this.buffer = []
-    this.ensureDir()
-    this.stream = createWriteStream(this.filePath, { flags: 'a' })
+  constructor(baseDir: string, sessionId: string) {
+    this.baseDir = resolve(baseDir)
+    this.sessionId = sessionId
+    this.streams = new Map()
   }
 
   get size(): number {
@@ -26,44 +21,38 @@ export class FileEventStore implements EventStore {
   }
 
   push(event: Event): void {
+    const traceId = event.metadata.traceId ?? 'no-trace'
+    const key = `${this.sessionId}-${traceId}`
+    const filePath = this.filePathFor(key)
+
+    let stream = this.streams.get(key)
+    if (!stream) {
+      this.ensureDir()
+      stream = createWriteStream(filePath, { flags: 'a' })
+      this.streams.set(key, stream)
+    }
     const line = JSON.stringify(event, FileEventStore.errorSerializer) + '\n'
-    this.stream.write(line)
+    stream.write(line)
 
-    this.buffer.push(event)
     this.count++
-    if (this.buffer.length > this.max) {
-      this.buffer.shift()
-      this.count = this.max
-    }
-  }
-
-  getAll(): Event[] {
-    return [...this.buffer]
-  }
-
-  getByType(type: EventType): Event[] {
-    return this.buffer.filter((e) => e.type === type)
-  }
-
-  clear(): void {
-    this.buffer.length = 0
-    this.count = 0
-    this.stream.close()
-    truncate(this.filePath, 0).catch(() => {})
-    this.ensureDir()
-    this.stream = createWriteStream(this.filePath, { flags: 'a' })
-  }
-
-  private ensureDir(): void {
-    const dir = dirname(this.filePath)
-    if (!existsSync(dir)) {
-      mkdirSync(dir, { recursive: true })
-    }
   }
 
   async close(): Promise<void> {
-    this.stream.end()
-    await finished(this.stream)
+    for (const [, stream] of this.streams) {
+      stream.end()
+      await finished(stream)
+    }
+    this.streams.clear()
+  }
+
+  private filePathFor(key: string): string {
+    return join(this.baseDir, `${key}.jsonl`)
+  }
+
+  private ensureDir(): void {
+    if (!existsSync(this.baseDir)) {
+      mkdirSync(this.baseDir, { recursive: true })
+    }
   }
 
   private static errorSerializer(_key: string, value: unknown): unknown {
