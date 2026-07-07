@@ -72,6 +72,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-010: Event Ownership — Strict Per-Layer Emission Matrix (Accepted)
 - ADR-011: Tracing and Metrics — Bus-Addons, Not Bus-Replacements (Accepted)
 - ADR-012: Stable sessionId and unified sessionsDir root (Accepted)
+- ADR-013: Agent Result — Hide parse complexity from Runtime (Accepted)
 
 ## Learnings
 

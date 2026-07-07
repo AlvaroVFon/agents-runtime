@@ -1,12 +1,13 @@
 import type { Agent } from '@core/agent/agent_interface.js'
+import type { AgentResult } from '@core/agent/agent_output_types.js'
 import type { Context } from '@core/context/context.js'
 import type { EventBus, EventContext } from '@core/events/event_bus_interface.js'
 import { EventType } from '@core/events/types.js'
 import type { History } from '@core/history/history_interface.js'
 import type { Model } from '@core/model/model_interface.js'
+import type { ModelResponse } from '@core/model/types.js'
 import type { Provider } from '@core/provider/provider_interface.js'
 import { Role, type Message } from '@core/types/message_types.js'
-import type { ModelResponse } from '@core/model/types.js'
 import type { Tool } from '@core/tool/tool_interface.js'
 import type { ToolCall, ToolResult } from '@core/tool/types.js'
 import {
@@ -79,14 +80,17 @@ export class Runtime {
       },
       this.eventContext,
     )
-    const response = await this.executeAgent(agent, model)
-    this.recordAssistantResponse(response)
+    const agentResult = await this.executeAgent(agent, model)
+    this.recordAssistantResponse(agentResult.response)
 
-    const { toolResults, shouldContinue, stopReason } = await this.handleStepResult(response, agent)
+    const { toolResults, shouldContinue, stopReason } = await this.handleStepResult(
+      agentResult,
+      agent,
+    )
 
     return {
       iteration: this.stateMachine.getState().currentIteration,
-      response,
+      response: agentResult.response,
       toolResults,
       shouldContinue,
       stopReason,
@@ -276,15 +280,15 @@ export class Runtime {
     this.eventBus.emit(EventType.RUNTIME_STATUS, { status: newStatus }, this.eventContext)
   }
 
-  private async executeAgent(agent: Agent, model: Model): Promise<ModelResponse> {
+  private async executeAgent(agent: Agent, model: Model): Promise<AgentResult> {
     const window = this.context.getWindow(model.capabilities.contextWindow)
     const signal = this.executionContext.abortSignal
 
     this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId }, this.eventContext)
     const modelStart = Date.now()
-    let response: ModelResponse
+    let result: AgentResult
     try {
-      response = await agent.execute(window.messages, model, signal)
+      result = await agent.execute(window.messages, model, signal)
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err))
       this.eventBus.emit(
@@ -299,12 +303,12 @@ export class Runtime {
       {
         modelId: model.modelId,
         durationMs: Date.now() - modelStart,
-        usage: response.usage,
+        usage: result.response.usage,
       },
       this.eventContext,
     )
 
-    return response
+    return result
   }
 
   private recordAssistantResponse(response: ModelResponse): void {
@@ -323,7 +327,7 @@ export class Runtime {
   }
 
   private async handleStepResult(
-    response: ModelResponse,
+    agentResult: AgentResult,
     agent: Agent,
   ): Promise<{
     toolResults: ToolResult[]
@@ -338,21 +342,20 @@ export class Runtime {
       }
     }
 
-    if (response.toolCalls?.length) {
-      const toolResults = await this.executeTools(agent, response.toolCalls)
+    if (agentResult.kind === 'tool_calls') {
+      const toolResults = await this.executeTools(agent, agentResult.toolCalls)
       return { toolResults, shouldContinue: true, stopReason: null }
     }
 
-    const parseResult = agent.parseOutput(response.content)
-    if (parseResult.success) {
-      this.parsedOutput = JSON.stringify(parseResult.data)
+    if (agentResult.kind === 'output') {
+      this.parsedOutput = JSON.stringify(agentResult.output)
       return { toolResults: [], shouldContinue: false, stopReason: StopReason.COMPLETED }
     }
 
     const retries = this.stateMachine.incrementParseRetries()
     const maxRetries = this.config.maxParseRetries ?? 3
     if (retries < maxRetries) {
-      this.history.add({ role: Role.USER, content: parseResult.feedback })
+      this.history.add({ role: Role.USER, content: agentResult.feedback })
       return { toolResults: [], shouldContinue: true, stopReason: null }
     }
 

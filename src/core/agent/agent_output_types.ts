@@ -1,3 +1,6 @@
+import type { ModelResponse } from '@core/model/types.js'
+import type { ToolCall } from '@core/tool/types.js'
+
 export interface AgentOutput {
   reasoning: string
 }
@@ -31,3 +34,8 @@ export interface GeneralOutput extends AgentOutput {
 export type ParseResult<T extends AgentOutput> =
   | { success: true; data: T }
   | { success: false; feedback: string }
+
+export type AgentResult =
+  | { kind: 'output'; output: AgentOutput; response: ModelResponse }
+  | { kind: 'tool_calls'; toolCalls: ToolCall[]; response: ModelResponse }
+  | { kind: 'parse_error'; feedback: string; response: ModelResponse }

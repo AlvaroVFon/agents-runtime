@@ -11,8 +11,6 @@ import { FileEventStore } from '@adapters/events/event_store.js'
 import { ConsoleLogger } from '@adapters/logger/adapters/console_logger.js'
 import { AgentName } from '@core/agent/agent_types.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
 import type { Context } from '@core/context/context.js'
 import { FinishReason } from '@core/model/types.js'
 import type { Agent } from '@core/agent/agent_interface.js'
@@ -108,20 +106,21 @@ function makeProvider(model: Model): Provider {
 }
 
 function makeAgent(name: string, outputKind: OutputKind): Agent {
-  const parser = new OutputParser(new OutputStrategiesRegistry())
   return {
     name,
     system: '',
     description: '',
     tools: [] as Tool[],
     outputKind,
-    execute: async (): Promise<ModelResponse> => ({
-      content: '',
-      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: FinishReason.STOP,
-      modelId: 'stub',
-    }),
-    parseOutput: (content: string) => parser.parse(content, outputKind),
+    execute: async () => {
+      const response: ModelResponse = {
+        content: '',
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        finishReason: FinishReason.STOP,
+        modelId: 'stub',
+      }
+      return { kind: 'parse_error', feedback: 'mock error', response }
+    },
   }
 }
 

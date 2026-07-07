@@ -9,10 +9,8 @@ import type { Context } from '@core/context/context.js'
 import type { EventBus } from '@core/events/event_bus_interface.js'
 import type { Model } from '@core/model/model_interface.js'
 import type { Provider } from '@core/provider/provider_interface.js'
-import { FinishReason } from '@core/model/types.js'
+import { FinishReason, type ModelResponse } from '@core/model/types.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
 
 function mockProvider(id: string, hasModel: boolean): Provider {
   return {
@@ -49,21 +47,21 @@ function createMockModel(providerId: string, modelId: string): Model {
 }
 
 function mockAgent(name: string): Agent {
-  const outputParser = new OutputParser(new OutputStrategiesRegistry())
-
   return {
     name,
     system: '',
     description: '',
     tools: [],
     outputKind: OutputKind.GENERAL,
-    execute: async () => ({
-      content: JSON.stringify({ reasoning: 'ok', summary: 'done' }),
-      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: FinishReason.STOP,
-      modelId: 'm',
-    }),
-    parseOutput: (content: string) => outputParser.parse(content, OutputKind.GENERAL),
+    execute: async () => {
+      const response: ModelResponse = {
+        content: JSON.stringify({ reasoning: 'ok', summary: 'done' }),
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        finishReason: FinishReason.STOP,
+        modelId: 'm',
+      }
+      return { kind: 'output', output: { reasoning: 'ok', summary: 'done' }, response }
+    },
   }
 }
 

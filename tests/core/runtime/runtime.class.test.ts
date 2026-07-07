@@ -12,10 +12,8 @@ import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import { Role } from '@core/types/message_types.js'
 import { HealthStatus } from '@core/provider/types.js'
 import type { Model } from '@core/model/model_interface.js'
-import { FinishReason } from '@core/model/types.js'
+import { FinishReason, type ModelResponse } from '@core/model/types.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
 
 function createMockProvider(): Provider {
   const getModel = async (): Promise<Model> => ({
@@ -46,21 +44,21 @@ function createMockProvider(): Provider {
 }
 
 function createMockAgent(name = 'test-agent'): Agent {
-  const outputParser = new OutputParser(new OutputStrategiesRegistry())
-
   return {
     name,
     system: '',
     description: '',
     tools: [],
     outputKind: OutputKind.GENERAL,
-    execute: async () => ({
-      content: '',
-      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: FinishReason.STOP,
-      modelId: 'mock',
-    }),
-    parseOutput: (content: string) => outputParser.parse(content, OutputKind.GENERAL),
+    execute: async () => {
+      const response: ModelResponse = {
+        content: '',
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        finishReason: FinishReason.STOP,
+        modelId: 'mock',
+      }
+      return { kind: 'parse_error', feedback: 'mock error', response }
+    },
   }
 }
 

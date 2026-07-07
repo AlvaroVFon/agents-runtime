@@ -48,9 +48,8 @@ describe('SimpleAgent', () => {
     assert.deepStrictEqual(captured[1], { role: Role.USER, content: 'hello world' })
   })
 
-  it('returns the ModelResponse from model.chat', async () => {
-    const expected = stubResponse({ content: 'mock response' })
-    const model = makeModel(async () => expected)
+  it('returns parse_error for non-JSON content', async () => {
+    const model = makeModel(async () => stubResponse({ content: 'plain text response' }))
     const agent = new SimpleAgent(
       'test',
       'sys',
@@ -62,6 +61,48 @@ describe('SimpleAgent', () => {
 
     const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
 
-    assert.strictEqual(result, expected)
+    assert.strictEqual(result.kind, 'parse_error')
+    assert.ok(result.feedback.length > 0)
+    assert.ok('response' in result)
+  })
+
+  it('returns output for valid JSON content', async () => {
+    const valid = JSON.stringify({ reasoning: 'ok', summary: 'done' })
+    const model = makeModel(async () => stubResponse({ content: valid }))
+    const agent = new SimpleAgent(
+      'test',
+      'sys',
+      'desc',
+      [],
+      OutputKind.GENERAL,
+      new OutputParser(new OutputStrategiesRegistry()),
+    )
+
+    const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
+
+    assert.strictEqual(result.kind, 'output')
+    assert.strictEqual(result.output.reasoning, 'ok')
+    assert.deepStrictEqual(result.output, { reasoning: 'ok', summary: 'done' })
+  })
+
+  it('returns tool_calls when model responds with tool calls', async () => {
+    const toolCalls = [{ id: 'tc1', name: 'bash', arguments: { cmd: 'ls' } }]
+    const model = makeModel(async () => stubResponse({ toolCalls }))
+    const agent = new SimpleAgent(
+      'test',
+      'sys',
+      'desc',
+      [],
+      OutputKind.GENERAL,
+      new OutputParser(new OutputStrategiesRegistry()),
+    )
+
+    const result = await agent.execute([{ role: Role.USER, content: 'prompt' }], model)
+
+    assert.strictEqual(result.kind, 'tool_calls')
+    if (result.kind === 'tool_calls') {
+      assert.strictEqual(result.toolCalls.length, 1)
+      assert.strictEqual(result.toolCalls[0]!.name, 'bash')
+    }
   })
 })

@@ -2,15 +2,9 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
 import { AgentsRegistry } from '@core/agent/agents_registry.js'
-import { AgentName } from '@core/agent/agent_types.js'
+import { AgentName, OutputKind } from '@core/agent/agent_types.js'
 import type { Agent } from '@core/agent/agent_interface.js'
-import { OutputKind } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
-import type { ModelResponse } from '@core/model/types.js'
-import { FinishReason } from '@core/model/types.js'
-
-const stubParser = new OutputParser(new OutputStrategiesRegistry())
+import { FinishReason, type ModelResponse } from '@core/model/types.js'
 
 function stubAgent(name: string): Agent {
   return {
@@ -19,13 +13,15 @@ function stubAgent(name: string): Agent {
     description: 'desc',
     tools: [],
     outputKind: OutputKind.GENERAL,
-    execute: async (): Promise<ModelResponse> => ({
-      content: 'ok',
-      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-      finishReason: FinishReason.STOP,
-      modelId: 'mock',
-    }),
-    parseOutput: (content: string) => stubParser.parse(content, OutputKind.GENERAL),
+    execute: async () => {
+      const response: ModelResponse = {
+        content: 'ok',
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        finishReason: FinishReason.STOP,
+        modelId: 'mock',
+      }
+      return { kind: 'tool_calls', toolCalls: [], response }
+    },
   }
 }
 
