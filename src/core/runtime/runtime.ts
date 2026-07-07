@@ -22,7 +22,7 @@ import { ExecutionContext } from './execution_context.js'
 
 export class Runtime {
   private readonly stateMachine = new RuntimeStateMachine()
-  private parsedOutput: string | null = null
+  private _parsedOutput: string | null = null
 
   constructor(
     private readonly providers: Provider[],
@@ -102,8 +102,22 @@ export class Runtime {
     if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
       throw new Error('Runtime is not running')
     }
+    const finalOutput = this._parsedOutput ?? output
+    return this.finishInternal(stopReason, finalOutput)
+  }
 
+  stop(): RuntimeResult {
+    const currentStatus = this.stateMachine.getState().status
+    if (currentStatus !== RuntimeStatus.RUNNING && currentStatus !== RuntimeStatus.ERROR) {
+      throw new Error('Runtime is not running')
+    }
+    this.executionContext.cancel()
+    return this.finishInternal(StopReason.CANCELLED, '')
+  }
+
+  private finishInternal(stopReason: StopReason, output: string): RuntimeResult {
     const finalState = this.stateMachine.getState()
+
     this.eventBus.emit(
       EventType.AGENT_COMPLETE,
       {
@@ -123,50 +137,9 @@ export class Runtime {
     this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
 
-    const finalOutput = this.parsedOutput ?? output
-    const result: RuntimeResult = {
-      output: finalOutput,
-      stopReason,
-      iterations: finalState.currentIteration,
-      toolCallsExecuted: finalState.toolCallsExecuted,
-      usage: { ...finalState.accumulatedUsage },
-      durationMs,
-    }
-
-    return result
-  }
-
-  stop(): RuntimeResult {
-    const currentStatus = this.stateMachine.getState().status
-    if (currentStatus !== RuntimeStatus.RUNNING && currentStatus !== RuntimeStatus.ERROR) {
-      throw new Error('Runtime is not running')
-    }
-
-    this.executionContext.cancel()
-    const finalState = this.stateMachine.getState()
-    this.eventBus.emit(
-      EventType.AGENT_COMPLETE,
-      {
-        sessionId: this.executionContext.sessionId,
-        agentName: finalState.agentName ?? '',
-        totalSteps: finalState.currentIteration,
-        stopReason: StopReason.CANCELLED,
-      },
-      this.eventContext,
-    )
-    this.eventBus.emit(EventType.STATE_SNAPSHOT, { snapshot: finalState }, this.eventContext)
-
-    const prevStatus = this.stateMachine.getState().status
-    this.stateMachine.setIdle()
-    this.emitStatusTransition(prevStatus)
-
-    this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
-
-    const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
-
     return {
-      output: '',
-      stopReason: StopReason.CANCELLED,
+      output,
+      stopReason,
       iterations: finalState.currentIteration,
       toolCallsExecuted: finalState.toolCallsExecuted,
       usage: { ...finalState.accumulatedUsage },
@@ -201,31 +174,11 @@ export class Runtime {
     this.history.add({ role: Role.USER, content: task })
   }
 
-  pause(): void {
-    if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
-      throw new Error('Runtime is not running')
-    }
-    const prevStatus = this.stateMachine.getState().status
-    this.stateMachine.setPaused()
-    this.emitStatusTransition(prevStatus)
-    this.eventBus.emit(EventType.RUNTIME_PAUSE, {}, this.eventContext)
+  get parsedOutput(): string | null {
+    return this._parsedOutput
   }
 
-  resume(): void {
-    if (this.stateMachine.getState().status !== RuntimeStatus.PAUSED) {
-      throw new Error('Runtime is not paused')
-    }
-    const prevStatus = this.stateMachine.getState().status
-    this.stateMachine.setRunning()
-    this.emitStatusTransition(prevStatus)
-    this.eventBus.emit(EventType.RUNTIME_RESUME, {}, this.eventContext)
-  }
-
-  getParsedOutput(): string | null {
-    return this.parsedOutput
-  }
-
-  getSessionId(): string {
+  get sessionId(): string {
     return this.executionContext.sessionId
   }
 
@@ -350,22 +303,29 @@ export class Runtime {
     }
 
     if (agentResult.kind === 'output') {
-      this.parsedOutput = JSON.stringify(agentResult.output)
+      this._parsedOutput = JSON.stringify(agentResult.output)
       return { toolResults: [], shouldContinue: false, stopReason: StopReason.COMPLETED }
     }
 
+    return this.handleParseError(agentResult)
+  }
+
+  private shouldStopAtMaxIterations(): boolean {
+    return this.stateMachine.getState().currentIteration >= (this.config.maxIterations ?? 25)
+  }
+
+  private handleParseError(agentResult: Extract<AgentResult, { kind: 'parse_error' }>): {
+    toolResults: ToolResult[]
+    shouldContinue: boolean
+    stopReason: StopReason | null
+  } {
     const retries = this.stateMachine.incrementParseRetries()
     const maxRetries = this.config.maxParseRetries ?? 3
     if (retries < maxRetries) {
       this.history.add({ role: Role.USER, content: agentResult.feedback })
       return { toolResults: [], shouldContinue: true, stopReason: null }
     }
-
     return { toolResults: [] as ToolResult[], shouldContinue: false, stopReason: StopReason.ERROR }
-  }
-
-  private shouldStopAtMaxIterations(): boolean {
-    return this.stateMachine.getState().currentIteration >= (this.config.maxIterations ?? 25)
   }
 
   private async executeTools(agent: Agent, toolCalls: ToolCall[]): Promise<ToolResult[]> {

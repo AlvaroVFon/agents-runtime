@@ -102,14 +102,7 @@ function createMockRuntime(opts: {
     review: opts.review,
   }
 
-  const runtime: {
-    start: ReturnType<typeof mock.fn>
-    switchAgent: ReturnType<typeof mock.fn>
-    step: ReturnType<typeof mock.fn>
-    finish: ReturnType<typeof mock.fn>
-    getParsedOutput: ReturnType<typeof mock.fn>
-    getSessionId: ReturnType<typeof mock.fn>
-  } = {
+  const runtime = {
     start: mock.fn(),
     switchAgent: mock.fn(),
     step: mock.fn(async (): Promise<StepResult> => {
@@ -124,12 +117,14 @@ function createMockRuntime(opts: {
       (reason?: StopReason): RuntimeResult =>
         makeRuntimeResult({ stopReason: reason ?? StopReason.COMPLETED }),
     ),
-    getParsedOutput: mock.fn((): string | null => {
+    get parsedOutput(): string | null {
       const prevIndex = stageIndex - 1
       const stage = stageOrder[prevIndex] ?? 'plan'
       return stageOutputs[stage]
-    }),
-    getSessionId: mock.fn((): string => 'session-1'),
+    },
+    get sessionId(): string {
+      return 'session-1'
+    },
   }
 
   return runtime
@@ -294,6 +289,7 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
       reviewJson(false, 'still bad'),
       reviewJson(true),
     ]
+    let parsedOutputCalls = 0
     const runtime = {
       start: mock.fn(),
       switchAgent: mock.fn(),
@@ -304,18 +300,18 @@ describe('PlanBuildReviewLoop — WORKFLOW_* events', () => {
         (reason?: StopReason): RuntimeResult =>
           makeRuntimeResult({ stopReason: reason ?? StopReason.COMPLETED }),
       ),
-      getParsedOutput: mock.fn((): string | null => {
-        const callCount = (
-          runtime.getParsedOutput as unknown as { mock: { callCount: () => number } }
-        ).mock.callCount()
+      get parsedOutput(): string | null {
+        const callCount = parsedOutputCalls++
         const stages: Array<'plan' | 'build' | 'review'> = ['plan', 'build', 'review']
-        const cycle = Math.floor((callCount - 1) / 3)
-        const stageInCycle = stages[(callCount - 1) % 3] ?? 'plan'
+        const cycle = Math.floor(callCount / 3)
+        const stageInCycle = stages[callCount % 3] ?? 'plan'
         if (stageInCycle === 'plan') return planJson(2)
         if (stageInCycle === 'build') return buildOutputJson('attempt ' + cycle)
         return reviewOutputs[cycle] ?? reviewJson(true)
-      }),
-      getSessionId: mock.fn((): string => 'session-1'),
+      },
+      get sessionId(): string {
+        return 'session-1'
+      },
     }
 
     const loop = new PlanBuildReviewLoop(runtime as never, bus, 3)

@@ -271,43 +271,4 @@ describe('Runtime events', () => {
       .map((e) => (e.payload as { status: string }).status)
     assert.deepStrictEqual(statuses, ['running', 'idle'])
   })
-
-  it('emits RUNTIME_PAUSE and RUNTIME_RESUME across pause/resume()', () => {
-    const runtime = new Runtime(
-      [makeProvider(makeModel(async () => stubResponse()))],
-      [makeAgent(async () => stubResponse())],
-      makeContext(history, makeEventBus()),
-      history,
-      makeCapturingEventBus(),
-      { defaultModelId: 'm' },
-
-      new ExecutionContext({ defaultModelId: 'm' }),
-    )
-    runtime.start('a', 'task')
-
-    runtime.pause()
-    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_PAUSE))
-
-    runtime.resume()
-    assert.ok(emitted.some((e) => e.type === EventType.RUNTIME_RESUME))
-  })
-
-  it('pause() throws when not running; resume() throws when not paused', () => {
-    const runtime = new Runtime(
-      [makeProvider(makeModel(async () => stubResponse()))],
-      [makeAgent(async () => stubResponse())],
-      makeContext(history, makeEventBus()),
-      history,
-      makeCapturingEventBus(),
-      { defaultModelId: 'm' },
-
-      new ExecutionContext({ defaultModelId: 'm' }),
-    )
-
-    assert.throws(() => runtime.pause(), /not running/)
-    assert.throws(() => runtime.resume(), /not paused/)
-
-    runtime.start('a', 'task')
-    assert.throws(() => runtime.resume(), /not paused/)
-  })
 })

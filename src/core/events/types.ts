@@ -24,9 +24,6 @@ export enum EventType {
   RUNTIME_STOP = 'runtime:stop',
   RUNTIME_STATUS = 'runtime:status',
   RUNTIME_ERROR = 'runtime:error',
-  RUNTIME_PAUSE = 'runtime:pause',
-  RUNTIME_RESUME = 'runtime:resume',
-
   CONTEXT_TRIM = 'context:trim',
 
   STATE_CHANGE = 'state:change',
@@ -79,8 +76,6 @@ export interface EventPayloads extends Record<string, unknown> {
   [EventType.RUNTIME_STOP]: Record<string, never>
   [EventType.RUNTIME_STATUS]: { status: string }
   [EventType.RUNTIME_ERROR]: { error: Error }
-  [EventType.RUNTIME_PAUSE]: Record<string, never>
-  [EventType.RUNTIME_RESUME]: Record<string, never>
   [EventType.CONTEXT_TRIM]: { beforeTokens: number; afterTokens: number }
   [EventType.STATE_CHANGE]: { key: string; previous: unknown; next: unknown }
   [EventType.STATE_SNAPSHOT]: { snapshot: unknown }

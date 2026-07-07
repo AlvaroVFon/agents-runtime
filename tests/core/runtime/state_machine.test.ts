@@ -98,32 +98,4 @@ describe('RuntimeStateMachine', () => {
     state.currentIteration = 999
     assert.strictEqual(sm.getState().currentIteration, 0)
   })
-
-  it('setPaused transitions from running to paused', () => {
-    const sm = new RuntimeStateMachine()
-    sm.start('a', 'task')
-    sm.setPaused()
-    assert.strictEqual(sm.getState().status, RuntimeStatus.PAUSED)
-    assert.strictEqual(sm.isPaused(), true)
-  })
-
-  it('setPaused throws when not running', () => {
-    const sm = new RuntimeStateMachine()
-    assert.throws(() => sm.setPaused(), { message: /running/i })
-  })
-
-  it('setRunning transitions from paused to running', () => {
-    const sm = new RuntimeStateMachine()
-    sm.start('a', 'task')
-    sm.setPaused()
-    sm.setRunning()
-    assert.strictEqual(sm.getState().status, RuntimeStatus.RUNNING)
-    assert.strictEqual(sm.isPaused(), false)
-  })
-
-  it('setRunning throws when not paused', () => {
-    const sm = new RuntimeStateMachine()
-    sm.start('a', 'task')
-    assert.throws(() => sm.setRunning(), { message: /paused/i })
-  })
 })

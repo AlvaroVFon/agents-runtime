@@ -18,7 +18,7 @@ export class PlanBuildReviewLoop implements Loop {
     const workflowId = randomUUID()
     const eventContext: EventContext = {
       traceId: workflowId,
-      sessionId: this.runtime.getSessionId(),
+      sessionId: this.runtime.sessionId,
     }
 
     this.eventBus.emit(EventType.WORKFLOW_START, { workflowId }, eventContext)
@@ -160,6 +160,6 @@ export class PlanBuildReviewLoop implements Loop {
       }
     }
 
-    return this.runtime.getParsedOutput()
+    return this.runtime.parsedOutput
   }
 }
