@@ -71,17 +71,9 @@ function makeAgent(name: string): Agent {
 }
 
 function makeContext(): Context {
-  const history: History = {
-    messages: [],
-    messageTokens: [],
-    length: 0,
-    add: (_m: Message) => {},
-  }
   return {
-    history,
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
     getWindow: () => ({ messages: [], tokens: [] }),
-    addAndWindow: () => ({ messages: [], tokens: [] }),
   } as unknown as Context
 }
 
@@ -97,11 +89,17 @@ describe('sessionId stability across Runtime.start() cycles (ADR-012)', () => {
       })
       void disposable
 
+      const history: History = {
+        messages: [],
+        messageTokens: [],
+        length: 0,
+        add: (_m: Message) => {},
+      }
       const runtime = new Runtime(
         [makeProvider()],
         [makeAgent('planner'), makeAgent('builder'), makeAgent('reviewer')],
         makeContext(),
-        makeContext().history as unknown as History,
+        history,
         bus,
         { defaultModelId: 'm' },
         new ExecutionContext({ defaultModelId: 'm' }, 'parent-session-123'),

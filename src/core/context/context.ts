@@ -8,8 +8,8 @@ export class Context {
   segmentStart: number = 0
 
   constructor(
-    public readonly history: History,
-    public readonly contextManager: ContextManager,
+    private readonly history: History,
+    private readonly contextManager: ContextManager,
     private readonly eventBus: EventBus,
   ) {}
 
@@ -23,15 +23,6 @@ export class Context {
       this.eventBus.emit(EventType.CONTEXT_TRIM, { beforeTokens, afterTokens })
     }
     return result
-  }
-
-  addAndWindow(
-    msg: Message,
-    tokens: number,
-    maxTokens: number,
-  ): { messages: Message[]; tokens: number[] } {
-    this.history.add(msg, tokens)
-    return this.getWindow(maxTokens)
   }
 }
 

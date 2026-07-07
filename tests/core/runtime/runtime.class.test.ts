@@ -64,18 +64,19 @@ function createMockAgent(name = 'test-agent'): Agent {
 
 function createMockContext(): Context {
   return {
-    history: {
-      messages: [],
-      messageTokens: [],
-      totalTokens: 0,
-      length: 0,
-      add: () => {},
-      clear: () => {},
-    },
+    segmentStart: 0,
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
     getWindow: () => ({ messages: [], tokens: [] }),
-    addAndWindow: () => ({ messages: [], tokens: [] }),
   } as unknown as Context
+}
+
+function createMockHistory(): History {
+  return {
+    messages: [],
+    messageTokens: [],
+    length: 0,
+    add: () => {},
+  } as History
 }
 
 function createMockEventBus(): EventBus {
@@ -95,7 +96,7 @@ function makeRuntime(config?: Partial<RuntimeConfig>): Runtime {
     [createMockProvider()],
     [createMockAgent()],
     createMockContext(),
-    createMockContext().history as unknown as History,
+    createMockHistory(),
     createMockEventBus(),
     { defaultModelId: 'test-model', ...config },
 
@@ -168,7 +169,7 @@ describe('Runtime class', () => {
   })
 
   it('start() adds user message to history', () => {
-    const history = createMockContext().history as unknown as History
+    const history = createMockHistory()
     const called: unknown[] = []
     history.add = (msg: unknown) => {
       called.push(msg)

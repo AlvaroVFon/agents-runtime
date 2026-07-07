@@ -45,25 +45,4 @@ describe('Context', () => {
 
     assert.strictEqual(window.messages.length, 2)
   })
-
-  it('addAndWindow adds and returns trimmed window', () => {
-    const history = new InMemoryHistory()
-    const ctx = new Context(history, new SlidingWindowContextManager(), makeEventBus())
-
-    ctx.addAndWindow({ role: Role.USER, content: 'first' }, 50, 100)
-    ctx.addAndWindow({ role: Role.USER, content: 'second' }, 60, 100)
-
-    assert.strictEqual(history.length, 2)
-    assert.strictEqual(ctx.getWindow(100).messages.length, 1)
-    assert.strictEqual(ctx.getWindow(100).messages[0]!.content, 'second')
-  })
-
-  it('exposes history and contextManager', () => {
-    const history = new InMemoryHistory()
-    const cm = new SlidingWindowContextManager()
-    const ctx = new Context(history, cm, makeEventBus())
-
-    assert.strictEqual(ctx.history, history)
-    assert.strictEqual(ctx.contextManager, cm)
-  })
 })

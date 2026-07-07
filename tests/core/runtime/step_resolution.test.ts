@@ -67,16 +67,8 @@ function mockAgent(name: string): Agent {
 
 function mockContext(): Context {
   return {
-    history: {
-      messages: [],
-      messageTokens: [],
-      length: 0,
-      add: () => {},
-      clear: () => {},
-    },
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
     getWindow: () => ({ messages: [], tokens: [] }),
-    addAndWindow: () => ({ messages: [], tokens: [] }),
   } as unknown as Context
 }
 

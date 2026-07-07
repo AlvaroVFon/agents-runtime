@@ -138,15 +138,10 @@ function makeHistory(): History {
 
 function makeContext(history: History, eventBus: EventBus): Context {
   return {
-    history,
     contextManager: {
       trim: () => ({ messages: [...history.messages], tokens: [] }),
     },
     getWindow: () => ({ messages: [...history.messages], tokens: [] }),
-    addAndWindow: (msg: Message) => {
-      history.add(msg)
-      return { messages: [...history.messages], tokens: [] }
-    },
     eventBus,
   } as unknown as Context
 }

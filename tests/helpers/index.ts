@@ -84,15 +84,10 @@ export function makeAgent(
 
 export function makeContext(history: History, eventBus: EventBus): Context {
   return {
-    history,
     contextManager: {
       trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
     },
     getWindow: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
-    addAndWindow: (msg: Message, tokens: number) => {
-      history.add(msg, tokens)
-      return { messages: history.messages.slice() as Message[], tokens: [] }
-    },
     eventBus,
   } as unknown as Context
 }
