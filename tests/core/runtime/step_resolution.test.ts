@@ -70,7 +70,6 @@ function mockContext(): Context {
     history: {
       messages: [],
       messageTokens: [],
-      totalTokens: 0,
       length: 0,
       add: () => {},
       clear: () => {},
@@ -103,10 +102,8 @@ describe('step() — agent and model resolution', () => {
     history = {
       messages: [],
       messageTokens: [],
-      totalTokens: 0,
       length: 0,
       add: () => {},
-      clear: () => {},
     }
     eventBus = mockEventBus()
   })

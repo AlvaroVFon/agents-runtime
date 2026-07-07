@@ -1,5 +1,4 @@
 import { createWriteStream } from 'node:fs'
-import { unlink } from 'node:fs/promises'
 import { finished } from 'node:stream/promises'
 import { resolve, dirname } from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -17,7 +16,6 @@ interface JsonlHistoryEntry {
 export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
   private readonly tokens_: number[] = []
-  private readonly filePath_: string
   private traceId_: string | null = null
   private stream: ReturnType<typeof createWriteStream> | undefined
 
@@ -25,14 +23,7 @@ export class JsonlHistory implements History {
     private readonly logger: Logger,
     private readonly paths: RuntimePaths,
     private readonly sessionId: string,
-    filePath?: string,
-  ) {
-    this.filePath_ = filePath ?? this.resolveFilePath()
-  }
-
-  get filePath(): string {
-    return this.filePath_
-  }
+  ) {}
 
   get messages(): readonly Message[] {
     return this.messages_
@@ -40,10 +31,6 @@ export class JsonlHistory implements History {
 
   get messageTokens(): readonly number[] {
     return this.tokens_
-  }
-
-  get totalTokens(): number {
-    return this.tokens_.reduce((sum, t) => sum + t, 0)
   }
 
   get length(): number {
@@ -62,7 +49,6 @@ export class JsonlHistory implements History {
     if (!this.stream) return
     this.stream.end()
     this.stream = undefined
-    // keep messages in memory for the caller to read
   }
 
   add(message: Message, tokens?: number): void {
@@ -79,12 +65,6 @@ export class JsonlHistory implements History {
     this.getOrCreateStream().write(line)
   }
 
-  async clear(): Promise<void> {
-    this.messages_.length = 0
-    this.tokens_.length = 0
-    await this.close()
-  }
-
   async close(): Promise<void> {
     if (!this.stream) return
     this.stream.end()
@@ -92,23 +72,11 @@ export class JsonlHistory implements History {
     this.stream = undefined
   }
 
-  async delete(): Promise<void> {
-    await this.clear()
-    await unlink(this.filePath_)
-  }
-
-  private resolveFilePath(): string {
-    if (this.traceId_) {
-      return resolve(this.paths.sessionsDir, 'history', `${this.sessionId}-${this.traceId_}.jsonl`)
-    }
-    return resolve(this.paths.sessionsDir, 'history', `${this.sessionId}.jsonl`)
-  }
-
   private getOrCreateStream(): ReturnType<typeof createWriteStream> {
     if (!this.stream) {
       const filePath = this.traceId_
         ? resolve(this.paths.sessionsDir, 'history', `${this.sessionId}-${this.traceId_}.jsonl`)
-        : this.filePath_
+        : resolve(this.paths.sessionsDir, 'history', `${this.sessionId}.jsonl`)
       this.ensureDir(filePath)
       this.stream = createWriteStream(filePath, { flags: 'a' })
       this.stream.on('error', (err) => {

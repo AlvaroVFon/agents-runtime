@@ -29,7 +29,7 @@ describe('Runtime events', () => {
   }
 
   beforeEach(() => {
-    history = { messages: [], messageTokens: [], totalTokens: 0, length: 0, add() {}, clear() {} }
+    history = { messages: [], messageTokens: [], length: 0, add() {} }
     emitted = []
   })
 

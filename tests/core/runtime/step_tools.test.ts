@@ -44,7 +44,7 @@ describe('step() — tool execution', () => {
   let history: History
 
   beforeEach(() => {
-    history = { messages: [], messageTokens: [], totalTokens: 0, length: 0, add() {}, clear() {} }
+    history = { messages: [], messageTokens: [], length: 0, add() {} }
   })
 
   it('executes a single tool call and adds result to history', async () => {

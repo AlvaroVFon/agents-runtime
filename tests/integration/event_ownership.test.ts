@@ -129,13 +129,9 @@ function makeHistory(): History {
   return {
     messages,
     messageTokens: [],
-    totalTokens: 0,
     length: 0,
     add: (msg: Message) => {
       messages.push(msg)
-    },
-    clear: () => {
-      messages.length = 0
     },
   }
 }

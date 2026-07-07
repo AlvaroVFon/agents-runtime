@@ -49,7 +49,6 @@ describe('JsonlHistory', () => {
     history.add(msg, 42)
 
     assert.strictEqual(history.length, 1)
-    assert.strictEqual(history.totalTokens, 42)
     assert.strictEqual(history.messages[0], msg)
     assert.deepStrictEqual(history.messageTokens, [42])
   })
@@ -62,17 +61,6 @@ describe('JsonlHistory', () => {
     history.add({ role: Role.ASSISTANT, content: 'b' }, 20)
 
     assert.strictEqual(history.length, 2)
-    assert.strictEqual(history.totalTokens, 30)
-  })
-
-  it('clear resets state', () => {
-    const paths = freshPaths()
-    const history = new JsonlHistory(noopLogger, paths, 'test-session')
-    history.add({ role: Role.USER, content: 'x' }, 5)
-    history.clear()
-
-    assert.strictEqual(history.length, 0)
-    assert.strictEqual(history.totalTokens, 0)
   })
 
   it('writes valid JSONL format', async () => {
@@ -98,34 +86,5 @@ describe('JsonlHistory', () => {
     assert.strictEqual(second.tokens, 20)
 
     await unlink(expected).catch(() => {})
-  })
-
-  it('delete removes the file', async () => {
-    const paths = freshPaths()
-    const history = new JsonlHistory(noopLogger, paths, 'test-session')
-    history.add({ role: Role.USER, content: 'x' })
-    await history.close()
-
-    const expected = resolve(paths.sessionsDir, 'history', 'test-session.jsonl')
-    await access(expected)
-    await history.delete()
-
-    await assert.rejects(() => access(expected))
-  })
-
-  it('resolves per-session path under paths.sessionsDir/history/', () => {
-    const paths = freshPaths('/my-sessions')
-    const history = new JsonlHistory(noopLogger, paths, 'my-session')
-    assert.strictEqual(
-      history.filePath,
-      resolve('/my-sessions', 'history', 'my-session.jsonl'),
-      `got: ${history.filePath}`,
-    )
-  })
-
-  it('honors an explicit filePath override', () => {
-    const paths = freshPaths()
-    const history = new JsonlHistory(noopLogger, paths, 'my-session', '/custom/path.jsonl')
-    assert.strictEqual(history.filePath, '/custom/path.jsonl')
   })
 })

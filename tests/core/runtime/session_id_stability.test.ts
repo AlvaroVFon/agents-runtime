@@ -74,10 +74,8 @@ function makeContext(): Context {
   const history: History = {
     messages: [],
     messageTokens: [],
-    totalTokens: 0,
     length: 0,
     add: (_m: Message) => {},
-    clear: () => {},
   }
   return {
     history,

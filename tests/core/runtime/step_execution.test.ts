@@ -44,7 +44,7 @@ describe('step() — core execution', () => {
   let capturedMessages: Message[] | null
 
   beforeEach(() => {
-    history = { messages: [], messageTokens: [], totalTokens: 0, length: 0, add() {}, clear() {} }
+    history = { messages: [], messageTokens: [], length: 0, add() {} }
     capturedMessages = null
   })
 
@@ -52,13 +52,9 @@ describe('step() — core execution', () => {
     history = {
       messages: [{ role: Role.USER, content: 'task' }],
       messageTokens: [5],
-      totalTokens: 5,
       length: 1,
       add(msg: Message) {
         ;(this.messages as Message[]).push(msg)
-      },
-      clear() {
-        ;(this.messages as Message[]).length = 0
       },
     }
 

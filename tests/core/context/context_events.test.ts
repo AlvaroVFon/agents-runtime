@@ -22,15 +22,10 @@ function makeHistory(): History & { _messages: Message[]; _tokens: number[] } {
     _tokens: messageTokens,
     messages,
     messageTokens,
-    totalTokens: 0,
     length: 0,
     add: (msg: Message, tokens: number) => {
       messages.push(msg)
       messageTokens.push(tokens)
-    },
-    clear: () => {
-      messages.length = 0
-      messageTokens.length = 0
     },
   }
 }

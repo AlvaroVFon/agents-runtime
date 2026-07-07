@@ -10,7 +10,6 @@ import { makeEventBus } from '@/tests/helpers/index.js'
 class InMemoryHistory implements History {
   readonly messages: Message[] = []
   readonly messageTokens: number[] = []
-  totalTokens = 0
 
   get length(): number {
     return this.messages.length
@@ -20,13 +19,6 @@ class InMemoryHistory implements History {
     const t = tokens ?? 0
     this.messages.push(message)
     this.messageTokens.push(t)
-    this.totalTokens += t
-  }
-
-  clear(): void {
-    this.messages.length = 0
-    this.messageTokens.length = 0
-    this.totalTokens = 0
   }
 }
 

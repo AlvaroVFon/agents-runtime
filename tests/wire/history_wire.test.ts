@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert'
-import { mkdir, rm } from 'node:fs/promises'
+import { access, mkdir, rm, unlink } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -46,10 +46,14 @@ describe('HistoryWire', () => {
     assert.strictEqual(history.messages[0]?.content, 'hello')
   })
 
-  it('writes to <sessionsDir>/history/<sessionId>.jsonl', () => {
+  it('writes to <sessionsDir>/history/<sessionId>.jsonl', async () => {
     const wire = new HistoryWire('session-xyz', paths, makeEventBus())
     const { history } = wire.initialize()
+    history.add({ role: Role.USER, content: 'test' })
+    await history.close()
 
-    assert.strictEqual(history.filePath, resolve(paths.sessionsDir, 'history', 'session-xyz.jsonl'))
+    const expected = resolve(paths.sessionsDir, 'history', 'session-xyz.jsonl')
+    await access(expected)
+    await unlink(expected).catch(() => {})
   })
 })
