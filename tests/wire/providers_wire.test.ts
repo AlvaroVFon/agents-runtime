@@ -26,7 +26,6 @@ describe('ProvidersWire', () => {
 
   it('returns two providers (Ollama and OpenAI) regardless of config', () => {
     const config = new DefaultConfigService(new FilePaths(), {
-      ollamaBaseUrl: 'http://localhost:11434',
       openaiApiKey: 'test-key',
       openaiBaseUrl: 'https://api.example.com/v1',
     })

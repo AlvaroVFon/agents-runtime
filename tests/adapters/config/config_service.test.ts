@@ -17,13 +17,8 @@ describe('DefaultConfigService', () => {
       'defaultModelId',
       'maxIterations',
       'sessionsDir',
-      'ollamaBaseUrl',
       'openaiApiKey',
-      'bashDefaultTimeout',
-      'bashMaxTimeout',
-      'bashMaxBuffer',
-      'eventStoreMax',
-      'eventBusMaxListeners',
+      'openaiBaseUrl',
       'identitiesDir',
     ]
     for (const key of keys) {
@@ -58,13 +53,6 @@ describe('DefaultConfigService', () => {
     unlinkSync(path)
   })
 
-  it('getAll returns a frozen snapshot of all values', () => {
-    const cs = new DefaultConfigService(PATHS, { defaultModelId: 'test-model' })
-    const all = cs.getAll()
-    assert.strictEqual(all.defaultModelId, 'test-model')
-    assert.ok(typeof all.maxIterations === 'number')
-  })
-
   it('handles missing config file gracefully', () => {
     const cs = new DefaultConfigService(PATHS, undefined, '/nonexistent/config.json')
     assert.strictEqual(cs.get('defaultModelId'), 'deepseek-v4-flash')
@@ -83,29 +71,5 @@ describe('DefaultConfigService', () => {
   it('allows empty string overrides for optional fields', () => {
     const cs = new DefaultConfigService(PATHS, { openaiApiKey: '' })
     assert.strictEqual(cs.get('openaiApiKey'), '')
-  })
-
-  it('configure replaces config with new values', () => {
-    const cs = new DefaultConfigService(PATHS)
-    cs.configure({ defaultModelId: 'after-configure' })
-    assert.strictEqual(cs.get('defaultModelId'), 'after-configure')
-  })
-
-  it('configure keeps defaults for unspecified keys', () => {
-    const cs = new DefaultConfigService(PATHS)
-    cs.configure({ defaultModelId: 'new-model' })
-    assert.strictEqual(cs.get('defaultModelId'), 'new-model')
-    assert.ok(typeof cs.get('maxIterations') === 'number')
-  })
-
-  it('configure with configPath loads from file', () => {
-    const path = join(tmpdir(), `config_test_reconf_${Date.now()}.json`)
-    writeFileSync(path, JSON.stringify({ defaultModelId: 'from-reconfigure' }))
-
-    const cs = new DefaultConfigService(PATHS)
-    cs.configure(undefined, path)
-    assert.strictEqual(cs.get('defaultModelId'), 'from-reconfigure')
-
-    unlinkSync(path)
   })
 })

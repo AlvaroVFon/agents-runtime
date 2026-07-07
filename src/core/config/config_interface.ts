@@ -4,16 +4,9 @@ export interface Config {
   sessionsDir: string
   openaiApiKey: string
   openaiBaseUrl: string
-  ollamaBaseUrl: string
-  bashDefaultTimeout: number
-  bashMaxTimeout: number
-  bashMaxBuffer: number
-  eventStoreMax: number
-  eventBusMaxListeners: number
   identitiesDir: string
 }
 
 export interface ConfigService {
   get<T extends keyof Config>(key: T): Config[T]
-  getAll(): Config
 }

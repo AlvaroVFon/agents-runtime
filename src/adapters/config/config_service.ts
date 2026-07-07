@@ -7,12 +7,6 @@ const FALLBACK: Omit<Config, 'sessionsDir' | 'identitiesDir'> = {
   maxIterations: 50,
   openaiApiKey: process.env.OPENAI_API_KEY || '',
   openaiBaseUrl: process.env.OPENAI_BASE_URL || '',
-  ollamaBaseUrl: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
-  bashDefaultTimeout: 30_000,
-  bashMaxTimeout: 300_000,
-  bashMaxBuffer: 1_048_576,
-  eventStoreMax: 1_000,
-  eventBusMaxListeners: 100,
 }
 
 function internalPaths(paths: RuntimePaths): Pick<Config, 'sessionsDir' | 'identitiesDir'> {
@@ -33,16 +27,8 @@ export class DefaultConfigService implements ConfigService {
     this.config = this.resolve(overrides, configPath)
   }
 
-  configure(overrides?: Partial<Config>, configPath?: string): void {
-    this.config = this.resolve(overrides, configPath)
-  }
-
   get<T extends keyof Config>(key: T): Config[T] {
     return this.config[key]
-  }
-
-  getAll(): Config {
-    return { ...this.config }
   }
 
   private resolve(overrides?: Partial<Config>, configPath?: string): Config {
@@ -70,9 +56,6 @@ function loadEnv(): Partial<Config> {
   }
   if (process.env.OPENAI_BASE_URL) {
     config.openaiBaseUrl = process.env.OPENAI_BASE_URL
-  }
-  if (process.env.OLLAMA_HOST) {
-    config.ollamaBaseUrl = process.env.OLLAMA_HOST
   }
   if (process.env.DEFAULT_MODEL_ID) {
     config.defaultModelId = process.env.DEFAULT_MODEL_ID

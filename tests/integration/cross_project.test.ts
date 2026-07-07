@@ -73,11 +73,7 @@ describe('Cross-project execution (CLI launched from outside the package repo)',
       undefined,
       'logsDir was removed from RuntimePaths — tracing lives under sessionsDir',
     )
-    assert.strictEqual(
-      (wire.config.getAll() as unknown as Record<string, unknown>)['logsDir'],
-      undefined,
-      'logsDir was removed from Config',
-    )
+    assert.ok(typeof wire.config.get('defaultModelId') === 'string', 'config is accessible')
   })
 
   it('does not write any runtime file inside the foreign project', () => {
