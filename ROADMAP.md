@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 13, 14, 15, 16, 17, 19 complete; Phase 18 (partial — stable sessionId + unified sessionsDir root) complete | **Estimate**: ~25-27 sessions
+**State**: Phases 0-19 complete | **Estimate**: ~25-27 sessions
 
 ## Stack
 
@@ -31,10 +31,8 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | 15  | Observability (Tracing + Metrics)  | ~1-2     | 14           | ✅    |
 | 16  | Identity system (patterns)         | ~2       | 4, 12        | ✅    |
 | 17  | Plan step complexity               | ~1       | 13           | ✅    |
-| 18  | Session management                 | ~2       | 8, 12        | ⬜    |
+| 18  | Session management                 | ~2       | 8, 12        | ✅    |
 | 19  | Runtime paths separation           | ~1       | 8, 10, 16    | ✅    |
-
-**Order**: 13 → 14 → 15 (chain). 18 parallelizable after 13.
 
 ## Components
 
@@ -82,26 +80,29 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - 004: The "Runtime" owner in the event matrix is a layer, not a class — Context emits CONTEXT_TRIM under it
 - 005: Observability is bus-additive. Adding `parentSpanId` to `EventMetadata` (one optional field) and wiring two ports (`Tracer`, `Metrics`) is enough for tracing, metrics, and cost tracking — no bus rewrite.
 - 006: `ExecutionContext.reset()` rotating `sessionId` per `start()` is a foot-gun — it broke the correlation between the wire-level session and the per-stage events. The fix is to keep `sessionId` readonly and use `traceId` as the per-stage identifier. See ADR-012.
+- 007: Files scoped by `(sessionId, traceId)` give per-execution isolation without introducing a new identifier. Each `Runtime.start()` writes to its own set of `<sessionId>-<traceId>.jsonl` files — clean replay, zero file contention under concurrent execution.
 
 ## Next
 
-| Priority | Task                                                              | Detail                                                                                                                   |
-| -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1        | **Phase 18 (continued): Session management — caller's sessionId** | Accept an optional `sessionId` in `WireConfig` (default: generate). `Wire.replaySession(id)` factory. See STRATEGY §1.5. |
+| Priority | Task                   | Detail                                                                                |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Wire`, `RuntimeConfig`, types) |
+| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.        |
 
 ## Investigations
 
-- **ContextManager strategies**: evaluate sliding window, hybrid summary, relevance-based, role-aware
-- **Identity system evolution**: auto-inject into system prompt or pipeline step (ADR-006)
+- **ContextManager strategies**: sliding window, summary, relevance, role-aware
+- **Identity system evolution**: auto-inject into system prompt or pipeline (ADR-006)
 - **Cache evolution**: checkpointing + resume, LLM response cache (ADR-003)
-- **Library/SDK embeddability (STRATEGY §2.3 second half)**: ADR-009 closed the "run from outside the package" half. The "import as a library" half is open. See "Open (carry-over)" in `CHANGELOG.md` for the concrete blockers.
-- **Open orphan events** (per ADR-010 ownership map): `MODEL_ERROR` and `MODEL_STREAM_CHUNK` are the only remaining orphans. Both are low-priority (no current consumer; would require dedicated error/streams providers).
-- **OTel exporter for the `Tracer` port**: the current `InMemoryTracer` is sufficient for a CLI-driven workflow. A future `OtelTracer` adapter could plug an OTel SDK into the same port without changing call sites. Worth doing if a UI or external observability backend is added.
+- **Library/SDK embeddability**: `exports` map, build pipeline, stable public surface. See CHANGELOG.
+- **Open orphan events**: `MODEL_ERROR` (low priority, no consumer).
+- **OTel exporter for the Tracer port**: future adapter for external observability backend.
 
 ## History
 
 | Task                                | Phase        |
 | ----------------------------------- | ------------ |
+| Execution isolation by traceId      | 18           |
 | Stable sessionId + sessionsDir root | 18 (partial) |
 | Observability (Tracing + Metrics)   | 15           |
 | Plan step complexity                | 17           |
@@ -117,10 +118,5 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | Agent and Execution Loop            | 7            |
 | EventBus                            | 6            |
 | History and Context Management      | 5            |
-| Tool system                         | 4            |
-| OpenAI-compatible Provider          | 3b           |
-| Model Provider (Ollama)             | 3            |
-
----
 
 _Design decisions: `docs/adrs/` · Learnings: `docs/learnings/` · Strategy: `docs/STRATEGY.md` · History: `CHANGELOG.md`_
