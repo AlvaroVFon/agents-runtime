@@ -3,6 +3,7 @@ import assert from 'node:assert'
 
 import type { Ollama } from 'ollama'
 import type { TokenEstimator } from '@core/estimator/token_estimator_interface.js'
+import type { ModelCapabilities } from '@core/model/types.js'
 import { OllamaProvider } from '@adapters/providers/ollama/provider.js'
 
 const defaultEstimator: TokenEstimator = { estimate: () => 1 }
@@ -125,9 +126,10 @@ describe('OllamaProvider', () => {
       const provider = createProvider(client)
 
       const model = await provider.getModel('llama3', { tools: [] })
+      const m = model as unknown as { providerId: string; capabilities: ModelCapabilities }
 
       assert.strictEqual(model.modelId, 'llama3')
-      assert.strictEqual(model.providerId, 'ollama')
+      assert.strictEqual(m.providerId, 'ollama')
       assert.strictEqual(model.capabilities.toolCalling, true)
       assert.strictEqual(model.capabilities.contextWindow, 8192)
     })

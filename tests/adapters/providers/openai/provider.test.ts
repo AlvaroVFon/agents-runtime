@@ -83,7 +83,7 @@ describe('OpenAIProvider', () => {
       const provider = new OpenAIProvider(ProviderId.OpenAI, client as never, defaultEstimator)
       const model = await provider.getModel('gpt-4', { tools: [] })
       assert.strictEqual(model.modelId, 'gpt-4')
-      assert.strictEqual(model.providerId, 'openai')
+      assert.strictEqual((model as unknown as { providerId: string }).providerId, 'openai')
       assert.ok(model.capabilities.toolCalling)
       assert.ok(model.capabilities.streaming)
     })
@@ -98,8 +98,9 @@ describe('OpenAIProvider', () => {
       } as unknown as Tool
 
       const model = await provider.getModel('gpt-4', { tools: [stubTool] })
-      assert.strictEqual(model.tools.length, 1)
-      assert.strictEqual(model.tools[0]!.name, 'ping')
+      const m = model as unknown as { tools: Tool[] }
+      assert.strictEqual(m.tools.length, 1)
+      assert.strictEqual(m.tools[0]!.name, 'ping')
     })
   })
 })

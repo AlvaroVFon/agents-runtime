@@ -20,17 +20,8 @@ export function makeModel(
 ): Model {
   return {
     modelId,
-    providerId: 'p',
     capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
-    tools: [],
     chat: chat as Model['chat'],
-    chatStream: async function* () {},
-    countTokens: async () => 0,
-    getInfo: () => ({
-      modelId,
-      providerId: 'p',
-      capabilities: { toolCalling: true, streaming: true, maxTokens: 4096, contextWindow: 8192 },
-    }),
   }
 }
 

@@ -23,21 +23,12 @@ import { join } from 'node:path'
 function makeModel(): Model {
   return {
     modelId: 'm',
-    providerId: 'p',
     capabilities: { toolCalling: false, streaming: false, maxTokens: 1024, contextWindow: 8192 },
-    tools: [],
     chat: async (): Promise<ModelResponse> => ({
       content: '',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       finishReason: FinishReason.STOP,
       modelId: 'm',
-    }),
-    chatStream: async function* () {},
-    countTokens: async () => 0,
-    getInfo: () => ({
-      modelId: 'm',
-      providerId: 'p',
-      capabilities: { toolCalling: false, streaming: false, maxTokens: 1024, contextWindow: 8192 },
     }),
   }
 }

@@ -27,21 +27,12 @@ function mockProvider(id: string, hasModel: boolean): Provider {
 function createMockModel(providerId: string, modelId: string): Model {
   return {
     modelId,
-    providerId,
     capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 1000 },
-    tools: [],
     chat: async () => ({
       content: '',
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       finishReason: FinishReason.STOP,
       modelId,
-    }),
-    chatStream: async function* () {},
-    countTokens: async () => 0,
-    getInfo: () => ({
-      modelId,
-      providerId,
-      capabilities: { toolCalling: false, streaming: false, maxTokens: 0, contextWindow: 1000 },
     }),
   }
 }

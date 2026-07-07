@@ -70,9 +70,7 @@ function makeStubModel(responses: ModelResponse[]): Model {
   let i = 0
   return {
     modelId: 'stub',
-    providerId: 'stub',
     capabilities: { toolCalling: false, streaming: false, maxTokens: 1024, contextWindow: 8192 },
-    tools: [],
     chat: async () => {
       const r = responses[i] ?? responses[responses.length - 1]
       if (!r) {
@@ -86,13 +84,6 @@ function makeStubModel(responses: ModelResponse[]): Model {
       i++
       return r
     },
-    chatStream: async function* () {},
-    countTokens: async () => 0,
-    getInfo: () => ({
-      modelId: 'stub',
-      providerId: 'stub',
-      capabilities: { toolCalling: false, streaming: false, maxTokens: 1024, contextWindow: 8192 },
-    }),
   }
 }
 
