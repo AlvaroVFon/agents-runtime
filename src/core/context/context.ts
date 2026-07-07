@@ -5,6 +5,8 @@ import type { EventBus } from '@core/events/event_bus_interface.js'
 import { EventType } from '@core/events/types.js'
 
 export class Context {
+  segmentStart: number = 0
+
   constructor(
     public readonly history: History,
     public readonly contextManager: ContextManager,
@@ -12,12 +14,10 @@ export class Context {
   ) {}
 
   getWindow(maxTokens: number): { messages: Message[]; tokens: number[] } {
-    const beforeTokens = sum(this.history.messageTokens)
-    const result = this.contextManager.trim(
-      this.history.messages,
-      this.history.messageTokens,
-      maxTokens,
-    )
+    const msgs = this.history.messages.slice(this.segmentStart)
+    const toks = this.history.messageTokens.slice(this.segmentStart)
+    const beforeTokens = sum(toks)
+    const result = this.contextManager.trim(msgs, toks, maxTokens)
     const afterTokens = sum(result.tokens)
     if (afterTokens < beforeTokens) {
       this.eventBus.emit(EventType.CONTEXT_TRIM, { beforeTokens, afterTokens })

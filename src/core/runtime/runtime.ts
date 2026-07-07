@@ -58,6 +58,7 @@ export class Runtime {
       this.eventContext,
     )
 
+    this.context.segmentStart = this.history.length
     this.history.add({ role: Role.USER, content: task })
   }
 
@@ -196,6 +197,7 @@ export class Runtime {
       { snapshot: this.stateMachine.getState() },
       this.eventContext,
     )
+    this.context.segmentStart = this.history.length
     this.history.add({ role: Role.USER, content: task })
   }
 
