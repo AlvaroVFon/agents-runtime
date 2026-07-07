@@ -1,3 +1,4 @@
+import { loadEnvFile } from '@adapters/config/env_loader.js'
 import { FilePaths, type FilePathsOptions } from '@adapters/paths/file_paths.js'
 import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
 import { Runtime } from '@core/runtime/runtime.js'
@@ -34,7 +35,7 @@ export class Wire {
   constructor(wireConfig: WireConfig = {}) {
     this.paths = new FilePaths(wireConfig.paths ?? {})
 
-    process.loadEnvFile(this.paths.envFile)
+    loadEnvFile(this.paths.envFile)
 
     this.config = new DefaultConfigService(this.paths, undefined, wireConfig.configPath)
 
