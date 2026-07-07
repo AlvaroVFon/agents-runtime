@@ -102,8 +102,6 @@ export function makeEventBus(capture?: {
     on: () => ({ [Symbol.dispose]: () => {} }),
     once: () => ({ [Symbol.dispose]: () => {} }),
     off: () => {},
-    removeAllListeners: () => {},
-    getStore: () => undefined,
   }
 }
 

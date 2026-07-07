@@ -85,9 +85,6 @@ function createMockEventBus(): EventBus {
     on: () => ({ [Symbol.dispose]: () => {} }),
     once: () => ({ [Symbol.dispose]: () => {} }),
     off: () => {},
-    removeAllListeners: () => {},
-
-    getStore: () => undefined,
   }
 }
 

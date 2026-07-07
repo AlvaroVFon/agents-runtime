@@ -9,13 +9,8 @@ interface Registration {
 export class EventHandlerRegistry {
   private readonly registrations: Registration[] = []
 
-  on(type: EventType, handler: EventHandler): this
-  on(type: EventType, handlers: EventHandler[]): this
-  on(type: EventType, handlerOrHandlers: EventHandler | EventHandler[]): this {
-    const handlers = Array.isArray(handlerOrHandlers) ? handlerOrHandlers : [handlerOrHandlers]
-    for (const handler of handlers) {
-      this.registrations.push({ type, handler })
-    }
+  on(type: EventType, handler: EventHandler): this {
+    this.registrations.push({ type, handler })
     return this
   }
 

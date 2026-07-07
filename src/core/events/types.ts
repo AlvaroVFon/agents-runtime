@@ -2,7 +2,6 @@ export enum EventType {
   MODEL_REQUEST = 'model:request',
   MODEL_RESPONSE = 'model:response',
   MODEL_ERROR = 'model:error',
-  MODEL_STREAM_CHUNK = 'model:stream:chunk',
 
   TOOL_START = 'tool:start',
   TOOL_COMPLETE = 'tool:complete',
@@ -53,7 +52,6 @@ export interface EventPayloads extends Record<string, unknown> {
     usage: { promptTokens: number; completionTokens: number; totalTokens: number }
   }
   [EventType.MODEL_ERROR]: { modelId: string; error: Error }
-  [EventType.MODEL_STREAM_CHUNK]: { modelId: string; chunk: string }
   [EventType.TOOL_START]: { toolName: string; args: Record<string, unknown> }
   [EventType.TOOL_COMPLETE]: { toolName: string; durationMs: number }
   [EventType.TOOL_ERROR]: { toolName: string; error: Error }

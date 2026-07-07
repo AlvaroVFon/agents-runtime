@@ -23,8 +23,6 @@ function makeCapturingEventBus(): { bus: EventBus; events: CapturedEvent[] } {
     on: () => ({ [Symbol.dispose]: () => {} }),
     once: () => ({ [Symbol.dispose]: () => {} }),
     off: () => {},
-    removeAllListeners: () => {},
-    getStore: () => undefined,
   }
   return { bus, events }
 }

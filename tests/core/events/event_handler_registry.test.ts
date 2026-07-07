@@ -49,17 +49,15 @@ describe('EventHandlerRegistry', () => {
     assert.strictEqual(stopEvents.length, 1)
   })
 
-  it('attaches array of handlers for same type', () => {
+  it('attaches multiple handlers for same type', () => {
     let count1 = 0
     let count2 = 0
-    registry.on(EventType.RUNTIME_START, [
-      () => {
-        count1++
-      },
-      () => {
-        count2++
-      },
-    ])
+    registry.on(EventType.RUNTIME_START, () => {
+      count1++
+    })
+    registry.on(EventType.RUNTIME_START, () => {
+      count2++
+    })
 
     using _ = registry.attach(bus)
     bus.emit(EventType.RUNTIME_START)
