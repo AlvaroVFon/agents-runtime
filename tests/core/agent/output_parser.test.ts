@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { OutputKind } from '@core/agent/agent_types.js'
-import type { PlanOutput, ReviewOutput, GeneralOutput } from '@core/agent/agent_output_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
-import { SystemPromptBuilder } from '@core/agent/system_prompt.builder.js'
+import type { PlanOutput, ReviewOutput, GeneralOutput } from '@core/agent/output/types.js'
+import { OutputParser } from '@core/agent/output/parser.js'
+import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
+import { SystemPromptBuilder } from '@core/agent/system/builder.js'
 
 const parser = new OutputParser(new OutputStrategiesRegistry())
 

@@ -1,5 +1,5 @@
-import type { OutputStrategy } from '@core/agent/output_strategy_interface.js'
-import { JSON_PREAMBLE, hasString } from './output_strategy_helpers.js'
+import type { OutputStrategy } from '@core/agent/output/strategy_interface.js'
+import { JSON_PREAMBLE, hasString } from '@core/agent/output/strategies/output_strategy_helpers.js'
 
 export class GeneralOutputStrategy implements OutputStrategy {
   validate(parsed: Record<string, unknown>): string[] {

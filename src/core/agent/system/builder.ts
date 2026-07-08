@@ -1,4 +1,4 @@
-import type { SystemPromptSection } from './system_prompt_types.js'
+import type { SystemPromptSection } from '@core/agent/system/types.js'
 
 export class SystemPromptBuilder {
   private readonly sections: SystemPromptSection[] = []

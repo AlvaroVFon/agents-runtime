@@ -1,10 +1,10 @@
-import type { OutputStrategy } from '@core/agent/output_strategy_interface.js'
+import type { OutputStrategy } from '@core/agent/output/strategy_interface.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import { PlanOutputStrategy } from '@core/agent/strategies/plan_output_strategy.js'
-import { ReviewOutputStrategy } from '@core/agent/strategies/review_output_strategy.js'
-import { GeneralOutputStrategy } from '@core/agent/strategies/general_output_strategy.js'
-import { RouteOutputStrategy } from '@core/agent/strategies/route_output_strategy.js'
-import { OrchestrateOutputStrategy } from '@core/agent/strategies/orchestrate_output_strategy.js'
+import { PlanOutputStrategy } from '@core/agent/output/strategies/plan_output_strategy.js'
+import { ReviewOutputStrategy } from '@core/agent/output/strategies/review_output_strategy.js'
+import { GeneralOutputStrategy } from '@core/agent/output/strategies/general_output_strategy.js'
+import { RouteOutputStrategy } from '@core/agent/output/strategies/route_output_strategy.js'
+import { OrchestrateOutputStrategy } from '@core/agent/output/strategies/orchestrate_output_strategy.js'
 
 export class OutputStrategiesRegistry {
   private strategies = new Map<OutputKind, OutputStrategy>()

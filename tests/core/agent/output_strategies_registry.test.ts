@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
+import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import type { OutputStrategy } from '@core/agent/output_strategy_interface.js'
+import type { OutputStrategy } from '@core/agent/output/strategy_interface.js'
 
 function stubStrategy(): OutputStrategy {
   return {

@@ -1,5 +1,5 @@
 import type { Agent } from '@core/agent/agent_interface.js'
-import type { AgentResult } from '@core/agent/agent_output_types.js'
+import type { AgentResult } from '@core/agent/output/types.js'
 import type { Context } from '@core/context/context.js'
 import type { EventBus, EventContext } from '@core/events/event_bus_interface.js'
 import { EventType } from '@core/events/types.js'
