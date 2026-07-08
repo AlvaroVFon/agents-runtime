@@ -89,8 +89,9 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 | Priority | Task                   | Detail                                                                                |
 | -------- | ---------------------- | ------------------------------------------------------------------------------------- |
-| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Wire`, `RuntimeConfig`, types) |
-| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.        |
+| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types) |
+| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory. |
+| 3        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management |
 
 ## Investigations
 
@@ -100,6 +101,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - **Library/SDK embeddability**: `exports` map, build pipeline, stable public surface. See CHANGELOG.
 - **Open orphan events**: `MODEL_ERROR` (low priority, no consumer).
 - **OTel exporter for the Tracer port**: future adapter for external observability backend.
+- **SDK formal documentation**: GitHub Pages, Docusaurus or VitePress site with API reference (from JSDoc), guides, and examples.
 
 ## History
 
