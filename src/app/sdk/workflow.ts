@@ -271,7 +271,8 @@ export class Workflow {
     try {
       const outputStrategies = new OutputStrategiesRegistry()
       const outputParser = new OutputParser(outputStrategies)
-      const delegateTool = new DelegateAgentTool(this.wire)
+      const allowedTargets = [...new Set([...Object.values(routes), fallback])] as AgentName[]
+      const delegateTool = new DelegateAgentTool(this.wire, allowedTargets)
 
       const classifier = new SimpleAgent(
         classifierName,
@@ -354,7 +355,7 @@ export class Workflow {
     try {
       const outputStrategies = new OutputStrategiesRegistry()
       const outputParser = new OutputParser(outputStrategies)
-      const delegateTool = new DelegateAgentTool(this.wire)
+      const delegateTool = new DelegateAgentTool(this.wire, workers)
 
       const orchestrator = new SimpleAgent(
         orchestratorName,

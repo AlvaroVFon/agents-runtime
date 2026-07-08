@@ -3,6 +3,7 @@ import type { ToolParameters, ToolResult } from './types.js'
 import type { RuntimeFactory } from './runtime_factory_interface.js'
 import { ToolName } from './tool_types.js'
 import { StepLoop } from '@core/loop/step_loop.js'
+import { AgentName } from '@core/agent/agent_types.js'
 
 export class DelegateAgentTool implements Tool {
   readonly name = ToolName.DELEGATE_AGENT
@@ -27,7 +28,10 @@ export class DelegateAgentTool implements Tool {
     required: ['agentName', 'task'],
   }
 
-  constructor(private readonly runtimeFactory: RuntimeFactory) {}
+  constructor(
+    private readonly runtimeFactory: RuntimeFactory,
+    private readonly allowedTargets: AgentName[] = [],
+  ) {}
 
   async execute(
     args: Record<string, unknown>,
@@ -42,6 +46,13 @@ export class DelegateAgentTool implements Tool {
     }
     if (typeof task !== 'string' || task.length === 0) {
       return { toolCallId, output: 'Error: "task" must be a non-empty string' }
+    }
+
+    if (this.allowedTargets.length > 0 && !this.allowedTargets.includes(agentName as AgentName)) {
+      return {
+        toolCallId,
+        output: `Error: Agent '${agentName}' is not in the allowed delegation targets`,
+      }
     }
 
     try {

@@ -11,6 +11,7 @@ import { ToolsWire } from '@/wire/tools_wire.js'
 import type { Tool } from '@core/tool/tool_interface.js'
 import { AgentsWire } from '@/wire/agents_wire.js'
 import { ToolDescription } from '@core/tool/tool_types.js'
+import { AgentName } from '@core/agent/agent_types.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
   return {
@@ -154,6 +155,44 @@ describe('DelegateAgentTool', () => {
       assert.strictEqual(result.toolCallId, 'call_7')
       assert.ok(result.output.startsWith('Error:'))
       assert.ok(result.output.includes('ghost'))
+    })
+  })
+
+  describe('delegation permissions', () => {
+    it('rejects delegation to a non-allowed target', async () => {
+      tool = new DelegateAgentTool(mockFactory, [AgentName.BUILDER])
+
+      const result = await tool.execute(
+        { agentName: AgentName.PLANNER, task: 'do something' },
+        'call_perm_1',
+      )
+
+      assert.strictEqual(result.toolCallId, 'call_perm_1')
+      assert.ok(result.output.startsWith('Error:'))
+      assert.ok(result.output.includes('not in the allowed delegation targets'))
+    })
+
+    it('allows delegation to an allowed target', async () => {
+      tool = new DelegateAgentTool(mockFactory, [AgentName.BUILDER, AgentName.PLANNER])
+
+      const result = await tool.execute(
+        { agentName: AgentName.BUILDER, task: 'build something' },
+        'call_perm_2',
+      )
+
+      assert.strictEqual(result.toolCallId, 'call_perm_2')
+      assert.strictEqual(result.output, 'delegated task result')
+    })
+
+    it('rejects delegation when allowedTargets is non-empty and target is missing', async () => {
+      tool = new DelegateAgentTool(mockFactory, [AgentName.REVIEWER])
+
+      const result = await tool.execute(
+        { agentName: AgentName.PLANNER, task: 'plan something' },
+        'call_perm_3',
+      )
+
+      assert.ok(result.output.startsWith('Error:'))
     })
   })
 })
