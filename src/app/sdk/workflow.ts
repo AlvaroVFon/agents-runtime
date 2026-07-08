@@ -96,10 +96,10 @@ export type WorkflowResult =
 export interface RouteConfig {
   /** Agent name that classifies the task (default: 'classifier'). */
   classifier?: AgentName
-  /** Mapping of task categories to agent names. The classifier will use delegate_agent to invoke the matched agent. */
-  routes: Record<string, AgentName>
-  /** Fallback agent when classification doesn't match any known category. */
-  fallback: AgentName
+  /** Mapping of task categories to agent names. When omitted, all registered agents are available as target routes. */
+  routes?: Record<string, AgentName>
+  /** Fallback agent when classification doesn't match any known category (default: 'explorer'). */
+  fallback?: AgentName
   /** Optional model override for this execution. */
   modelId?: string
 }
@@ -111,8 +111,8 @@ export interface RouteConfig {
 export interface OrchestrateConfig {
   /** Agent name that orchestrates the workflow (default: 'orchestrator'). */
   orchestrator?: AgentName
-  /** List of available worker agents that subtasks can be delegated to. */
-  workers: AgentName[]
+  /** List of available worker agents that subtasks can be delegated to. When omitted, all registered agents are available. */
+  workers?: AgentName[]
   /** Maximum review cycles if using a review loop (default: 3). */
   maxReviewCycles?: number
   /** Optional model override for this execution. */
@@ -229,24 +229,29 @@ export class Workflow {
    *
    * @example
    * ```ts
+   * // With defaults — all registered agents are available as routes
+   * const result = await workflow.route('Review the auth module')
+   *
+   * // With custom route mapping
    * const result = await workflow.route('Review the auth module', {
    *   routes: { security: AgentName.REVIEWER, feature: AgentName.BUILDER },
    *   fallback: AgentName.EXPLORER,
    * })
    * ```
    */
-  async route(task: string, config: RouteConfig): Promise<WorkflowResult> {
-    if (!config.routes || Object.keys(config.routes).length === 0) {
-      return { ok: false as const, error: 'Route config must have at least one route' }
-    }
+  async route(task: string, config: RouteConfig = {}): Promise<WorkflowResult> {
+    const agents = this.wire.agentsList
+    const routes =
+      config.routes ?? Object.fromEntries(agents.map((a) => [a.name, a.name as AgentName]))
+    const fallback = config.fallback ?? AgentName.EXPLORER
 
-    if (!config.fallback || config.fallback.length === 0) {
-      return { ok: false as const, error: 'Route config must have a non-empty fallback agent' }
+    if (Object.keys(routes).length === 0) {
+      return { ok: false as const, error: 'Route config must have at least one route' }
     }
 
     const classifierName = config.classifier ?? AgentName.CLASSIFIER
 
-    const formattedRoutes = Object.entries(config.routes)
+    const formattedRoutes = Object.entries(routes)
       .map(([category, agent]) => `"${category}" → ${agent}`)
       .join('\n')
 
@@ -256,7 +261,7 @@ export class Workflow {
       'Available routes:',
       formattedRoutes,
       '',
-      `If the task doesn't clearly match any route, use delegate_agent to delegate to the fallback agent: ${config.fallback}`,
+      `If the task doesn't clearly match any route, use delegate_agent to delegate to the fallback agent: ${fallback}`,
       '',
       'When you have classified the task, call the delegate_agent tool with:',
       '- agentName: the target agent name',
@@ -311,19 +316,25 @@ export class Workflow {
    *
    * @example
    * ```ts
+   * // With defaults — all registered agents are available as workers
+   * const result = await workflow.orchestrate('Build a CLI tool')
+   *
+   * // With explicit workers
    * const result = await workflow.orchestrate('Build a CLI tool', {
    *   workers: [AgentName.EXPLORER, AgentName.BUILDER, AgentName.REVIEWER],
    * })
    * ```
    */
-  async orchestrate(task: string, config: OrchestrateConfig): Promise<WorkflowResult> {
-    if (!config.workers || config.workers.length === 0) {
+  async orchestrate(task: string, config: OrchestrateConfig = {}): Promise<WorkflowResult> {
+    const workers = config.workers ?? this.wire.agentsList.map((a) => a.name as AgentName)
+
+    if (workers.length === 0) {
       return { ok: false as const, error: 'Orchestrate config must have at least one worker' }
     }
 
     const orchestratorName = config.orchestrator ?? AgentName.ORCHESTRATOR
 
-    const formattedWorkers = config.workers.map((w) => `- ${w}`).join('\n')
+    const formattedWorkers = workers.map((w) => `- ${w}`).join('\n')
 
     const system = [
       'You are an orchestrator agent that breaks complex tasks into subtasks and delegates them to specialist agents.',

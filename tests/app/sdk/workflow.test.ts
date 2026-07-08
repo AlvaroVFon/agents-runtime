@@ -131,20 +131,19 @@ describe('Workflow', () => {
       }
     })
 
-    it('returns error when fallback is empty', async () => {
-      const wf = new Workflow()
-      const result = await wf.route('do something', {
-        routes: { security: AgentName.REVIEWER },
-        fallback: '' as unknown as AgentName,
-      })
+    it('works without config using default routes from registered agents', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
-      assert.strictEqual(result.ok, false)
-      if (!result.ok) {
-        assert.ok(result.error)
+      const wf = new Workflow()
+      const result = await wf.route('security audit task')
+
+      assert.strictEqual(result.ok, true)
+      if (result.ok) {
+        assert.strictEqual(result.output, 'mock output')
       }
     })
 
-    it('returns WorkflowResult with ok:true on successful classification', async () => {
+    it('works with explicit config', async () => {
       mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
       const wf = new Workflow()
@@ -232,7 +231,19 @@ describe('Workflow', () => {
       }
     })
 
-    it('returns WorkflowResult with ok:true on successful orchestration', async () => {
+    it('works without config using default workers from registered agents', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+      const wf = new Workflow()
+      const result = await wf.orchestrate('complex task')
+
+      assert.strictEqual(result.ok, true)
+      if (result.ok) {
+        assert.strictEqual(result.output, 'mock output')
+      }
+    })
+
+    it('works with explicit workers', async () => {
       mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
       const wf = new Workflow()

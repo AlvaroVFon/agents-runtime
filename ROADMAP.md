@@ -74,6 +74,8 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-014: Workflow SDK — Public Facade over Internal Wire (Accepted)
 - ADR-015: Tool-Based Agent Delegation — delegate_agent Tool (Accepted)
 - ADR-016: Agent Output Strategies — Controlled Predictable Outputs (Accepted)
+- ADR-017: Agent Consolidation — Reduce to Four Pre-Registered Agents (Accepted)
+- ADR-018: Workflow SDK Defaults — Agents Inferred from Wire (Accepted)
 
 ## Learnings
 

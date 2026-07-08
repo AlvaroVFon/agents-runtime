@@ -111,6 +111,10 @@ export class Wire implements RuntimeFactory {
     )
   }
 
+  get agentsList(): readonly Agent[] {
+    return this.agents
+  }
+
   createRuntime(extraAgents?: Agent[]): Runtime {
     const allAgents = extraAgents ? [...this.agents, ...extraAgents] : this.agents
     const ctx = new ExecutionContext(this.runtimeConfig, this.sessionId)
