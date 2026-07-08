@@ -8,6 +8,6 @@
 
 Args: `{ name: string, section: string }`, both required. The tool reads `identities/<name>/<section>/*.md`, concatenates the files (sorted alphabetically) with each file's name as a markdown header (`## `), and returns the result. Sections are directories the identity's author defined — there is no fixed schema for section names.
 
-Empty sections return a clear "(empty — no markdown files in this section)" message. Missing sections return an error. The agent sees what is available via `assume_identity` first, then loads what it needs.
+Empty sections return a clear "(empty — no markdown files in this section)" message. Missing sections return an error. The agent discovers what is available via `push_identity` (no-arg catalog mode) first, then loads what it needs.
 
 **Dependencies**: `Tool`, `ToolParameters`, `ValidationResult` (`@/core/tool/`); `IdentityRegistry` (`@/core/identities/identity_registry.interface.js`)

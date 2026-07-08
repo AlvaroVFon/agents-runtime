@@ -31,19 +31,22 @@ debugger, tradeoff-driven architect).
 
 The agent gets a **catalog** of available identities injected into its
 system prompt at bootstrap. When the task matches an identity's domain,
-the agent calls `assume_identity` to load that profile. When it needs
-deeper guidance, it calls `load_identity_section` to pull a specific
-reasoning framework on demand.
+the agent calls `push_identity` to activate that profile (pushing it onto
+an identity stack). When it needs deeper guidance, it calls
+`load_identity_section` to pull a specific reasoning framework. The agent
+can `pop_identity` to revert to the previous identity or to base reasoning.
 
 ```mermaid
 flowchart LR
     Bootstrap[Bootstrap] -->|injects catalog| System[System prompt]
     System -->|task arrives| Agent
-    Agent -->|calls tool| Assume[assume_identity]
-    Assume -->|returns profile| Agent
+    Agent -->|calls tool| Push[push_identity]
+    Push -->|returns profile| Agent
     Agent -->|calls tool| Section[load_identity_section]
     Section -->|returns reasoning frameworks| Agent
     Agent -->|reasons + acts| Output
+    Agent -->|later| Pop[pop_identity]
+    Pop -->|reverts stack| Agent
 ```
 
 The library is markdown-heavy but the schema is JSON-typed. Every
@@ -111,6 +114,16 @@ pnpm start builder ollama:llama3.1:8b   "fix the race condition in src/wire/wire
   framework dependency
 - **3 runtime dependencies** — just the LLM SDKs and `tsx`
 
+## Modules
+
+| Module                                    | Role                                               |
+| ----------------------------------------- | -------------------------------------------------- |
+| [`identities/`](identities/README.md)     | Reasoning profiles the agent discovers and assumes |
+| [`src/core/`](src/core/README.md)         | Domain contracts and ports — the inner hexagon     |
+| [`src/app/`](src/app/README.md)           | Application layer — CLI entry point and commands   |
+| [`src/adapters/`](src/adapters/README.md) | Concrete implementations — the outer hexagon       |
+| [`src/wire/`](src/wire/README.md)         | Composition root — dependency wiring               |
+
 ## Architecture
 
 The runtime sits at the center. Agents wrap the LLM call, models are
@@ -144,7 +157,9 @@ flowchart TB
 
     subgraph Identities
         ID[IdentityRegistry]
-        AI[assume_identity]
+        IC[IdentityContext]
+        Push[push_identity]
+        Pop[pop_identity]
         LIS[load_identity_section]
     end
 
@@ -159,9 +174,12 @@ flowchart TB
     Tools --> Write
     Tools --> List
     Tools --> Grep
-    Tools --> AI
+    Tools --> Push
+    Tools --> Pop
     Tools --> LIS
-    AI --> ID
+    Push --> ID
+    Push --> IC
+    Pop --> IC
     LIS --> ID
 ```
 
