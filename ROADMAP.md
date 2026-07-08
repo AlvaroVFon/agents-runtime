@@ -87,10 +87,10 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                   | Detail                                                                                |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------- |
-| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types) |
-| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory. |
+| Priority | Task                   | Detail                                                                           |
+| -------- | ---------------------- | -------------------------------------------------------------------------------- |
+| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)         |
+| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.   |
 | 3        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management |
 
 ## Investigations

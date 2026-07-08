@@ -8,6 +8,7 @@ import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import type { RuntimeResult } from '@core/runtime/runtime_interfaces.js'
 import type { Tool } from '@core/tool/tool_interface.js'
 import type { Agent } from '@core/agent/agent_interface.js'
+import { AgentName } from '@core/agent/agent_types.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
   return {
@@ -73,7 +74,7 @@ describe('Workflow', () => {
     mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
     const wf = new Workflow()
-    const result = await wf.run('test-agent', 'do something')
+    const result = await wf.run(AgentName.GENERAL, 'do something')
 
     assert.strictEqual(result.ok, true)
     if (result.ok) {
@@ -94,7 +95,7 @@ describe('Workflow', () => {
     })
 
     const wf = new Workflow()
-    const result = await wf.run('unknown', 'task')
+    const result = await wf.run(AgentName.CLASSIFIER, 'task')
 
     assert.strictEqual(result.ok, false)
     if (!result.ok) {
@@ -108,7 +109,7 @@ describe('Workflow', () => {
     })
 
     const wf = new Workflow()
-    const result = await wf.run('agent', 'task')
+    const result = await wf.run(AgentName.EXPLORER, 'task')
 
     assert.strictEqual(result.ok, false)
     if (!result.ok) {
@@ -121,7 +122,7 @@ describe('Workflow', () => {
       const wf = new Workflow()
       const result = await wf.route('do something', {
         routes: {},
-        fallback: 'explorer',
+        fallback: AgentName.EXPLORER,
       })
 
       assert.strictEqual(result.ok, false)
@@ -133,8 +134,8 @@ describe('Workflow', () => {
     it('returns error when fallback is empty', async () => {
       const wf = new Workflow()
       const result = await wf.route('do something', {
-        routes: { security: 'reviewer' },
-        fallback: '',
+        routes: { security: AgentName.REVIEWER },
+        fallback: '' as unknown as AgentName,
       })
 
       assert.strictEqual(result.ok, false)
@@ -148,8 +149,8 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       const result = await wf.route('security audit task', {
-        routes: { security: 'reviewer', feature: 'builder' },
-        fallback: 'explorer',
+        routes: { security: AgentName.REVIEWER, feature: AgentName.BUILDER },
+        fallback: AgentName.EXPLORER,
       })
 
       assert.strictEqual(result.ok, true)
@@ -173,8 +174,8 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       await wf.route('my-test-context-task', {
-        routes: { feature: 'builder' },
-        fallback: 'explorer',
+        routes: { feature: AgentName.BUILDER },
+        fallback: AgentName.EXPLORER,
       })
 
       assert.strictEqual(capturedTask, 'my-test-context-task')
@@ -192,12 +193,12 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       await wf.route('task', {
-        classifier: 'my-classifier',
-        routes: { feature: 'builder' },
-        fallback: 'explorer',
+        classifier: AgentName.REVIEWER,
+        routes: { feature: AgentName.BUILDER },
+        fallback: AgentName.EXPLORER,
       })
 
-      assert.strictEqual(capturedAgent, 'my-classifier')
+      assert.strictEqual(capturedAgent, AgentName.REVIEWER)
     })
 
     it('returns WorkflowResult with ok:false when execution fails', async () => {
@@ -207,8 +208,8 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       const result = await wf.route('task', {
-        routes: { feature: 'builder' },
-        fallback: 'explorer',
+        routes: { feature: AgentName.BUILDER },
+        fallback: AgentName.EXPLORER,
       })
 
       assert.strictEqual(result.ok, false)
@@ -236,7 +237,7 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       const result = await wf.orchestrate('complex task', {
-        workers: ['explorer', 'builder'],
+        workers: [AgentName.EXPLORER, AgentName.BUILDER],
       })
 
       assert.strictEqual(result.ok, true)
@@ -258,7 +259,7 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       const result = await wf.orchestrate('complex task', {
-        workers: ['explorer', 'builder'],
+        workers: [AgentName.EXPLORER, AgentName.BUILDER],
       })
 
       assert.strictEqual(result.ok, true)
@@ -272,7 +273,7 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       const result = await wf.orchestrate('task', {
-        workers: ['explorer'],
+        workers: [AgentName.EXPLORER],
         maxReviewCycles: 5,
       })
 
@@ -291,11 +292,11 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       await wf.orchestrate('task', {
-        orchestrator: 'my-orchestrator',
-        workers: ['explorer'],
+        orchestrator: AgentName.REVIEWER,
+        workers: [AgentName.EXPLORER],
       })
 
-      assert.strictEqual(capturedAgent, 'my-orchestrator')
+      assert.strictEqual(capturedAgent, AgentName.REVIEWER)
     })
 
     it('returns WorkflowResult with ok:false when delegation fails', async () => {
@@ -305,7 +306,7 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       const result = await wf.orchestrate('task', {
-        workers: ['explorer'],
+        workers: [AgentName.EXPLORER],
       })
 
       assert.strictEqual(result.ok, false)
@@ -328,7 +329,7 @@ describe('Workflow', () => {
 
       const wf = new Workflow()
       await wf.orchestrate('task', {
-        workers: ['explorer', 'builder'],
+        workers: [AgentName.EXPLORER, AgentName.BUILDER],
       })
 
       const toolNames = capturedTools.map((t) => t.name)
@@ -354,7 +355,7 @@ describe('parallel()', () => {
     mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
     const wf = new Workflow()
-    const result = await wf.parallel([{ agentName: 'test-agent', task: 'do something' }])
+    const result = await wf.parallel([{ agentName: AgentName.EXPLORER, task: 'do something' }])
 
     assert.strictEqual(result.ok, true)
     if (result.ok) {
@@ -368,8 +369,8 @@ describe('parallel()', () => {
 
     const wf = new Workflow()
     const result = await wf.parallel([
-      { agentName: 'agent-a', task: 'task A' },
-      { agentName: 'agent-b', task: 'task B' },
+      { agentName: AgentName.EXPLORER, task: 'task A' },
+      { agentName: AgentName.BUILDER, task: 'task B' },
     ])
 
     assert.strictEqual(result.ok, true)
@@ -391,8 +392,8 @@ describe('parallel()', () => {
 
     const wf = new Workflow()
     const result = await wf.parallel([
-      { agentName: 'agent-a', task: 'task A' },
-      { agentName: 'agent-b', task: 'task B' },
+      { agentName: AgentName.EXPLORER, task: 'task A' },
+      { agentName: AgentName.BUILDER, task: 'task B' },
     ])
 
     assert.strictEqual(result.ok, false)
@@ -411,9 +412,9 @@ describe('parallel()', () => {
 
     const wf = new Workflow()
     await wf.parallel([
-      { agentName: 'agent-a', task: 'task A' },
-      { agentName: 'agent-b', task: 'task B' },
-      { agentName: 'agent-c', task: 'task C' },
+      { agentName: AgentName.EXPLORER, task: 'task A' },
+      { agentName: AgentName.BUILDER, task: 'task B' },
+      { agentName: AgentName.REVIEWER, task: 'task C' },
     ])
 
     assert.strictEqual(runtimeInstances.length, 3)
@@ -435,9 +436,9 @@ describe('parallel()', () => {
 
     const wf = new Workflow()
     const result = await wf.parallel([
-      { agentName: 'agent-a', task: 'task A', modelId: 'gpt-4' },
-      { agentName: 'agent-b', task: 'task B' },
-      { agentName: 'agent-c', task: 'task C', modelId: 'claude-3' },
+      { agentName: AgentName.EXPLORER, task: 'task A', modelId: 'gpt-4' },
+      { agentName: AgentName.BUILDER, task: 'task B' },
+      { agentName: AgentName.REVIEWER, task: 'task C', modelId: 'claude-3' },
     ])
 
     assert.strictEqual(result.ok, true)

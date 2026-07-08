@@ -34,13 +34,13 @@ if (ok) console.log(value.output)
 
 All configuration fields are optional. Sensible defaults are provided for everything.
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `model` | `string` | `'deepseek-v4-flash'` | Default model for all agents |
-| `provider` | `ProviderConfig` | — | Inline provider config (type, model, baseUrl, apiKey) |
-| `configPath` | `string` | — | Path to a JSON config file (merged with inline config) |
-| `maxIterations` | `number` | `25` | Max iterations per agent execution |
-| `paths` | `PathOptions` | — | Override config/sessions/identities directories |
+| Field           | Type             | Default               | Description                                            |
+| --------------- | ---------------- | --------------------- | ------------------------------------------------------ |
+| `model`         | `string`         | `'deepseek-v4-flash'` | Default model for all agents                           |
+| `provider`      | `ProviderConfig` | —                     | Inline provider config (type, model, baseUrl, apiKey)  |
+| `configPath`    | `string`         | —                     | Path to a JSON config file (merged with inline config) |
+| `maxIterations` | `number`         | `25`                  | Max iterations per agent execution                     |
+| `paths`         | `PathOptions`    | —                     | Override config/sessions/identities directories        |
 
 ### `run(agentName, task, modelId?)`
 
@@ -53,11 +53,11 @@ if (result.ok) {
 }
 ```
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `agentName` | `string` | ✅ | One of the predefined agents (`explorer`, `builder`, `planner`, `reviewer`, `general`) |
-| `task` | `string` | ✅ | The task or question for the agent |
-| `modelId` | `string` | ❌ | Override the default model for this execution |
+| Parameter   | Type     | Required | Description                                                                            |
+| ----------- | -------- | -------- | -------------------------------------------------------------------------------------- |
+| `agentName` | `string` | ✅       | One of the predefined agents (`explorer`, `builder`, `planner`, `reviewer`, `general`) |
+| `task`      | `string` | ✅       | The task or question for the agent                                                     |
+| `modelId`   | `string` | ❌       | Override the default model for this execution                                          |
 
 ### `route(task, config)`
 
@@ -79,12 +79,12 @@ if (result.ok) {
 }
 ```
 
-| Config field | Type | Required | Description |
-|-------------|------|----------|-------------|
-| `routes` | `Record<string, string>` | ✅ | Mapping of task categories to agent names |
-| `fallback` | `string` | ✅ | Agent to use when classification is ambiguous |
-| `classifier` | `string` | ❌ | Custom classifier agent name (default: `'classifier'`) |
-| `modelId` | `string` | ❌ | Override model for this execution |
+| Config field | Type                     | Required | Description                                            |
+| ------------ | ------------------------ | -------- | ------------------------------------------------------ |
+| `routes`     | `Record<string, string>` | ✅       | Mapping of task categories to agent names              |
+| `fallback`   | `string`                 | ✅       | Agent to use when classification is ambiguous          |
+| `classifier` | `string`                 | ❌       | Custom classifier agent name (default: `'classifier'`) |
+| `modelId`    | `string`                 | ❌       | Override model for this execution                      |
 
 ### `orchestrate(task, config)`
 
@@ -101,12 +101,12 @@ if (result.ok) {
 }
 ```
 
-| Config field | Type | Required | Description |
-|-------------|------|----------|-------------|
-| `workers` | `string[]` | ✅ | List of available worker agents |
-| `orchestrator` | `string` | ❌ | Custom orchestrator name (default: `'orchestrator'`) |
-| `maxReviewCycles` | `number` | ❌ | Max review cycles (default: `3`) |
-| `modelId` | `string` | ❌ | Override model for this execution |
+| Config field      | Type       | Required | Description                                          |
+| ----------------- | ---------- | -------- | ---------------------------------------------------- |
+| `workers`         | `string[]` | ✅       | List of available worker agents                      |
+| `orchestrator`    | `string`   | ❌       | Custom orchestrator name (default: `'orchestrator'`) |
+| `maxReviewCycles` | `number`   | ❌       | Max review cycles (default: `3`)                     |
+| `modelId`         | `string`   | ❌       | Override model for this execution                    |
 
 ### `parallel(tasks)`
 
@@ -124,21 +124,19 @@ if (result.ok) {
 }
 ```
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `tasks` | `ParallelTask[]` | ✅ | Array of `{ agentName, task, modelId? }` |
-| `agentName` | `string` | ✅ | Agent for this subtask |
-| `task` | `string` | ✅ | Task for this subtask |
-| `modelId` | `string` | ❌ | Override model for this specific subtask |
+| Parameter   | Type             | Required | Description                              |
+| ----------- | ---------------- | -------- | ---------------------------------------- |
+| `tasks`     | `ParallelTask[]` | ✅       | Array of `{ agentName, task, modelId? }` |
+| `agentName` | `string`         | ✅       | Agent for this subtask                   |
+| `task`      | `string`         | ✅       | Task for this subtask                    |
+| `modelId`   | `string`         | ❌       | Override model for this specific subtask |
 
 ## Error handling
 
 All methods return a discriminated union — there are no thrown exceptions from the public API.
 
 ```typescript
-type WorkflowResult =
-  | { ok: true; value: RuntimeResult }
-  | { ok: false; error: string }
+type WorkflowResult = { ok: true; value: RuntimeResult } | { ok: false; error: string }
 
 // Always check ok first
 const result = await wf.run('explorer', 'task')
@@ -151,28 +149,28 @@ console.log('Output:', result.value.output)
 
 ## Predefined agents
 
-| Agent | Role | Tools |
-|-------|------|-------|
-| `explorer` | Investigates codebases and discovers information | read, list, grep |
-| `builder` | Implements solutions using available tools | write, bash, read |
-| `planner` | Creates structured plans and strategies | read, list, grep |
-| `reviewer` | Evaluates work and provides structured feedback | read, list, grep |
-| `general` | General-purpose agent | read, write, list, grep, bash |
-| `classifier` | Classifies tasks and routes to specialists | delegate_agent |
-| `orchestrator` | Decomposes tasks and delegates to workers | delegate_agent, read, list, grep, bash |
+| Agent          | Role                                             | Tools                                  |
+| -------------- | ------------------------------------------------ | -------------------------------------- |
+| `explorer`     | Investigates codebases and discovers information | read, list, grep                       |
+| `builder`      | Implements solutions using available tools       | write, bash, read                      |
+| `planner`      | Creates structured plans and strategies          | read, list, grep                       |
+| `reviewer`     | Evaluates work and provides structured feedback  | read, list, grep                       |
+| `general`      | General-purpose agent                            | read, write, list, grep, bash          |
+| `classifier`   | Classifies tasks and routes to specialists       | delegate_agent                         |
+| `orchestrator` | Decomposes tasks and delegates to workers        | delegate_agent, read, list, grep, bash |
 
 ## Output types
 
 Each agent produces structured JSON output:
 
-| Agent | Output type | Key fields |
-|-------|-------------|------------|
-| `explorer` | `GeneralOutput` | summary, keyFindings |
-| `builder` | `GeneralOutput` | summary, keyFindings |
-| `planner` | `PlanOutput` | objective, steps[] |
-| `reviewer` | `ReviewOutput` | approved, feedback, issues[] |
-| `classifier` | `RouteOutput` | classification, targetAgent, output |
-| `orchestrator` | `OrchestrateOutput` | subtasks[], synthesis |
+| Agent          | Output type         | Key fields                          |
+| -------------- | ------------------- | ----------------------------------- |
+| `explorer`     | `GeneralOutput`     | summary, keyFindings                |
+| `builder`      | `GeneralOutput`     | summary, keyFindings                |
+| `planner`      | `PlanOutput`        | objective, steps[]                  |
+| `reviewer`     | `ReviewOutput`      | approved, feedback, issues[]        |
+| `classifier`   | `RouteOutput`       | classification, targetAgent, output |
+| `orchestrator` | `OrchestrateOutput` | subtasks[], synthesis               |
 
 ## Architecture
 

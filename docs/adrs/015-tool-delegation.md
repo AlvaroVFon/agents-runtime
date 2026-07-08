@@ -30,7 +30,7 @@ We introduce a `delegate_agent` tool that any agent can call to invoke another a
 class DelegateAgentTool implements Tool {
   readonly name = 'delegate_agent'
   readonly description = 'Delegate a subtask to a specialist agent'
-  
+
   async execute(args, toolCallId, signal?): Promise<ToolResult> {
     const runtime = this.runtimeFactory.createRuntime()
     const loop = new StepLoop(runtime)

@@ -7,7 +7,7 @@
  * import { Workflow } from 'agent-runtime/sdk'
  *
  * const wf = new Workflow({ model: 'llama3' })
- * const result = await wf.run('explorer', 'Analyze src/')
+ * const  result = await wf.run(AgentName.EXPLORER, 'Analyze src/')
  * ```
  */
 
@@ -19,3 +19,4 @@ export type {
   OrchestrateConfig,
   ParallelTask,
 } from './workflow.js'
+export { AgentName } from '@core/agent/agent_types.js'

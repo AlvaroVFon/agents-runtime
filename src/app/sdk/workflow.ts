@@ -12,6 +12,7 @@ import { ReadFileTool } from '@adapters/tools/system/read_file_tool.js'
 import { ListDirTool } from '@adapters/tools/system/list_dir_tool.js'
 import { GrepTool } from '@adapters/tools/system/grep_tool.js'
 import { BashTool } from '@adapters/tools/system/bash_tool.js'
+import { AgentName } from '@core/agent/agent_types.js'
 
 /**
  * Configuration options for creating a {@link Workflow}.
@@ -94,11 +95,11 @@ export type WorkflowResult =
  */
 export interface RouteConfig {
   /** Agent name that classifies the task (default: 'classifier'). */
-  classifier?: string
+  classifier?: AgentName
   /** Mapping of task categories to agent names. The classifier will use delegate_agent to invoke the matched agent. */
-  routes: Record<string, string>
+  routes: Record<string, AgentName>
   /** Fallback agent when classification doesn't match any known category. */
-  fallback: string
+  fallback: AgentName
   /** Optional model override for this execution. */
   modelId?: string
 }
@@ -109,9 +110,9 @@ export interface RouteConfig {
  */
 export interface OrchestrateConfig {
   /** Agent name that orchestrates the workflow (default: 'orchestrator'). */
-  orchestrator?: string
+  orchestrator?: AgentName
   /** List of available worker agents that subtasks can be delegated to. */
-  workers: string[]
+  workers: AgentName[]
   /** Maximum review cycles if using a review loop (default: 3). */
   maxReviewCycles?: number
   /** Optional model override for this execution. */
@@ -124,7 +125,7 @@ export interface OrchestrateConfig {
  */
 export interface ParallelTask {
   /** The agent to execute this task */
-  agentName: string
+  agentName: AgentName
   /** The task description */
   task: string
   /** Optional model override */
@@ -142,7 +143,7 @@ export interface ParallelTask {
  * @example
  * ```ts
  * const wf = new Workflow({ model: 'gpt-4' })
- * const result = await wf.run('general', 'Summarise this: ...')
+ * const result = await wf.run(AgentName.GENERAL, 'Summarise this: ...')
  *
  * if (result.ok) {
  *   console.log(result.output)
@@ -194,7 +195,7 @@ export class Workflow {
    * @param modelId - Optional model ID override. When omitted the default model is used.
    * @returns A {@link WorkflowResult} indicating success (`ok: true`) or failure (`ok: false`).
    */
-  async run(agentName: string, task: string, modelId?: string): Promise<WorkflowResult> {
+  async run(agentName: AgentName, task: string, modelId?: string): Promise<WorkflowResult> {
     try {
       const runtime = this.wire.createRuntime()
       const loop = new StepLoop(runtime)
@@ -229,8 +230,8 @@ export class Workflow {
    * @example
    * ```ts
    * const result = await workflow.route('Review the auth module', {
-   *   routes: { security: 'reviewer', feature: 'builder' },
-   *   fallback: 'explorer',
+   *   routes: { security: AgentName.REVIEWER, feature: AgentName.BUILDER },
+   *   fallback: AgentName.EXPLORER,
    * })
    * ```
    */
@@ -243,7 +244,7 @@ export class Workflow {
       return { ok: false as const, error: 'Route config must have a non-empty fallback agent' }
     }
 
-    const classifierName = config.classifier ?? 'classifier'
+    const classifierName = config.classifier ?? AgentName.CLASSIFIER
 
     const formattedRoutes = Object.entries(config.routes)
       .map(([category, agent]) => `"${category}" → ${agent}`)
@@ -311,7 +312,7 @@ export class Workflow {
    * @example
    * ```ts
    * const result = await workflow.orchestrate('Build a CLI tool', {
-   *   workers: ['explorer', 'builder'],
+   *   workers: [AgentName.EXPLORER, AgentName.BUILDER, AgentName.REVIEWER],
    * })
    * ```
    */
@@ -320,7 +321,7 @@ export class Workflow {
       return { ok: false as const, error: 'Orchestrate config must have at least one worker' }
     }
 
-    const orchestratorName = config.orchestrator ?? 'orchestrator'
+    const orchestratorName = config.orchestrator ?? AgentName.ORCHESTRATOR
 
     const formattedWorkers = config.workers.map((w) => `- ${w}`).join('\n')
 
@@ -383,8 +384,8 @@ export class Workflow {
    * @example
    * ```ts
    * const result = await workflow.parallel([
-   *   { agentName: 'explorer', task: 'Analyze src/' },
-   *   { agentName: 'builder', task: 'Implement feature X' },
+   *   { agentName: AgentName.EXPLORER, task: 'Analyze src/' },
+   *   { agentName: AgentName.BUILDER, task: 'Implement feature X' },
    * ])
    * ```
    */

@@ -21,18 +21,18 @@ We extend the output strategy system with two new output kinds and their corresp
 
 ### New Output Kinds
 
-| OutputKind | Output Type | Agent | Fields |
-|-----------|------------|-------|--------|
-| `ROUTE` | `RouteOutput` | classifier | reasoning, classification, targetAgent, output |
-| `ORCHESTRATE` | `OrchestrateOutput` | orchestrator | reasoning, subtasks[], synthesis |
+| OutputKind    | Output Type         | Agent        | Fields                                         |
+| ------------- | ------------------- | ------------ | ---------------------------------------------- |
+| `ROUTE`       | `RouteOutput`       | classifier   | reasoning, classification, targetAgent, output |
+| `ORCHESTRATE` | `OrchestrateOutput` | orchestrator | reasoning, subtasks[], synthesis               |
 
 ### RouteOutput
 
 ```typescript
 interface RouteOutput extends AgentOutput {
-  classification: string    // The category the task was classified as
-  targetAgent: string       // The agent the task was delegated to
-  output: string           // The result returned by the target agent
+  classification: string // The category the task was classified as
+  targetAgent: string // The agent the task was delegated to
+  output: string // The result returned by the target agent
 }
 ```
 
@@ -41,15 +41,16 @@ interface RouteOutput extends AgentOutput {
 ```typescript
 interface OrchestrateOutput extends AgentOutput {
   subtasks: Array<{
-    agent: string           // The worker agent that handled this subtask
-    task: string            // The subtask description
-    output: string          // The result returned by the worker
+    agent: string // The worker agent that handled this subtask
+    task: string // The subtask description
+    output: string // The result returned by the worker
   }>
-  synthesis: string         // Combined final output from all subtasks
+  synthesis: string // Combined final output from all subtasks
 }
 ```
 
 Each new kind has its own `OutputStrategy` implementation that:
+
 - Provides `formatInstructions()` for the agent's system prompt (telling the LLM what JSON shape to produce)
 - Validates the parsed output with `validate()`, returning missing field names
 
