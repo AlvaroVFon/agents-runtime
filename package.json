@@ -32,6 +32,16 @@
   ],
   "type": "module",
   "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./sdk": {
+      "import": "./dist/app/sdk/index.js",
+      "types": "./dist/app/sdk/index.d.ts"
+    }
+  },
   "scripts": {
     "start": "tsx src/index.ts",
     "dev": "tsx watch src/index.ts",
@@ -43,7 +53,7 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
-    "build": "rm -Rf ./dist && tsc -p tsconfig.build.json",
+    "build": "rm -Rf ./dist && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "prepare": "husky"
   },
   "dependencies": {
@@ -58,6 +68,7 @@
     "lint-staged": "^17.0.8",
     "oxfmt": "0.55.0",
     "oxlint": "1.70.0",
+    "tsc-alias": "^1.9.0",
     "typescript": "6.0.3"
   },
   "lint-staged": {

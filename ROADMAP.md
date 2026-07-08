@@ -71,6 +71,12 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-011: Tracing and Metrics — Bus-Addons, Not Bus-Replacements (Accepted)
 - ADR-012: Stable sessionId and unified sessionsDir root (Accepted)
 - ADR-013: Agent Result — Hide parse complexity from Runtime (Accepted)
+- ADR-014: Workflow SDK — Public Facade over Internal Wire (Accepted)
+- ADR-015: Tool-Based Agent Delegation — delegate_agent Tool (Accepted)
+- ADR-016: Agent Output Strategies — Controlled Predictable Outputs (Accepted)
+- ADR-017: Agent Consolidation — Reduce to Four Pre-Registered Agents (Accepted)
+- ADR-018: Workflow SDK Defaults — Agents Inferred from Wire (Accepted)
+- ADR-019: Delegate Output Contracts — Structured Routing and Orchestration Results (Accepted)
 
 ## Learnings
 
@@ -84,10 +90,12 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                   | Detail                                                                                |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------- |
-| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Wire`, `RuntimeConfig`, types) |
-| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.        |
+| Priority | Task                   | Detail                                                                                                                                |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **SDK documentation**  | Document `Workflow` agents, default flows (`route`, `orchestrate`, `parallel`), output contracts, and typed `WorkflowResult` variants |
+| 2        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)                                                              |
+| 3        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.                                                        |
+| 4        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management                                                      |
 
 ## Investigations
 
@@ -97,6 +105,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - **Library/SDK embeddability**: `exports` map, build pipeline, stable public surface. See CHANGELOG.
 - **Open orphan events**: `MODEL_ERROR` (low priority, no consumer).
 - **OTel exporter for the Tracer port**: future adapter for external observability backend.
+- **SDK formal documentation**: GitHub Pages, Docusaurus or VitePress site with API reference (from JSDoc), guides, and examples.
 
 ## History
 

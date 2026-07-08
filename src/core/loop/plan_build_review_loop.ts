@@ -3,7 +3,7 @@ import type { Loop } from '@core/loop/loop_interface.js'
 import type { Runtime } from '@core/runtime/runtime.js'
 import { StopReason, type RuntimeResult } from '@core/runtime/runtime_interfaces.js'
 import { AgentName } from '@core/agent/agent_types.js'
-import type { PlanOutput, ReviewOutput } from '@core/agent/agent_output_types.js'
+import type { PlanOutput, ReviewOutput } from '@core/agent/output/types.js'
 import type { EventBus, EventContext } from '@core/events/event_bus_interface.js'
 import { EventType } from '@core/events/types.js'
 

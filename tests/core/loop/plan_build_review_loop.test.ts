@@ -10,7 +10,7 @@ import { FinishReason } from '@core/model/types.js'
 import type { EventBus } from '@core/events/event_bus_interface.js'
 import { EventType, type EventPayloads } from '@core/events/types.js'
 import { AgentName } from '@core/agent/agent_types.js'
-import type { PlanOutput, ReviewOutput } from '@core/agent/agent_output_types.js'
+import type { PlanOutput, ReviewOutput } from '@core/agent/output/types.js'
 
 type CapturedEvent = { type: string; payload: unknown }
 

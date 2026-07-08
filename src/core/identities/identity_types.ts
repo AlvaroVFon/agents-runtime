@@ -1,4 +1,4 @@
-export type IdentityRole = 'planner' | 'builder' | 'explorer' | 'general' | 'reviewer'
+export type IdentityRole = 'planner' | 'builder' | 'explorer' | 'reviewer'
 
 export interface IdentityManifest {
   name: string

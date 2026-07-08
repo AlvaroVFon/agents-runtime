@@ -19,13 +19,7 @@ type CrossFieldRule = {
   check: (raw: Record<string, unknown>, ctx: { expectedName: string }) => true | string
 }
 
-const VALID_ROLES: readonly IdentityRole[] = [
-  'planner',
-  'builder',
-  'explorer',
-  'general',
-  'reviewer',
-]
+const VALID_ROLES: readonly IdentityRole[] = ['planner', 'builder', 'explorer', 'reviewer']
 
 const IDENTITY_MANIFEST_SCHEMA: Record<keyof IdentityManifest, FieldRule> = {
   name: { type: 'string', required: true, minLength: 1 },

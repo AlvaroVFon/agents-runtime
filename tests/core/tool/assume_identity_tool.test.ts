@@ -165,7 +165,7 @@ describe('AssumeIdentityTool', () => {
         name: 'bare',
         tagline: 'Minimal identity.',
         description: 'No subdirectories.',
-        roleAffinity: ['general'],
+        roleAffinity: ['builder'],
       })
 
       const result = await tool.execute({ name: 'bare' }, 'call_4')

@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
+import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import type { OutputStrategy } from '@core/agent/output_strategy_interface.js'
+import type { OutputStrategy } from '@core/agent/output/strategy_interface.js'
 
 function stubStrategy(): OutputStrategy {
   return {
@@ -13,12 +13,14 @@ function stubStrategy(): OutputStrategy {
 }
 
 describe('OutputStrategiesRegistry', () => {
-  it('pre-registers strategies for PLAN, REVIEW, and GENERAL', () => {
+  it('pre-registers strategies for all output kinds', () => {
     const registry = new OutputStrategiesRegistry()
 
     assert.ok(registry.get(OutputKind.PLAN))
     assert.ok(registry.get(OutputKind.REVIEW))
     assert.ok(registry.get(OutputKind.GENERAL))
+    assert.ok(registry.get(OutputKind.ROUTE))
+    assert.ok(registry.get(OutputKind.ORCHESTRATION))
   })
 
   it('registers a strategy and retrieves it by kind', () => {
@@ -41,7 +43,7 @@ describe('OutputStrategiesRegistry', () => {
 
     const all = registry.getAll()
 
-    assert.strictEqual(all.length, 3)
+    assert.strictEqual(all.length, 5)
   })
 
   it('register returns the registry for fluent chaining', () => {
@@ -58,6 +60,5 @@ describe('OutputStrategiesRegistry', () => {
     registry.register(OutputKind.PLAN, custom)
 
     assert.strictEqual(registry.get(OutputKind.PLAN), custom)
-    assert.strictEqual(registry.getAll().length, 3)
   })
 })

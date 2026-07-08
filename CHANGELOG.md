@@ -2,7 +2,49 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
-## Phase 18 (complete): Execution isolation by traceId
+## SDK refinements — Agent consolidation, type safety, workflow defaults
+
+Consolidated the agent set from 5 to 4 pre-registered agents, removed dead
+`RouteOutput`/`OrchestrateOutput` code, added type-safe `AgentName` enum to
+the SDK, and made workflow config optional with defaults from registered agents.
+
+### Agent consolidation (ADR-017)
+
+- **General merged into Builder**: Builder now has all tools (read, write, list,
+  grep, bash + identity). General agent removed.
+- **Dead strategies deleted**: `RouteOutputStrategy`, `OrchestrateOutputStrategy`,
+  `RouteOutput`, `OrchestrateOutput`, and `OutputKind.ROUTE`/`ORCHESTRATE`
+  removed — the SDK's classifier and orchestrator use `OutputKind.GENERAL` with
+  tool-based delegation.
+- `CLASSIFIER` and `ORCHESTRATOR` map to `OutputKind.GENERAL` in `AGENT_OUTPUT_KIND`.
+- 2 files deleted, 11 files modified.
+
+### SDK type safety
+
+- All agent name fields in `RouteConfig`, `OrchestrateConfig`, `ParallelTask`,
+  and `Workflow.run()` now use `AgentName` enum instead of `string`.
+- `RouteConfig.fallback` migrated to `AgentName` for consistency.
+
+### Workflow defaults (ADR-018)
+
+- `RouteConfig.routes`, `RouteConfig.fallback`, and `OrchestrateConfig.workers`
+  are now optional. When omitted, all registered agents are inferred from `Wire`.
+- Added `agentsList` getter to `Wire`.
+
+### Files touched
+
+`src/core/agent/agent_types.ts`, `src/core/agent/output/types.ts`,
+`src/core/agent/output/registry.ts`, `src/wire/agents_wire.ts`,
+`src/wire/wire.ts`, `src/core/identities/identity_types.ts`,
+`src/core/identities/identity_manifest_validator.ts`,
+`src/app/sdk/workflow.ts`, `src/app/sdk/index.ts`,
+`src/app/sdk/README.md`, `docs/adrs/017-agent-consolidation.md`,
+`docs/adrs/018-workflow-defaults.md`, plus 7 test files.
+
+### Test count
+
+628 (was 627). 2 new tests (route/orchestrate without config), 1 removed
+(fallback validation no longer applicable).
 
 Scoped session files by `(sessionId, traceId)` so each `Runtime.start()`
 writes to its own set of files. Enables concurrent Runtime executions
