@@ -1,7 +1,7 @@
 import { describe, it, mock, afterEach } from 'node:test'
 import assert from 'node:assert'
 
-import { Workflow } from '@/public/workflow.js'
+import { Workflow } from '@/app/sdk/workflow.js'
 import { Wire } from '@/wire/wire.js'
 import { Runtime } from '@core/runtime/runtime.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'

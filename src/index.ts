@@ -8,14 +8,14 @@ import { CliProgram } from '@/app/cli/program.js'
  * lower‑level {@link Wire} bootstrap (considered **internal** for most users).
  */
 
-export { Workflow } from '@/public/workflow.js'
+export { Workflow } from '@/app/sdk/workflow.js'
 export type {
   WorkflowConfig,
   WorkflowResult,
   RouteConfig,
   OrchestrateConfig,
   ParallelTask,
-} from '@/public/workflow.js'
+} from '@/app/sdk/workflow.js'
 
 /** @internal */
 export { Wire } from '@/wire/wire.js'
