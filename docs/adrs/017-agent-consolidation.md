@@ -58,3 +58,4 @@ Restore `AgentName.GENERAL` in the enum, add back `GENERAL` entry in `AgentsWire
 ## Changelog
 
 - 2026-07-09: Initial draft and acceptance
+- 2026-07-09: ROUTE and ORCHESTRATION output kinds restored by ADR-019 (the agent consolidation to four pre-registered agents remains in effect)

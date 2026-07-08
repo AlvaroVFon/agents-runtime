@@ -279,7 +279,7 @@ export class Workflow {
         system,
         'Task classifier agent that routes tasks to specialist agents',
         [delegateTool],
-        OutputKind.GENERAL,
+        OutputKind.ROUTE,
         outputParser,
       )
 
@@ -362,7 +362,7 @@ export class Workflow {
         system,
         'Orchestrator agent that plans and coordinates multi-step workflows',
         [delegateTool, new ReadFileTool(), new ListDirTool(), new GrepTool(), new BashTool()],
-        OutputKind.GENERAL,
+        OutputKind.ORCHESTRATION,
         outputParser,
       )
 

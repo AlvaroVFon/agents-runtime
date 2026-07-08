@@ -11,6 +11,8 @@ export enum OutputKind {
   PLAN = 'plan',
   REVIEW = 'review',
   GENERAL = 'general',
+  ROUTE = 'route',
+  ORCHESTRATION = 'orchestration',
 }
 
 export const AGENT_OUTPUT_KIND: Record<AgentName, OutputKind> = {
@@ -18,8 +20,8 @@ export const AGENT_OUTPUT_KIND: Record<AgentName, OutputKind> = {
   [AgentName.REVIEWER]: OutputKind.REVIEW,
   [AgentName.BUILDER]: OutputKind.GENERAL,
   [AgentName.EXPLORER]: OutputKind.GENERAL,
-  [AgentName.CLASSIFIER]: OutputKind.GENERAL,
-  [AgentName.ORCHESTRATOR]: OutputKind.GENERAL,
+  [AgentName.CLASSIFIER]: OutputKind.ROUTE,
+  [AgentName.ORCHESTRATOR]: OutputKind.ORCHESTRATION,
 }
 
 export enum AgentSystem {

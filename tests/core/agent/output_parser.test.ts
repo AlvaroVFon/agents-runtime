@@ -1,7 +1,13 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { OutputKind } from '@core/agent/agent_types.js'
-import type { PlanOutput, ReviewOutput, GeneralOutput } from '@core/agent/output/types.js'
+import type {
+  PlanOutput,
+  ReviewOutput,
+  GeneralOutput,
+  RouteOutput,
+  OrchestrationOutput,
+} from '@core/agent/output/types.js'
 import { OutputParser } from '@core/agent/output/parser.js'
 import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
 import { SystemPromptBuilder } from '@core/agent/system/builder.js'
@@ -193,6 +199,103 @@ describe('OutputParser', () => {
     it('fails when summary is missing', () => {
       const raw = JSON.stringify({ reasoning: 'No summary' })
       const result = parser.parse(raw, OutputKind.GENERAL)
+      assert.strictEqual(result.success, false)
+    })
+  })
+
+  describe('ROUTE output', () => {
+    it('parses valid ROUTE output', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Security review task',
+        category: 'security',
+        targetAgent: 'reviewer',
+        task: 'Review the auth module',
+        result: 'Found 2 vulnerabilities',
+      })
+      const result = parser.parse(raw, OutputKind.ROUTE)
+      assert.strictEqual(result.success, true)
+      if (result.success) {
+        const data = result.data as RouteOutput
+        assert.strictEqual(data.category, 'security')
+        assert.strictEqual(data.targetAgent, 'reviewer')
+        assert.strictEqual(data.task, 'Review the auth module')
+        assert.strictEqual(data.result, 'Found 2 vulnerabilities')
+      }
+    })
+
+    it('fails when category is missing', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Test',
+        targetAgent: 'builder',
+        task: 'Build it',
+        result: 'Done',
+      })
+      const result = parser.parse(raw, OutputKind.ROUTE)
+      assert.strictEqual(result.success, false)
+    })
+
+    it('fails when targetAgent is missing', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Test',
+        category: 'feature',
+        task: 'Build it',
+        result: 'Done',
+      })
+      const result = parser.parse(raw, OutputKind.ROUTE)
+      assert.strictEqual(result.success, false)
+    })
+  })
+
+  describe('ORCHESTRATION output', () => {
+    it('parses valid ORCHESTRATION output', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Broke down the task',
+        objective: 'Build a CLI tool',
+        subtaskResults: [
+          { agent: 'explorer', task: 'Analyze deps', result: 'Found 3 deps' },
+          { agent: 'builder', task: 'Implement CLI', result: 'Done' },
+        ],
+        finalSummary: 'CLI tool built successfully with all deps',
+      })
+      const result = parser.parse(raw, OutputKind.ORCHESTRATION)
+      assert.strictEqual(result.success, true)
+      if (result.success) {
+        const data = result.data as OrchestrationOutput
+        assert.strictEqual(data.objective, 'Build a CLI tool')
+        assert.strictEqual(data.subtaskResults.length, 2)
+        assert.strictEqual(data.subtaskResults[0]?.agent, 'explorer')
+        assert.strictEqual(data.finalSummary, 'CLI tool built successfully with all deps')
+      }
+    })
+
+    it('fails when objective is missing', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Test',
+        subtaskResults: [{ agent: 'explorer', task: 'Explore', result: 'Found' }],
+        finalSummary: 'Done',
+      })
+      const result = parser.parse(raw, OutputKind.ORCHESTRATION)
+      assert.strictEqual(result.success, false)
+    })
+
+    it('fails when subtaskResults is empty array', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Test',
+        objective: 'Build',
+        subtaskResults: [],
+        finalSummary: 'Done',
+      })
+      const result = parser.parse(raw, OutputKind.ORCHESTRATION)
+      assert.strictEqual(result.success, false)
+    })
+
+    it('fails when finalSummary is missing', () => {
+      const raw = JSON.stringify({
+        reasoning: 'Test',
+        objective: 'Build',
+        subtaskResults: [{ agent: 'explorer', task: 'Explore', result: 'Found' }],
+      })
+      const result = parser.parse(raw, OutputKind.ORCHESTRATION)
       assert.strictEqual(result.success, false)
     })
   })

@@ -19,6 +19,8 @@ describe('OutputStrategiesRegistry', () => {
     assert.ok(registry.get(OutputKind.PLAN))
     assert.ok(registry.get(OutputKind.REVIEW))
     assert.ok(registry.get(OutputKind.GENERAL))
+    assert.ok(registry.get(OutputKind.ROUTE))
+    assert.ok(registry.get(OutputKind.ORCHESTRATION))
   })
 
   it('registers a strategy and retrieves it by kind', () => {
@@ -41,7 +43,7 @@ describe('OutputStrategiesRegistry', () => {
 
     const all = registry.getAll()
 
-    assert.strictEqual(all.length, 3)
+    assert.strictEqual(all.length, 5)
   })
 
   it('register returns the registry for fluent chaining', () => {

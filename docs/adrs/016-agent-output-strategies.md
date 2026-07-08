@@ -21,31 +21,33 @@ We extend the output strategy system with two new output kinds and their corresp
 
 ### New Output Kinds
 
-| OutputKind    | Output Type         | Agent        | Fields                                         |
-| ------------- | ------------------- | ------------ | ---------------------------------------------- |
-| `ROUTE`       | `RouteOutput`       | classifier   | reasoning, classification, targetAgent, output |
-| `ORCHESTRATE` | `OrchestrateOutput` | orchestrator | reasoning, subtasks[], synthesis               |
+| OutputKind      | Output Type           | Agent        | Fields                                               |
+| --------------- | --------------------- | ------------ | ---------------------------------------------------- |
+| `ROUTE`         | `RouteOutput`         | classifier   | reasoning, category, targetAgent, task, result       |
+| `ORCHESTRATION` | `OrchestrationOutput` | orchestrator | reasoning, objective, subtaskResults[], finalSummary |
 
 ### RouteOutput
 
 ```typescript
 interface RouteOutput extends AgentOutput {
-  classification: string // The category the task was classified as
-  targetAgent: string // The agent the task was delegated to
-  output: string // The result returned by the target agent
+  category: string // The route category the task was classified as
+  targetAgent: string // The agent delegated to
+  task: string // The original task that was routed
+  result: string // The result returned by the delegate agent
 }
 ```
 
-### OrchestrateOutput
+### OrchestrationOutput
 
 ```typescript
-interface OrchestrateOutput extends AgentOutput {
-  subtasks: Array<{
-    agent: string // The worker agent that handled this subtask
+interface OrchestrationOutput extends AgentOutput {
+  objective: string // The original complex task objective
+  subtaskResults: Array<{
+    agent: string // The worker agent that executed this subtask
     task: string // The subtask description
-    output: string // The result returned by the worker
+    result: string // The result returned by the worker
   }>
-  synthesis: string // Combined final output from all subtasks
+  finalSummary: string // Synthesized result from all subtask outcomes
 }
 ```
 
@@ -58,8 +60,8 @@ Each new kind has its own `OutputStrategy` implementation that:
 
 ### Positive
 
-- Consumers of `Workflow.route()` get structured `RouteOutput` with classification, target agent, and result — no string parsing needed
-- Consumers of `Workflow.orchestrate()` get structured `OrchestrateOutput` with per-subtask results and a synthesis — no string parsing needed
+- Consumers of `Workflow.route()` get structured `RouteOutput` with category, target agent, task, and result — no string parsing needed
+- Consumers of `Workflow.orchestrate()` get structured `OrchestrationOutput` with per-subtask results and a final summary — no string parsing needed
 - The system prompt includes field-level format instructions for each output kind, improving LLM output reliability
 - Validation catches malformed outputs early
 
@@ -80,11 +82,12 @@ Rejected: Optional fields defeat the purpose of validation. Consumers can't rely
 
 ## Revert
 
-- Remove `ROUTE` and `ORCHESTRATE` from `OutputKind` enum
-- Remove `RouteOutput` and `OrchestrateOutput` types
+- Remove `ROUTE` and `ORCHESTRATION` from `OutputKind` enum
+- Remove `RouteOutput` and `OrchestrationOutput` types
 - Remove the two strategies from `OutputStrategiesRegistry`
 - Revert `AGENT_OUTPUT_KIND[CLASSIFIER]` and `AGENT_OUTPUT_KIND[ORCHESTRATOR]` back to `OutputKind.GENERAL`
 
 ## Changelog
 
 - 2026-07-08: Initial draft and acceptance
+- 2026-07-09: Updated field names and added `task`/`objective` to match implementation; renamed `ORCHESTRATE` to `ORCHESTRATION`

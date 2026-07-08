@@ -76,6 +76,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-016: Agent Output Strategies — Controlled Predictable Outputs (Accepted)
 - ADR-017: Agent Consolidation — Reduce to Four Pre-Registered Agents (Accepted)
 - ADR-018: Workflow SDK Defaults — Agents Inferred from Wire (Accepted)
+- ADR-019: Delegate Output Contracts — Structured Routing and Orchestration Results (Accepted)
 
 ## Learnings
 
@@ -89,11 +90,12 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                   | Detail                                                                           |
-| -------- | ---------------------- | -------------------------------------------------------------------------------- |
-| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)         |
-| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.   |
-| 3        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management |
+| Priority | Task                   | Detail                                                                                                                                |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **SDK documentation**  | Document `Workflow` agents, default flows (`route`, `orchestrate`, `parallel`), output contracts, and typed `WorkflowResult` variants |
+| 2        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)                                                              |
+| 3        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.                                                        |
+| 4        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management                                                      |
 
 ## Investigations
 
