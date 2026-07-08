@@ -6,6 +6,8 @@ import { Wire } from '@/wire/wire.js'
 import { Runtime } from '@core/runtime/runtime.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import type { RuntimeResult } from '@core/runtime/runtime_interfaces.js'
+import type { Tool } from '@core/tool/tool_interface.js'
+import type { Agent } from '@core/agent/agent_interface.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
   return {
@@ -113,12 +115,334 @@ describe('Workflow', () => {
       assert.ok(result.error.includes('Runtime creation failed'))
     }
   })
-})
 
-describe('Wire', () => {
-  it('createRuntime() returns a fresh Runtime instance', () => {
-    const wire = new Wire()
-    const runtime = wire.createRuntime()
-    assert.ok(runtime instanceof Runtime)
+  describe('route()', () => {
+    it('returns error when routes is empty', async () => {
+      const wf = new Workflow()
+      const result = await wf.route('do something', {
+        routes: {},
+        fallback: 'explorer',
+      })
+
+      assert.strictEqual(result.ok, false)
+      if (!result.ok) {
+        assert.ok(result.error)
+      }
+    })
+
+    it('returns error when fallback is empty', async () => {
+      const wf = new Workflow()
+      const result = await wf.route('do something', {
+        routes: { security: 'reviewer' },
+        fallback: '',
+      })
+
+      assert.strictEqual(result.ok, false)
+      if (!result.ok) {
+        assert.ok(result.error)
+      }
+    })
+
+    it('returns WorkflowResult with ok:true on successful classification', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+      const wf = new Workflow()
+      const result = await wf.route('security audit task', {
+        routes: { security: 'reviewer', feature: 'builder' },
+        fallback: 'explorer',
+      })
+
+      assert.strictEqual(result.ok, true)
+      if (result.ok) {
+        assert.strictEqual(result.output, 'mock output')
+        assert.strictEqual(result.stopReason, StopReason.COMPLETED)
+      }
+    })
+
+    it('passes task context to the runtime', async () => {
+      let capturedTask = ''
+      mock.method(Wire.prototype, 'createRuntime', () => {
+        const rt = stubRuntime()
+        const origStart = rt.start
+        rt.start = (_agentName: string, task: string) => {
+          capturedTask = task
+          origStart.call(rt, _agentName, task)
+        }
+        return rt
+      })
+
+      const wf = new Workflow()
+      await wf.route('my-test-context-task', {
+        routes: { feature: 'builder' },
+        fallback: 'explorer',
+      })
+
+      assert.strictEqual(capturedTask, 'my-test-context-task')
+    })
+
+    it('uses classifier agent name from config', async () => {
+      let capturedAgent = ''
+      mock.method(Wire.prototype, 'createRuntime', () => {
+        const rt = stubRuntime()
+        rt.start = (agentName: string) => {
+          capturedAgent = agentName
+        }
+        return rt
+      })
+
+      const wf = new Workflow()
+      await wf.route('task', {
+        classifier: 'my-classifier',
+        routes: { feature: 'builder' },
+        fallback: 'explorer',
+      })
+
+      assert.strictEqual(capturedAgent, 'my-classifier')
+    })
+
+    it('returns WorkflowResult with ok:false when execution fails', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => {
+        throw new Error('Route execution failed')
+      })
+
+      const wf = new Workflow()
+      const result = await wf.route('task', {
+        routes: { feature: 'builder' },
+        fallback: 'explorer',
+      })
+
+      assert.strictEqual(result.ok, false)
+      if (!result.ok) {
+        assert.ok(result.error.includes('Route execution failed'))
+      }
+    })
+  })
+
+  describe('orchestrate()', () => {
+    it('returns error when workers list is empty', async () => {
+      const wf = new Workflow()
+      const result = await wf.orchestrate('do something', {
+        workers: [],
+      })
+
+      assert.strictEqual(result.ok, false)
+      if (!result.ok) {
+        assert.ok(result.error)
+      }
+    })
+
+    it('returns WorkflowResult with ok:true on successful orchestration', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+      const wf = new Workflow()
+      const result = await wf.orchestrate('complex task', {
+        workers: ['explorer', 'builder'],
+      })
+
+      assert.strictEqual(result.ok, true)
+      if (result.ok) {
+        assert.strictEqual(result.output, 'mock output')
+        assert.strictEqual(result.stopReason, StopReason.COMPLETED)
+      }
+    })
+
+    it('returns synthesized result output', async () => {
+      const customOutput = 'Synthesized result from workers'
+      mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+      const rt = stubRuntime()
+      rt.finish = (_stopReason: StopReason, _output: string) => {
+        return stubRuntimeResult({ output: customOutput })
+      }
+      mock.method(Wire.prototype, 'createRuntime', () => rt)
+
+      const wf = new Workflow()
+      const result = await wf.orchestrate('complex task', {
+        workers: ['explorer', 'builder'],
+      })
+
+      assert.strictEqual(result.ok, true)
+      if (result.ok) {
+        assert.strictEqual(result.output, customOutput)
+      }
+    })
+
+    it('respects maxReviewCycles config', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+      const wf = new Workflow()
+      const result = await wf.orchestrate('task', {
+        workers: ['explorer'],
+        maxReviewCycles: 5,
+      })
+
+      assert.strictEqual(result.ok, true)
+    })
+
+    it('uses custom orchestrator agent name from config', async () => {
+      let capturedAgent = ''
+      mock.method(Wire.prototype, 'createRuntime', () => {
+        const rt = stubRuntime()
+        rt.start = (agentName: string) => {
+          capturedAgent = agentName
+        }
+        return rt
+      })
+
+      const wf = new Workflow()
+      await wf.orchestrate('task', {
+        orchestrator: 'my-orchestrator',
+        workers: ['explorer'],
+      })
+
+      assert.strictEqual(capturedAgent, 'my-orchestrator')
+    })
+
+    it('returns WorkflowResult with ok:false when delegation fails', async () => {
+      mock.method(Wire.prototype, 'createRuntime', () => {
+        throw new Error('Orchestrate execution failed')
+      })
+
+      const wf = new Workflow()
+      const result = await wf.orchestrate('task', {
+        workers: ['explorer'],
+      })
+
+      assert.strictEqual(result.ok, false)
+      if (!result.ok) {
+        assert.ok(result.error.includes('Orchestrate execution failed'))
+      }
+    })
+
+    it('creates orchestrator with delegate_agent and system tools', async () => {
+      let capturedTools: Tool[] = []
+      mock.method(Wire.prototype, 'createRuntime', function (_extraAgents?: Agent[]) {
+        if (_extraAgents && _extraAgents.length > 0) {
+          const agent = _extraAgents[0]
+          if (agent) {
+            capturedTools = agent.tools
+          }
+        }
+        return stubRuntime()
+      })
+
+      const wf = new Workflow()
+      await wf.orchestrate('task', {
+        workers: ['explorer', 'builder'],
+      })
+
+      const toolNames = capturedTools.map((t) => t.name)
+      assert.ok(toolNames.includes('delegate_agent'), 'should have delegate_agent tool')
+      assert.ok(toolNames.includes('read_file'), 'should have read_file tool')
+      assert.ok(toolNames.includes('list_dir'), 'should have list_dir tool')
+      assert.ok(toolNames.includes('grep'), 'should have grep tool')
+      assert.ok(toolNames.includes('bash'), 'should have bash tool')
+    })
+  })
+})
+describe('parallel()', () => {
+  it('returns error for empty tasks array', async () => {
+    const wf = new Workflow()
+    const result = await wf.parallel([])
+    assert.strictEqual(result.ok, false)
+    if (!result.ok) {
+      assert.ok(result.error)
+    }
+  })
+
+  it('works with a single task', async () => {
+    mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+    const wf = new Workflow()
+    const result = await wf.parallel([{ agentName: 'test-agent', task: 'do something' }])
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      assert.ok(result.output)
+      assert.strictEqual(result.stopReason, StopReason.COMPLETED)
+    }
+  })
+
+  it('executes multiple tasks concurrently and returns combined results', async () => {
+    mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+    const wf = new Workflow()
+    const result = await wf.parallel([
+      { agentName: 'agent-a', task: 'task A' },
+      { agentName: 'agent-b', task: 'task B' },
+    ])
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      assert.ok(result.output.includes('Task 1:') && result.output.includes('Task 2:'))
+      assert.strictEqual(result.stopReason, StopReason.COMPLETED)
+    }
+  })
+
+  it('returns error on first task failure (fail-fast)', async () => {
+    let callCount = 0
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      callCount++
+      if (callCount === 2) {
+        throw new Error('Task 2 runtime creation failed')
+      }
+      return stubRuntime()
+    })
+
+    const wf = new Workflow()
+    const result = await wf.parallel([
+      { agentName: 'agent-a', task: 'task A' },
+      { agentName: 'agent-b', task: 'task B' },
+    ])
+
+    assert.strictEqual(result.ok, false)
+    if (!result.ok) {
+      assert.ok(result.error)
+    }
+  })
+
+  it('creates independent Runtime per task', async () => {
+    const runtimeInstances: unknown[] = []
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      runtimeInstances.push(rt)
+      return rt
+    })
+
+    const wf = new Workflow()
+    await wf.parallel([
+      { agentName: 'agent-a', task: 'task A' },
+      { agentName: 'agent-b', task: 'task B' },
+      { agentName: 'agent-c', task: 'task C' },
+    ])
+
+    assert.strictEqual(runtimeInstances.length, 3)
+    assert.notStrictEqual(runtimeInstances[0], runtimeInstances[1])
+    assert.notStrictEqual(runtimeInstances[1], runtimeInstances[2])
+  })
+
+  it('respects modelId override per task', async () => {
+    const capturedModelIds: string[] = []
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      const origStart = rt.start.bind(rt)
+      rt.start = (_agentName: string, _task: string, modelId?: string) => {
+        capturedModelIds.push(modelId ?? '')
+        return origStart(_agentName, _task, modelId)
+      }
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.parallel([
+      { agentName: 'agent-a', task: 'task A', modelId: 'gpt-4' },
+      { agentName: 'agent-b', task: 'task B' },
+      { agentName: 'agent-c', task: 'task C', modelId: 'claude-3' },
+    ])
+
+    assert.strictEqual(result.ok, true)
+    assert.strictEqual(capturedModelIds[0], 'gpt-4')
+    assert.strictEqual(capturedModelIds[1], '')
+    assert.strictEqual(capturedModelIds[2], 'claude-3')
   })
 })

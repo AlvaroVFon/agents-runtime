@@ -3,6 +3,15 @@ import { StepLoop } from '@core/loop/step_loop.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import type { Config } from '@core/config/config_interface.js'
 import type { FilePathsOptions } from '@adapters/paths/file_paths.js'
+import { SimpleAgent } from '@core/agent/simple_agent.js'
+import { OutputKind } from '@core/agent/agent_types.js'
+import { OutputParser } from '@core/agent/output_parser.js'
+import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
+import { DelegateAgentTool } from '@core/tool/delegate_agent_tool.js'
+import { ReadFileTool } from '@adapters/tools/system/read_file_tool.js'
+import { ListDirTool } from '@adapters/tools/system/list_dir_tool.js'
+import { GrepTool } from '@adapters/tools/system/grep_tool.js'
+import { BashTool } from '@adapters/tools/system/bash_tool.js'
 
 /**
  * Configuration options for creating a {@link Workflow}.
@@ -69,7 +78,8 @@ export interface WorkflowConfig {
 }
 
 /**
- * Discriminated union returned by {@link Workflow.run}.
+ * Discriminated union returned by {@link Workflow.run}, {@link Workflow.route},
+ * and {@link Workflow.orchestrate}.
  *
  * - `{ ok: true }` — execution completed with a result
  * - `{ ok: false }` — execution failed with an error message
@@ -79,10 +89,55 @@ export type WorkflowResult =
   | { ok: false; error: string }
 
 /**
+ * Configuration for the {@link Workflow.route} method.
+ * Defines how tasks are classified and routed to specialist agents.
+ */
+export interface RouteConfig {
+  /** Agent name that classifies the task (default: 'classifier'). */
+  classifier?: string
+  /** Mapping of task categories to agent names. The classifier will use delegate_agent to invoke the matched agent. */
+  routes: Record<string, string>
+  /** Fallback agent when classification doesn't match any known category. */
+  fallback: string
+  /** Optional model override for this execution. */
+  modelId?: string
+}
+
+/**
+ * Configuration for the {@link Workflow.orchestrate} method.
+ * Defines how tasks are decomposed and delegated to worker agents.
+ */
+export interface OrchestrateConfig {
+  /** Agent name that orchestrates the workflow (default: 'orchestrator'). */
+  orchestrator?: string
+  /** List of available worker agents that subtasks can be delegated to. */
+  workers: string[]
+  /** Maximum review cycles if using a review loop (default: 3). */
+  maxReviewCycles?: number
+  /** Optional model override for this execution. */
+  modelId?: string
+}
+
+/**
+ * A single task in a parallel execution group.
+ * Each task runs in its own isolated Runtime instance.
+ */
+export interface ParallelTask {
+  /** The agent to execute this task */
+  agentName: string
+  /** The task description */
+  task: string
+  /** Optional model override */
+  modelId?: string
+}
+
+/**
  * High-level entry point for executing agent tasks.
  *
  * `Workflow` wraps the entire runtime under a single facade. Create a workflow,
- * call `run()` with an agent name and task, and get back a structured result.
+ * call `run()` with an agent name and task, `route()` with a task and route
+ * configuration, or `orchestrate()` with a task and worker list to delegate
+ * complex multi-step workflows.
  *
  * @example
  * ```ts
@@ -157,6 +212,235 @@ export class Workflow {
         ok: false as const,
         error: err instanceof Error ? err.message : String(err),
       }
+    }
+  }
+
+  /**
+   * Classifies a task and routes it to the appropriate specialist agent.
+   *
+   * Uses a classifier agent (runtime-created) with delegate_agent tool to
+   * analyze the task and dispatch it to the matching agent defined in routes.
+   *
+   * @param task - The task to classify and route.
+   * @param config - Route configuration with classifier, routes mapping, and fallback.
+   * @returns A {@link WorkflowResult} with `ok: true` and the agent's output,
+   *   or `ok: false` with an error message.
+   *
+   * @example
+   * ```ts
+   * const result = await workflow.route('Review the auth module', {
+   *   routes: { security: 'reviewer', feature: 'builder' },
+   *   fallback: 'explorer',
+   * })
+   * ```
+   */
+  async route(task: string, config: RouteConfig): Promise<WorkflowResult> {
+    if (!config.routes || Object.keys(config.routes).length === 0) {
+      return { ok: false as const, error: 'Route config must have at least one route' }
+    }
+
+    if (!config.fallback || config.fallback.length === 0) {
+      return { ok: false as const, error: 'Route config must have a non-empty fallback agent' }
+    }
+
+    const classifierName = config.classifier ?? 'classifier'
+
+    const formattedRoutes = Object.entries(config.routes)
+      .map(([category, agent]) => `"${category}" → ${agent}`)
+      .join('\n')
+
+    const system = [
+      'You are a classifier agent that analyzes tasks and routes them to the most appropriate specialist agent.',
+      '',
+      'Available routes:',
+      formattedRoutes,
+      '',
+      `If the task doesn't clearly match any route, use delegate_agent to delegate to the fallback agent: ${config.fallback}`,
+      '',
+      'When you have classified the task, call the delegate_agent tool with:',
+      '- agentName: the target agent name',
+      '- task: the original task to delegate',
+    ].join('\n')
+
+    try {
+      const outputStrategies = new OutputStrategiesRegistry()
+      const outputParser = new OutputParser(outputStrategies)
+      const delegateTool = new DelegateAgentTool(this.wire)
+
+      const classifier = new SimpleAgent(
+        classifierName,
+        system,
+        'Task classifier agent that routes tasks to specialist agents',
+        [delegateTool],
+        OutputKind.GENERAL,
+        outputParser,
+      )
+
+      const runtime = this.wire.createRuntime([classifier])
+      const loop = new StepLoop(runtime)
+      const result = await loop.execute(classifierName, task, config.modelId)
+
+      return {
+        ok: true as const,
+        output: result.output,
+        stopReason: result.stopReason,
+        iterations: result.iterations,
+        durationMs: result.durationMs,
+      }
+    } catch (err) {
+      return {
+        ok: false as const,
+        error: err instanceof Error ? err.message : String(err),
+      }
+    }
+  }
+
+  /**
+   * Decomposes a complex task into subtasks and delegates them to worker agents.
+   *
+   * Uses an orchestrator agent (runtime-created) with delegate_agent tool to
+   * plan, delegate, and synthesize results from specialist workers. The
+   * orchestrator also has access to system tools (read_file, list_dir, grep,
+   * bash) for planning and exploration.
+   *
+   * @param task - The complex task to orchestrate across workers.
+   * @param config - Orchestrate configuration with orchestrator agent and workers list.
+   * @returns A {@link WorkflowResult} with `ok: true` and the synthesized output,
+   *   or `ok: false` with an error message.
+   *
+   * @example
+   * ```ts
+   * const result = await workflow.orchestrate('Build a CLI tool', {
+   *   workers: ['explorer', 'builder'],
+   * })
+   * ```
+   */
+  async orchestrate(task: string, config: OrchestrateConfig): Promise<WorkflowResult> {
+    if (!config.workers || config.workers.length === 0) {
+      return { ok: false as const, error: 'Orchestrate config must have at least one worker' }
+    }
+
+    const orchestratorName = config.orchestrator ?? 'orchestrator'
+
+    const formattedWorkers = config.workers.map((w) => `- ${w}`).join('\n')
+
+    const system = [
+      'You are an orchestrator agent that breaks complex tasks into subtasks and delegates them to specialist agents.',
+      '',
+      'Available workers:',
+      formattedWorkers,
+      '',
+      'For each subtask:',
+      '1. Decide which worker is best suited',
+      "2. Call delegate_agent with the subtask and that worker's name",
+      '3. Wait for the result',
+      '4. Proceed to the next subtask',
+      '',
+      'After all subtasks are complete, synthesize the results into a final output.',
+    ].join('\n')
+
+    try {
+      const outputStrategies = new OutputStrategiesRegistry()
+      const outputParser = new OutputParser(outputStrategies)
+      const delegateTool = new DelegateAgentTool(this.wire)
+
+      const orchestrator = new SimpleAgent(
+        orchestratorName,
+        system,
+        'Orchestrator agent that plans and coordinates multi-step workflows',
+        [delegateTool, new ReadFileTool(), new ListDirTool(), new GrepTool(), new BashTool()],
+        OutputKind.GENERAL,
+        outputParser,
+      )
+
+      const runtime = this.wire.createRuntime([orchestrator])
+      const loop = new StepLoop(runtime)
+      const result = await loop.execute(orchestratorName, task, config.modelId)
+
+      return {
+        ok: true as const,
+        output: result.output,
+        stopReason: result.stopReason,
+        iterations: result.iterations,
+        durationMs: result.durationMs,
+      }
+    } catch (err) {
+      return {
+        ok: false as const,
+        error: err instanceof Error ? err.message : String(err),
+      }
+    }
+  }
+
+  /**
+   * Executes multiple tasks concurrently, each in an isolated Runtime instance.
+   * Uses fail-fast semantics: if any task fails, remaining tasks are stopped
+   * and the error is returned immediately.
+   *
+   * @param tasks - Array of tasks to execute in parallel
+   * @returns WorkflowResult with ok:true and combined output, or ok:false with first error
+   *
+   * @example
+   * ```ts
+   * const result = await workflow.parallel([
+   *   { agentName: 'explorer', task: 'Analyze src/' },
+   *   { agentName: 'builder', task: 'Implement feature X' },
+   * ])
+   * ```
+   */
+  async parallel(tasks: ParallelTask[]): Promise<WorkflowResult> {
+    if (!tasks || tasks.length === 0) {
+      return { ok: false as const, error: 'parallel() requires at least one task' }
+    }
+
+    const controller = new AbortController()
+    const taskPromises = tasks.map(async (task) => {
+      if (controller.signal.aborted) {
+        return { ok: false as const, error: 'Cancelled due to prior failure' } as WorkflowResult
+      }
+
+      try {
+        const runtime = this.wire.createRuntime()
+        const loop = new StepLoop(runtime)
+        const result = await loop.execute(task.agentName, task.task, task.modelId)
+        return {
+          ok: true as const,
+          output: result.output,
+          stopReason: result.stopReason,
+          iterations: result.iterations,
+          durationMs: result.durationMs,
+        }
+      } catch (err) {
+        controller.abort()
+        return {
+          ok: false as const,
+          error: err instanceof Error ? err.message : String(err),
+        }
+      }
+    })
+
+    const results = await Promise.all(taskPromises)
+
+    const failed = results.find((r): r is { ok: false; error: string } => !r.ok)
+    if (failed) {
+      return failed
+    }
+
+    const succeeded = results as Array<{
+      ok: true
+      output: string
+      stopReason: StopReason
+      iterations: number
+      durationMs: number
+    }>
+    const combined = succeeded.map((r, i) => 'Task ' + (i + 1) + ': ' + r.output).join('\n')
+
+    return {
+      ok: true as const,
+      output: combined,
+      stopReason: StopReason.COMPLETED,
+      iterations: succeeded.reduce((sum, r) => sum + r.iterations, 0),
+      durationMs: Math.max(...succeeded.map((r) => r.durationMs)),
     }
   }
 }

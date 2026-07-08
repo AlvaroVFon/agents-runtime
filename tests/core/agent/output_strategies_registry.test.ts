@@ -13,12 +13,14 @@ function stubStrategy(): OutputStrategy {
 }
 
 describe('OutputStrategiesRegistry', () => {
-  it('pre-registers strategies for PLAN, REVIEW, and GENERAL', () => {
+  it('pre-registers strategies for all output kinds', () => {
     const registry = new OutputStrategiesRegistry()
 
     assert.ok(registry.get(OutputKind.PLAN))
     assert.ok(registry.get(OutputKind.REVIEW))
     assert.ok(registry.get(OutputKind.GENERAL))
+    assert.ok(registry.get(OutputKind.ROUTE))
+    assert.ok(registry.get(OutputKind.ORCHESTRATE))
   })
 
   it('registers a strategy and retrieves it by kind', () => {
@@ -41,7 +43,7 @@ describe('OutputStrategiesRegistry', () => {
 
     const all = registry.getAll()
 
-    assert.strictEqual(all.length, 3)
+    assert.strictEqual(all.length, 5)
   })
 
   it('register returns the registry for fluent chaining', () => {
@@ -58,6 +60,44 @@ describe('OutputStrategiesRegistry', () => {
     registry.register(OutputKind.PLAN, custom)
 
     assert.strictEqual(registry.get(OutputKind.PLAN), custom)
-    assert.strictEqual(registry.getAll().length, 3)
+    assert.strictEqual(registry.getAll().length, 5)
+  })
+
+  it('RouteOutputStrategy validates required fields', () => {
+    const registry = new OutputStrategiesRegistry()
+    const strategy = registry.get(OutputKind.ROUTE)!
+
+    assert.deepStrictEqual(strategy.validate({}), [
+      'classification (string)',
+      'targetAgent (string)',
+      'output (string)',
+    ])
+
+    assert.deepStrictEqual(
+      strategy.validate({
+        classification: 'security',
+        targetAgent: 'reviewer',
+        output: 'result',
+      }),
+      [],
+    )
+  })
+
+  it('OrchestrateOutputStrategy validates required fields', () => {
+    const registry = new OutputStrategiesRegistry()
+    const strategy = registry.get(OutputKind.ORCHESTRATE)!
+
+    assert.deepStrictEqual(strategy.validate({}), [
+      'subtasks (non-empty array)',
+      'synthesis (string)',
+    ])
+
+    assert.deepStrictEqual(
+      strategy.validate({
+        subtasks: [{ agent: 'builder', task: 'impl', output: 'done' }],
+        synthesis: 'all done',
+      }),
+      [],
+    )
   })
 })

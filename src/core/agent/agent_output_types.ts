@@ -31,6 +31,21 @@ export interface GeneralOutput extends AgentOutput {
   keyFindings?: string[]
 }
 
+export interface RouteOutput extends AgentOutput {
+  classification: string
+  targetAgent: string
+  output: string
+}
+
+export interface OrchestrateOutput extends AgentOutput {
+  subtasks: Array<{
+    agent: string
+    task: string
+    output: string
+  }>
+  synthesis: string
+}
+
 export type ParseResult<T extends AgentOutput> =
   | { success: true; data: T }
   | { success: false; feedback: string }

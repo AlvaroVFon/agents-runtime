@@ -27,12 +27,20 @@ describe('AgentsWire (composition root path)', () => {
     tools = new ToolsWire(identityTools).initialize()
   })
 
-  it('registers the five predefined agents', () => {
+  it('registers the five predefined agents (classifier and orchestrator are created at call-time)', () => {
     const wire = new AgentsWire(tools)
     const agents = wire.initialize()
 
     const names = agents.map((a) => a.name).sort()
-    const expected = Object.values(AgentName).sort()
+    // CLASSIFIER and ORCHESTRATOR are NOT pre-registered in AgentsWire
+    // They are created dynamically at call-time (route(), future orchestrate())
+    const expected = [
+      AgentName.BUILDER,
+      AgentName.EXPLORER,
+      AgentName.GENERAL,
+      AgentName.PLANNER,
+      AgentName.REVIEWER,
+    ].sort()
     assert.deepStrictEqual(names, expected)
   })
 

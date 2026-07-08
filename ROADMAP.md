@@ -71,6 +71,9 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-011: Tracing and Metrics — Bus-Addons, Not Bus-Replacements (Accepted)
 - ADR-012: Stable sessionId and unified sessionsDir root (Accepted)
 - ADR-013: Agent Result — Hide parse complexity from Runtime (Accepted)
+- ADR-014: Workflow SDK — Public Facade over Internal Wire (Accepted)
+- ADR-015: Tool-Based Agent Delegation — delegate_agent Tool (Accepted)
+- ADR-016: Agent Output Strategies — Controlled Predictable Outputs (Accepted)
 
 ## Learnings
 

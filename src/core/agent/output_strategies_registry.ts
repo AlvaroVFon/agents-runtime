@@ -91,6 +91,60 @@ class GeneralOutputStrategy implements OutputStrategy {
   }
 }
 
+class RouteOutputStrategy implements OutputStrategy {
+  validate(parsed: Record<string, unknown>): string[] {
+    const missing: string[] = []
+    if (!hasString(parsed.classification)) missing.push('classification (string)')
+    if (!hasString(parsed.targetAgent)) missing.push('targetAgent (string)')
+    if (!hasString(parsed.output)) missing.push('output (string)')
+    return missing
+  }
+
+  formatInstructions(): string {
+    return [
+      '',
+      JSON_PREAMBLE,
+      '{',
+      '  "reasoning": "Explain why you chose this route",',
+      '  "classification": "The category this task was classified as",',
+      '  "targetAgent": "The agent that was delegated to",',
+      '  "output": "The result from the delegated agent"',
+      '}',
+      '',
+    ].join('\n')
+  }
+}
+
+class OrchestrateOutputStrategy implements OutputStrategy {
+  validate(parsed: Record<string, unknown>): string[] {
+    const missing: string[] = []
+    if (!Array.isArray(parsed.subtasks) || parsed.subtasks.length === 0) {
+      missing.push('subtasks (non-empty array)')
+    }
+    if (!hasString(parsed.synthesis)) missing.push('synthesis (string)')
+    return missing
+  }
+
+  formatInstructions(): string {
+    return [
+      '',
+      JSON_PREAMBLE,
+      '{',
+      '  "reasoning": "Explain your orchestration strategy",',
+      '  "subtasks": [',
+      '    {',
+      '      "agent": "The worker agent that handled this subtask",',
+      '      "task": "The subtask description",',
+      '      "output": "The result returned by the worker"',
+      '    }',
+      '  ],',
+      '  "synthesis": "Combined/synthesized final output from all subtasks"',
+      '}',
+      '',
+    ].join('\n')
+  }
+}
+
 export class OutputStrategiesRegistry {
   private strategies = new Map<OutputKind, OutputStrategy>()
 
@@ -98,6 +152,8 @@ export class OutputStrategiesRegistry {
     this.register(OutputKind.PLAN, new PlanOutputStrategy())
     this.register(OutputKind.REVIEW, new ReviewOutputStrategy())
     this.register(OutputKind.GENERAL, new GeneralOutputStrategy())
+    this.register(OutputKind.ROUTE, new RouteOutputStrategy())
+    this.register(OutputKind.ORCHESTRATE, new OrchestrateOutputStrategy())
   }
 
   register(kind: OutputKind, strategy: OutputStrategy): this {

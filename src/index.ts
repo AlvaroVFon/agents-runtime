@@ -9,7 +9,13 @@ import { CliProgram } from '@/app/cli/program.js'
  */
 
 export { Workflow } from '@/public/workflow.js'
-export type { WorkflowConfig, WorkflowResult } from '@/public/workflow.js'
+export type {
+  WorkflowConfig,
+  WorkflowResult,
+  RouteConfig,
+  OrchestrateConfig,
+  ParallelTask,
+} from '@/public/workflow.js'
 
 /** @internal */
 export { Wire } from '@/wire/wire.js'
