@@ -25,3 +25,10 @@ export interface IdentityValidationError {
 export type IdentityValidationResult =
   | { ok: true; manifest: IdentityManifest }
   | { ok: false; errors: IdentityValidationError[] }
+
+export interface IdentityStackEntry {
+  name: string
+  tagline: string
+  description: string
+  roleAffinity: IdentityRole[]
+}

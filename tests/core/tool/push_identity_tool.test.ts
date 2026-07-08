@@ -4,20 +4,25 @@ import { mkdir, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { AssumeIdentityTool } from '@core/tool/assume_identity_tool.js'
+import { PushIdentityTool } from '@core/tool/push_identity_tool.js'
 import { FileIdentityRegistry } from '@adapters/identities/file_identity_registry.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 
-describe('AssumeIdentityTool', () => {
+describe('PushIdentityTool', () => {
   let rootDir: string
-  let tool: AssumeIdentityTool
+  let registry: FileIdentityRegistry
+  let context: IdentityContext
+  let tool: PushIdentityTool
 
   beforeEach(async () => {
     rootDir = join(
       tmpdir(),
-      `assume_identity_test_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      `push_identity_test_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     )
     await mkdir(rootDir, { recursive: true })
-    tool = new AssumeIdentityTool(new FileIdentityRegistry(rootDir))
+    registry = new FileIdentityRegistry(rootDir)
+    context = new IdentityContext()
+    tool = new PushIdentityTool(registry, context)
   })
 
   afterEach(async () => {
@@ -43,7 +48,7 @@ describe('AssumeIdentityTool', () => {
 
   describe('metadata', () => {
     it('exposes name, description, and parameters', () => {
-      assert.strictEqual(tool.name, 'assume_identity')
+      assert.strictEqual(tool.name, 'push_identity')
       assert.ok(tool.description.length > 0)
       assert.ok(tool.parameters.properties['name'])
     })
@@ -132,14 +137,45 @@ describe('AssumeIdentityTool', () => {
   })
 
   describe('execute — profile mode (with name)', () => {
-    it('returns formatted profile with sections catalog', async () => {
+    it('pushes to IdentityContext and returns confirmation with tagline', async () => {
+      await makeIdentity('senior-debugger', {
+        name: 'senior-debugger',
+        tagline: 'Hypothesis-driven debugging specialist.',
+        description: 'Investigates non-trivial bugs, race conditions, flaky behavior.',
+        roleAffinity: ['builder', 'reviewer'],
+      })
+
+      const result = await tool.execute({ name: 'senior-debugger' }, 'call_3')
+
+      assert.strictEqual(result.toolCallId, 'call_3')
+      assert.ok(result.output.includes('✓ Pushed **senior-debugger**'))
+      assert.ok(result.output.includes('Hypothesis-driven debugging specialist.'))
+    })
+
+    it('verifies IdentityContext has the entry after push', async () => {
+      await makeIdentity('senior-debugger', {
+        name: 'senior-debugger',
+        tagline: 'Hypothesis-driven debugging specialist.',
+        description: 'Investigates non-trivial bugs.',
+        roleAffinity: ['builder'],
+      })
+
+      await tool.execute({ name: 'senior-debugger' }, 'call_4')
+
+      assert.strictEqual(context.isEmpty, false)
+      assert.strictEqual(context.current?.name, 'senior-debugger')
+      assert.strictEqual(context.current?.tagline, 'Hypothesis-driven debugging specialist.')
+      assert.deepStrictEqual(context.current?.roleAffinity, ['builder'])
+    })
+
+    it('returns sections list when sections exist', async () => {
       await makeIdentity(
         'senior-debugger',
         {
           name: 'senior-debugger',
           tagline: 'Hypothesis-driven debugging specialist.',
-          description: 'Investigates non-trivial bugs, race conditions, flaky behavior.',
-          roleAffinity: ['builder', 'reviewer'],
+          description: 'Investigates non-trivial bugs.',
+          roleAffinity: ['builder'],
         },
         {
           principles: { 'a.md': 'x' },
@@ -147,13 +183,8 @@ describe('AssumeIdentityTool', () => {
         },
       )
 
-      const result = await tool.execute({ name: 'senior-debugger' }, 'call_3')
+      const result = await tool.execute({ name: 'senior-debugger' }, 'call_5')
 
-      assert.strictEqual(result.toolCallId, 'call_3')
-      assert.ok(result.output.includes('# Identity: senior-debugger'))
-      assert.ok(result.output.includes('> Hypothesis-driven debugging specialist.'))
-      assert.ok(result.output.includes('**Description**'))
-      assert.ok(result.output.includes('**Role affinity**: builder, reviewer'))
       assert.ok(result.output.includes('## Available sections'))
       assert.ok(result.output.includes('- principles'))
       assert.ok(result.output.includes('- antiPatterns'))
@@ -168,29 +199,52 @@ describe('AssumeIdentityTool', () => {
         roleAffinity: ['general'],
       })
 
-      const result = await tool.execute({ name: 'bare' }, 'call_4')
+      const result = await tool.execute({ name: 'bare' }, 'call_6')
 
-      assert.ok(result.output.includes('# Identity: bare'))
+      assert.ok(result.output.includes('✓ Pushed **bare**'))
       assert.ok(!result.output.includes('## Available sections'))
     })
 
     it('returns error for unknown identity', async () => {
-      const result = await tool.execute({ name: 'ghost' }, 'call_5')
+      const result = await tool.execute({ name: 'ghost' }, 'call_7')
 
       assert.ok(result.output.startsWith('Error: '))
       assert.ok(result.output.includes("Identity 'ghost' not found"))
     })
 
     it('returns error for empty string name', async () => {
-      const result = await tool.execute({ name: '' }, 'call_6')
+      const result = await tool.execute({ name: '' }, 'call_8')
 
       assert.strictEqual(result.output, 'Error: "name" must not be empty when provided')
     })
 
     it('returns error when name is not a string', async () => {
-      const result = await tool.execute({ name: 42 }, 'call_7')
+      const result = await tool.execute({ name: 42 }, 'call_9')
 
       assert.ok(result.output.startsWith('Error: '))
+    })
+
+    it('multiple pushes stack correctly', async () => {
+      await makeIdentity('senior-debugger', {
+        name: 'senior-debugger',
+        tagline: 'Debugging specialist.',
+        description: 'Finds bugs.',
+        roleAffinity: ['builder'],
+      })
+      await makeIdentity('system-architect', {
+        name: 'system-architect',
+        tagline: 'Architecture specialist.',
+        description: 'Designs systems.',
+        roleAffinity: ['planner'],
+      })
+
+      await tool.execute({ name: 'senior-debugger' }, 'call_10')
+      await tool.execute({ name: 'system-architect' }, 'call_11')
+
+      assert.strictEqual(context.current?.name, 'system-architect')
+      assert.strictEqual(context.pop()?.name, 'system-architect')
+      assert.strictEqual(context.pop()?.name, 'senior-debugger')
+      assert.strictEqual(context.isEmpty, true)
     })
   })
 })

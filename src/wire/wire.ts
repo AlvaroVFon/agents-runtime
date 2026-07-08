@@ -42,13 +42,14 @@ export class Wire {
     const { sessionId, sessionDir } = new SessionWire(this.config, this.paths).initialize()
     this.sessionId = sessionId
 
-    const { tools: identityTools, catalog } = new IdentitiesWire(
-      this.config,
-      this.paths,
-    ).initialize()
+    const {
+      tools: identityTools,
+      catalog,
+      identityContext,
+    } = new IdentitiesWire(this.config, this.paths).initialize()
     const tools = new ToolsWire(identityTools).initialize()
     const providers = new ProvidersWire(this.config).initialize()
-    const agents = new AgentsWire(tools, catalog).initialize()
+    const agents = new AgentsWire(tools, catalog, identityContext).initialize()
     const logger = new ConsoleLogger('eventbus')
     const eventStore = new FileEventStore(`${sessionDir}/events`, this.sessionId)
     const eventBusWire = new EventBusWire(logger, eventStore, this.sessionId, sessionDir)

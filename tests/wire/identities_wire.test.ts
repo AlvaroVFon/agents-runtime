@@ -46,17 +46,21 @@ describe('IdentitiesWire', () => {
 
     const names = await registry.list()
     assert.deepStrictEqual(names, ['senior-debugger'])
-    assert.strictEqual(tools.length, 2)
+    assert.strictEqual(tools.length, 3)
   })
 
-  it('returns the two identity tools (assume_identity, load_identity_section)', () => {
+  it('returns the three identity tools (push_identity, pop_identity, load_identity_section)', () => {
     const paths = new FilePaths({ identitiesDir: rootDir })
     const config = new DefaultConfigService(paths)
     const wire = new IdentitiesWire(config, paths)
     const { tools } = wire.initialize()
 
     const toolNames = tools.map((t) => t.name).sort()
-    assert.deepStrictEqual(toolNames, [ToolName.ASSUME_IDENTITY, ToolName.LOAD_IDENTITY_SECTION])
+    assert.deepStrictEqual(toolNames, [
+      ToolName.LOAD_IDENTITY_SECTION,
+      ToolName.POP_IDENTITY,
+      ToolName.PUSH_IDENTITY,
+    ])
   })
 })
 
@@ -74,7 +78,8 @@ describe('ToolsWire with identities', () => {
     assert.ok(names.includes(ToolName.WRITE_FILE))
     assert.ok(names.includes(ToolName.LIST_DIR))
     assert.ok(names.includes(ToolName.GREP))
-    assert.ok(!names.includes(ToolName.ASSUME_IDENTITY))
+    assert.ok(!names.includes(ToolName.PUSH_IDENTITY))
+    assert.ok(!names.includes(ToolName.POP_IDENTITY))
     assert.ok(!names.includes(ToolName.LOAD_IDENTITY_SECTION))
   })
 

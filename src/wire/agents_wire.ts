@@ -8,6 +8,7 @@ import { AgentsRegistry } from '@core/agent/agents_registry.js'
 import { SystemPromptBuilder } from '@core/agent/system_prompt.builder.js'
 import { ToolName } from '@core/tool/tool_types.js'
 import type { ToolRegistry } from '@core/tool/tool_registry.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 
 export class AgentsWire {
   private readonly agents: AgentsRegistry = new AgentsRegistry()
@@ -17,6 +18,7 @@ export class AgentsWire {
   constructor(
     private readonly tools: ToolRegistry,
     private readonly identityCatalog = '',
+    private readonly identityContext: IdentityContext,
   ) {}
 
   initialize(): Agent[] {
@@ -26,7 +28,8 @@ export class AgentsWire {
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.ASSUME_IDENTITY),
+          this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
@@ -35,7 +38,8 @@ export class AgentsWire {
           this.tools.get(ToolName.WRITE_FILE),
           this.tools.get(ToolName.BASH),
           this.tools.get(ToolName.READ_FILE),
-          this.tools.get(ToolName.ASSUME_IDENTITY),
+          this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
@@ -44,7 +48,8 @@ export class AgentsWire {
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.ASSUME_IDENTITY),
+          this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
@@ -55,7 +60,8 @@ export class AgentsWire {
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.GREP),
           this.tools.get(ToolName.BASH),
-          this.tools.get(ToolName.ASSUME_IDENTITY),
+          this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
@@ -64,7 +70,8 @@ export class AgentsWire {
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.ASSUME_IDENTITY),
+          this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
@@ -83,6 +90,14 @@ export class AgentsWire {
       .add(20, this.outputStrategies.get(outputKind)!.formatInstructions())
       .build(system)
 
-    return new SimpleAgent(name, systemPrompt, description, tools, outputKind, this.outputParser)
+    return new SimpleAgent(
+      name,
+      systemPrompt,
+      description,
+      tools,
+      outputKind,
+      this.outputParser,
+      this.identityContext,
+    )
   }
 }

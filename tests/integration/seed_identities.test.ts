@@ -3,7 +3,8 @@ import assert from 'node:assert'
 import { resolve } from 'node:path'
 
 import { FileIdentityRegistry } from '@adapters/identities/file_identity_registry.js'
-import { AssumeIdentityTool } from '@core/tool/assume_identity_tool.js'
+import { PushIdentityTool } from '@core/tool/push_identity_tool.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 import { LoadIdentitySectionTool } from '@core/tool/load_identity_section_tool.js'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..')
@@ -100,16 +101,22 @@ describe('Seed identities', () => {
   })
 
   describe('end-to-end tool flow', () => {
-    const assume = new AssumeIdentityTool(registry)
+    const context = new IdentityContext()
+    const push = new PushIdentityTool(registry, context)
     const load = new LoadIdentitySectionTool(registry)
 
-    it('assume_identity returns profile with sections catalog', async () => {
-      const result = await assume.execute({ name: 'senior-debugger' }, 'call_1')
+    it('push_identity returns profile with sections catalog', async () => {
+      const result = await push.execute({ name: 'senior-debugger' }, 'call_1')
       assert.ok(!result.output.startsWith('Error:'))
-      assert.ok(result.output.includes('# Identity: senior-debugger'))
+      assert.ok(result.output.includes('✓ Pushed **senior-debugger**'))
       assert.ok(result.output.includes('- principles'))
       assert.ok(result.output.includes('- anti-patterns'))
       assert.ok(result.output.includes('- examples'))
+    })
+
+    it('push_identity pushes to the identity stack', async () => {
+      // context already has senior-debugger from previous test
+      assert.strictEqual(context.current?.name, 'senior-debugger')
     })
 
     it('load_identity_section returns substantive content', async () => {
@@ -123,8 +130,8 @@ describe('Seed identities', () => {
       assert.ok(result.output.length > 500)
     })
 
-    it('assume_identity with no args lists all 3 identities', async () => {
-      const result = await assume.execute({}, 'call_3')
+    it('push_identity with no args lists all 3 identities', async () => {
+      const result = await push.execute({}, 'call_3')
       assert.ok(result.output.includes('**senior-debugger**'))
       assert.ok(result.output.includes('**system-architect**'))
       assert.ok(result.output.includes('**security-reviewer**'))
