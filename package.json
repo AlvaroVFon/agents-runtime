@@ -36,6 +36,10 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./sdk": {
+      "import": "./dist/app/sdk/index.js",
+      "types": "./dist/app/sdk/index.d.ts"
     }
   },
   "scripts": {

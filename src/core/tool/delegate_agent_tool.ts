@@ -4,17 +4,6 @@ import type { RuntimeFactory } from './runtime_factory_interface.js'
 import { ToolName } from './tool_types.js'
 import { StepLoop } from '@core/loop/step_loop.js'
 
-/**
- * Tool that delegates a subtask to a specialist agent.
- *
- * Creates a fresh {@link Runtime} via the {@link RuntimeFactory} for each
- * delegation, runs the target agent through a {@link StepLoop}, and returns
- * the agent's output.
- *
- * Only intended for meta‑agents (classifier, orchestrator) that coordinate
- * work across multiple specialist agents. Worker agents must not receive
- * this tool.
- */
 export class DelegateAgentTool implements Tool {
   readonly name = ToolName.DELEGATE_AGENT
   readonly description =
@@ -40,16 +29,6 @@ export class DelegateAgentTool implements Tool {
 
   constructor(private readonly runtimeFactory: RuntimeFactory) {}
 
-  /**
-   * Execute a delegation by creating a fresh Runtime and running the target
-   * agent via StepLoop.
-   *
-   * @param args - Must include `agentName` (string) and `task` (string).
-   *   Optional `context` is prepended to the task if present.
-   * @param toolCallId - Unique identifier for this tool call.
-   * @param _signal - Optional abort signal (forwarded to StepLoop).
-   * @returns A ToolResult with the agent's output, or an error message.
-   */
   async execute(
     args: Record<string, unknown>,
     toolCallId: string,

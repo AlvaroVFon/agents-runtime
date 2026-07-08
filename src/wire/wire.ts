@@ -74,9 +74,6 @@ export class Wire implements RuntimeFactory {
     const tools = new ToolsWire(identityTools).initialize()
     const providers = new ProvidersWire(this.config).initialize()
 
-    // Register the delegate tool so meta‑agents (classifier, orchestrator)
-    // can use it. Worker agents are intentionally excluded — their tool
-    // lists are defined in AgentsWire.
     tools.register(new DelegateAgentTool(this))
 
     const agents = new AgentsWire(tools, catalog).initialize()
