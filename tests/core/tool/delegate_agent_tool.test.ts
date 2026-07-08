@@ -84,7 +84,7 @@ describe('DelegateAgentTool', () => {
   describe('execute — success', () => {
     it('delegates to an agent and returns output', async () => {
       const result = await tool.execute(
-        { agentName: 'general', task: 'summarise this document' },
+        { agentName: 'builder', task: 'summarise this document' },
         'call_1',
       )
 
@@ -100,15 +100,15 @@ describe('DelegateAgentTool', () => {
       }
       tool = new DelegateAgentTool(mockFactory)
 
-      await tool.execute({ agentName: 'general', task: 'task 1' }, 'call_1')
-      await tool.execute({ agentName: 'general', task: 'task 2' }, 'call_2')
+      await tool.execute({ agentName: 'builder', task: 'task 1' }, 'call_1')
+      await tool.execute({ agentName: 'builder', task: 'task 2' }, 'call_2')
 
       assert.strictEqual(createCount, 2)
     })
 
     it('passes optional context to the agent task', async () => {
       const result = await tool.execute(
-        { agentName: 'general', task: 'review this', context: 'Previous step: analysis complete' },
+        { agentName: 'builder', task: 'review this', context: 'Previous step: analysis complete' },
         'call_3',
       )
 
@@ -133,7 +133,7 @@ describe('DelegateAgentTool', () => {
     })
 
     it('returns error when task is empty', async () => {
-      const result = await tool.execute({ agentName: 'general', task: '' }, 'call_6')
+      const result = await tool.execute({ agentName: 'builder', task: '' }, 'call_6')
 
       assert.strictEqual(result.toolCallId, 'call_6')
       assert.ok(result.output.startsWith('Error:'))

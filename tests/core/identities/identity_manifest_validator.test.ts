@@ -23,7 +23,7 @@ describe('IdentityManifestValidator', () => {
     })
 
     it('accepts all valid role values', () => {
-      const roles = ['planner', 'builder', 'explorer', 'general', 'reviewer']
+      const roles = ['planner', 'builder', 'explorer', 'reviewer']
       for (const role of roles) {
         const result = validator.validate({ ...valid, roleAffinity: [role] }, 'foo')
         assert.strictEqual(result.ok, true, `expected role '${role}' to be valid`)

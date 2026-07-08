@@ -74,7 +74,7 @@ describe('Workflow', () => {
     mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
     const wf = new Workflow()
-    const result = await wf.run(AgentName.GENERAL, 'do something')
+    const result = await wf.run(AgentName.BUILDER, 'do something')
 
     assert.strictEqual(result.ok, true)
     if (result.ok) {

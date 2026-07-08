@@ -74,7 +74,7 @@ describe('OutputParser', () => {
             {
               id: 's1',
               description: 'Step 1',
-              agent: 'general',
+              agent: 'builder',
               expectedOutcome: 'Done',
               complexity: 'low',
             },

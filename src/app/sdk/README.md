@@ -53,11 +53,11 @@ if (result.ok) {
 }
 ```
 
-| Parameter   | Type     | Required | Description                                                                            |
-| ----------- | -------- | -------- | -------------------------------------------------------------------------------------- |
-| `agentName` | `string` | ✅       | One of the predefined agents (`explorer`, `builder`, `planner`, `reviewer`, `general`) |
-| `task`      | `string` | ✅       | The task or question for the agent                                                     |
-| `modelId`   | `string` | ❌       | Override the default model for this execution                                          |
+| Parameter   | Type     | Required | Description                                                                 |
+| ----------- | -------- | -------- | --------------------------------------------------------------------------- |
+| `agentName` | `string` | ✅       | One of the predefined agents (`explorer`, `builder`, `planner`, `reviewer`) |
+| `task`      | `string` | ✅       | The task or question for the agent                                          |
+| `modelId`   | `string` | ❌       | Override the default model for this execution                               |
 
 ### `route(task, config)`
 
@@ -74,8 +74,7 @@ const result = await wf.route('Review the auth module', {
 })
 
 if (result.ok) {
-  // result.value contains RouteOutput:
-  // { classification, targetAgent, output }
+  console.log(result.output)
 }
 ```
 
@@ -96,8 +95,7 @@ const result = await wf.orchestrate('Build a CLI tool', {
 })
 
 if (result.ok) {
-  // result.value contains OrchestrateOutput:
-  // { subtasks: [{ agent, task, output }], synthesis }
+  console.log(result.output)
 }
 ```
 
@@ -152,10 +150,9 @@ console.log('Output:', result.value.output)
 | Agent          | Role                                             | Tools                                  |
 | -------------- | ------------------------------------------------ | -------------------------------------- |
 | `explorer`     | Investigates codebases and discovers information | read, list, grep                       |
-| `builder`      | Implements solutions using available tools       | write, bash, read                      |
+| `builder`      | Implements solutions using available tools       | read, write, list, grep, bash          |
 | `planner`      | Creates structured plans and strategies          | read, list, grep                       |
 | `reviewer`     | Evaluates work and provides structured feedback  | read, list, grep                       |
-| `general`      | General-purpose agent                            | read, write, list, grep, bash          |
 | `classifier`   | Classifies tasks and routes to specialists       | delegate_agent                         |
 | `orchestrator` | Decomposes tasks and delegates to workers        | delegate_agent, read, list, grep, bash |
 
@@ -163,14 +160,14 @@ console.log('Output:', result.value.output)
 
 Each agent produces structured JSON output:
 
-| Agent          | Output type         | Key fields                          |
-| -------------- | ------------------- | ----------------------------------- |
-| `explorer`     | `GeneralOutput`     | summary, keyFindings                |
-| `builder`      | `GeneralOutput`     | summary, keyFindings                |
-| `planner`      | `PlanOutput`        | objective, steps[]                  |
-| `reviewer`     | `ReviewOutput`      | approved, feedback, issues[]        |
-| `classifier`   | `RouteOutput`       | classification, targetAgent, output |
-| `orchestrator` | `OrchestrateOutput` | subtasks[], synthesis               |
+| Agent          | Output type     | Key fields                   |
+| -------------- | --------------- | ---------------------------- |
+| `explorer`     | `GeneralOutput` | summary, keyFindings         |
+| `builder`      | `GeneralOutput` | summary, keyFindings         |
+| `planner`      | `PlanOutput`    | objective, steps[]           |
+| `reviewer`     | `ReviewOutput`  | approved, feedback, issues[] |
+| `classifier`   | `GeneralOutput` | summary, keyFindings         |
+| `orchestrator` | `GeneralOutput` | summary, keyFindings         |
 
 ## Architecture
 

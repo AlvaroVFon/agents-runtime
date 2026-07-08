@@ -27,7 +27,7 @@ describe('AgentsWire (composition root path)', () => {
     tools = new ToolsWire(identityTools).initialize()
   })
 
-  it('registers the five predefined agents (classifier and orchestrator are created at call-time)', () => {
+  it('registers the four predefined agents (classifier and orchestrator are created at call-time)', () => {
     const wire = new AgentsWire(tools)
     const agents = wire.initialize()
 
@@ -37,7 +37,6 @@ describe('AgentsWire (composition root path)', () => {
     const expected = [
       AgentName.BUILDER,
       AgentName.EXPLORER,
-      AgentName.GENERAL,
       AgentName.PLANNER,
       AgentName.REVIEWER,
     ].sort()
@@ -57,7 +56,7 @@ describe('AgentsWire (composition root path)', () => {
     }
   })
 
-  it('scopes the builder agent to write+bash tools (no list/grep)', () => {
+  it('gives the builder agent full access (read, write, list, grep, bash)', () => {
     const wire = new AgentsWire(tools)
     const agents = wire.initialize()
     const builder = agents.find((a) => a.name === AgentName.BUILDER)
@@ -67,6 +66,8 @@ describe('AgentsWire (composition root path)', () => {
     assert.deepStrictEqual(toolNames, [
       ToolName.ASSUME_IDENTITY,
       ToolName.BASH,
+      ToolName.GREP,
+      ToolName.LIST_DIR,
       ToolName.LOAD_IDENTITY_SECTION,
       ToolName.READ_FILE,
       ToolName.WRITE_FILE,

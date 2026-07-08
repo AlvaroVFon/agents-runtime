@@ -35,6 +35,8 @@ export class AgentsWire {
           this.tools.get(ToolName.WRITE_FILE),
           this.tools.get(ToolName.BASH),
           this.tools.get(ToolName.READ_FILE),
+          this.tools.get(ToolName.GREP),
+          this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.ASSUME_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
@@ -44,17 +46,6 @@ export class AgentsWire {
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.ASSUME_IDENTITY),
-          this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
-        ]),
-      )
-      .register(
-        this.createAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, [
-          this.tools.get(ToolName.READ_FILE),
-          this.tools.get(ToolName.WRITE_FILE),
-          this.tools.get(ToolName.LIST_DIR),
-          this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.BASH),
           this.tools.get(ToolName.ASSUME_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),

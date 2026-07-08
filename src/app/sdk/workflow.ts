@@ -143,7 +143,7 @@ export interface ParallelTask {
  * @example
  * ```ts
  * const wf = new Workflow({ model: 'gpt-4' })
- * const result = await wf.run(AgentName.GENERAL, 'Summarise this: ...')
+ * const result = await wf.run(AgentName.BUILDER, 'Summarise this: ...')
  *
  * if (result.ok) {
  *   console.log(result.output)
