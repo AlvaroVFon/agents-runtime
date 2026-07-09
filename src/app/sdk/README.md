@@ -3,10 +3,10 @@
 Build multi-agent workflows with simple, declarative APIs. The `Workflow` class is the public entry point for the agent-runtime library.
 
 ```typescript
-import { Workflow } from 'agent-runtime'
+import { Workflow, AgentName } from 'agent-runtime/sdk'
 
 const wf = new Workflow({ model: 'llama3' })
-const result = await wf.run('explorer', 'Analyze src/')
+const result = await wf.run(AgentName.EXPLORER, 'Analyze src/')
 ```
 
 ## Quick start
@@ -16,7 +16,7 @@ npm install agent-runtime
 ```
 
 ```typescript
-import { Workflow } from 'agent-runtime'
+import { Workflow, AgentName } from 'agent-runtime/sdk'
 
 const wf = new Workflow({
   model: 'llama3',
@@ -24,8 +24,11 @@ const wf = new Workflow({
 })
 
 // Run a single agent
-const { ok, value, error } = await wf.run('explorer', 'Analyze the codebase')
-if (ok) console.log(value.output)
+const result = await wf.run(AgentName.EXPLORER, 'Analyze the codebase')
+if (result.ok) {
+  console.log(result.output) // raw string for LLM consumption
+  console.log(result.parsed) // structured, typed object (GeneralOutput here)
+}
 ```
 
 ## API Reference
@@ -46,35 +49,38 @@ All configuration fields are optional. Sensible defaults are provided for everyt
 
 Single-agent execution. The simplest workflow — runs one agent on one task.
 
+The return type is inferred from the agent — `wf.run(AgentName.REVIEWER, …)` returns
+`WorkflowResult<ReviewOutput>` so `.parsed.issues` is type-safe.
+
 ```typescript
-const result = await wf.run('explorer', 'Analyze the auth module')
+const result = await wf.run(AgentName.EXPLORER, 'Analyze the auth module')
 if (result.ok) {
-  console.log(result.value.output)
+  console.log(result.output)
+  console.log(result.parsed.summary)
 }
 ```
 
-| Parameter   | Type     | Required | Description                                                                 |
-| ----------- | -------- | -------- | --------------------------------------------------------------------------- |
-| `agentName` | `string` | ✅       | One of the predefined agents (`explorer`, `builder`, `planner`, `reviewer`) |
-| `task`      | `string` | ✅       | The task or question for the agent                                          |
-| `modelId`   | `string` | ❌       | Override the default model for this execution                               |
+| Parameter   | Type        | Required | Description                                  |
+| ----------- | ----------- | -------- | -------------------------------------------- |
+| `agentName` | `AgentName` | ✅       | Enum: `explorer`, `builder`, `planner`, etc. |
+| `task`      | `string`    | ✅       | The task or question for the agent           |
+| `modelId`   | `string`    | ❌       | Override the default model for this run      |
 
 ### `route(task, config)`
 
-Classify a task and route it to the appropriate specialist agent. Uses a `classifier` agent with a `delegate_agent` tool to analyze the task and dispatch it.
+Classify a task and route it to the appropriate specialist agent. Uses a `classifier`
+agent with a `delegate_agent` tool to analyze the task and dispatch it.
 
 ```typescript
 const result = await wf.route('Review the auth module', {
-  routes: {
-    security: 'reviewer',
-    feature: 'builder',
-    architecture: 'planner',
-  },
-  fallback: 'explorer',
+  routes: { security: AgentName.REVIEWER, feature: AgentName.BUILDER },
+  fallback: AgentName.EXPLORER,
 })
 
 if (result.ok) {
-  console.log(result.output)
+  console.log(result.output) // raw delegation result
+  console.log(result.parsed) // RouteOutput { category, targetAgent, task, result }
+  console.log(result.parsed.category)
 }
 ```
 
@@ -87,87 +93,145 @@ if (result.ok) {
 
 ### `orchestrate(task, config)`
 
-Decompose a complex task into subtasks and delegate them to worker agents. Uses an `orchestrator` agent with a `delegate_agent` tool to plan, delegate, and synthesize results.
+Decompose a complex task into subtasks and delegate them to worker agents. Uses an
+`orchestrator` agent with a `delegate_agent` tool to plan, delegate, and synthesize
+results.
 
 ```typescript
 const result = await wf.orchestrate('Build a CLI tool', {
-  workers: ['explorer', 'builder', 'reviewer'],
+  workers: [AgentName.EXPLORER, AgentName.BUILDER, AgentName.REVIEWER],
 })
+
+if (result.ok) {
+  console.log(result.output) // synthesized result
+  console.log(result.parsed.finalSummary) // OrchestrationOutput
+  console.log(result.parsed.subtaskResults) // each subtask result
+}
+```
+
+| Config field      | Type          | Required | Description                                          |
+| ----------------- | ------------- | -------- | ---------------------------------------------------- |
+| `workers`         | `AgentName[]` | ✅       | List of available worker agents                      |
+| `orchestrator`    | `AgentName`   | ❌       | Custom orchestrator name (default: `'orchestrator'`) |
+| `maxReviewCycles` | `number`      | ❌       | Max review cycles (default: `3`)                     |
+| `modelId`         | `string`      | ❌       | Override model for this execution                    |
+
+### `parallel(tasks)`
+
+Execute multiple tasks concurrently, each in an isolated Runtime. Fail-fast semantics —
+if any task fails, remaining tasks are cancelled.
+
+```typescript
+const result = await wf.parallel([
+  { agentName: AgentName.EXPLORER, task: 'Analyze src/' },
+  { agentName: AgentName.BUILDER, task: 'Implement feature X' },
+  { agentName: AgentName.REVIEWER, task: 'Review the design' },
+])
 
 if (result.ok) {
   console.log(result.output)
 }
 ```
 
-| Config field      | Type       | Required | Description                                          |
-| ----------------- | ---------- | -------- | ---------------------------------------------------- |
-| `workers`         | `string[]` | ✅       | List of available worker agents                      |
-| `orchestrator`    | `string`   | ❌       | Custom orchestrator name (default: `'orchestrator'`) |
-| `maxReviewCycles` | `number`   | ❌       | Max review cycles (default: `3`)                     |
-| `modelId`         | `string`   | ❌       | Override model for this execution                    |
+| Parameter   | Type          | Required | Description                              |
+| ----------- | ------------- | -------- | ---------------------------------------- |
+| `tasks`     | `AgentTask[]` | ✅       | Array of `{ agentName, task, modelId? }` |
+| `agentName` | `AgentName`   | ✅       | Agent for this subtask                   |
+| `task`      | `string`      | ✅       | Task for this subtask                    |
+| `modelId`   | `string`      | ❌       | Override model for this specific subtask |
 
-### `parallel(tasks)`
+### `chain(steps)`
 
-Execute multiple tasks concurrently, each in an isolated Runtime. Fail-fast semantics — if any task fails, remaining tasks are cancelled.
+Execute a sequence of steps where each step receives the output of the previous
+one as context. Step 0 uses its task as-is; step N prepends the previous output
+as context for the LLM.
 
 ```typescript
-const result = await wf.parallel([
-  { agent: 'explorer', task: 'Analyze src/' },
-  { agent: 'builder', task: 'Implement feature X' },
-  { agent: 'reviewer', task: 'Review the design' },
+const result = await wf.chain([
+  { agentName: AgentName.EXPLORER, task: 'Analyze the codebase' },
+  { agentName: AgentName.BUILDER, task: 'Refactor based on the analysis' },
+  { agentName: AgentName.REVIEWER, task: 'Review the changes' },
 ])
 
 if (result.ok) {
-  // Combined output: "Task 1: ...\nTask 2: ...\nTask 3: ..."
+  console.log(result.output) // last step's output
+  console.log(result.parsed) // last step's parsed output
+  for (const step of result.steps) {
+    console.log(`${step.agent}: ${step.output}`)
+    console.log(step.parsed) // per-step structured output
+  }
 }
 ```
 
-| Parameter   | Type             | Required | Description                              |
-| ----------- | ---------------- | -------- | ---------------------------------------- |
-| `tasks`     | `ParallelTask[]` | ✅       | Array of `{ agentName, task, modelId? }` |
-| `agentName` | `string`         | ✅       | Agent for this subtask                   |
-| `task`      | `string`         | ✅       | Task for this subtask                    |
-| `modelId`   | `string`         | ❌       | Override model for this specific subtask |
+**Error handling**: fail-fast — if any step throws, `result.ok` is `false` and
+`result.step` contains the failing index.
+
+| Parameter | Type          | Required | Description                                       |
+| --------- | ------------- | -------- | ------------------------------------------------- |
+| `steps`   | `AgentTask[]` | ✅       | Ordered array of steps (same shape as `parallel`) |
 
 ## Error handling
 
 All methods return a discriminated union — there are no thrown exceptions from the public API.
 
 ```typescript
-type WorkflowResult = { ok: true; value: RuntimeResult } | { ok: false; error: string }
+type WorkflowResult<T> =
+  | {
+      ok: true
+      output: string
+      parsed: T
+      stopReason: StopReason
+      iterations: number
+      durationMs: number
+    }
+  | { ok: false; error: string }
 
 // Always check ok first
-const result = await wf.run('explorer', 'task')
+const result = await wf.run(AgentName.EXPLORER, 'task')
 if (!result.ok) {
   console.error('Failed:', result.error)
   return
 }
-console.log('Output:', result.value.output)
+console.log('Output:', result.output)
+console.log('Parsed:', result.parsed)
+```
+
+## Type system
+
+The SDK exports a clean hierarchy of result types, all sharing the common
+`ExecutionResult<T>` base:
+
+```
+ExecutionResult<T>            ← output, parsed, stopReason, iterations, durationMs
+  ├ WorkflowResult<T>         ← + ok: true / ok: false  (run, route, orchestrate)
+  ├ ChainStepResult           ← + agent, task           (per-step result in chain)
+  └ ChainResult               ← + ok: true, steps[]     (chain result)
+```
+
+Use `result.parsed` for type-safe access. The type is inferred from the agent:
+
+```typescript
+const review = await wf.run(AgentName.REVIEWER, 'Review auth')
+if (review.ok) {
+  review.parsed.issues          // typed as ReviewOutput → issues[]
+}
+
+const route = await wf.route('security audit', { ... })
+if (route.ok) {
+  route.parsed.targetAgent      // typed as RouteOutput
+}
 ```
 
 ## Predefined agents
 
-| Agent          | Role                                             | Tools                                  |
-| -------------- | ------------------------------------------------ | -------------------------------------- |
-| `explorer`     | Investigates codebases and discovers information | read, list, grep                       |
-| `builder`      | Implements solutions using available tools       | read, write, list, grep, bash          |
-| `planner`      | Creates structured plans and strategies          | read, list, grep                       |
-| `reviewer`     | Evaluates work and provides structured feedback  | read, list, grep                       |
-| `classifier`   | Classifies tasks and routes to specialists       | delegate_agent                         |
-| `orchestrator` | Decomposes tasks and delegates to workers        | delegate_agent, read, list, grep, bash |
-
-## Output types
-
-Each agent produces structured JSON output:
-
-| Agent          | Output type     | Key fields                   |
-| -------------- | --------------- | ---------------------------- |
-| `explorer`     | `GeneralOutput` | summary, keyFindings         |
-| `builder`      | `GeneralOutput` | summary, keyFindings         |
-| `planner`      | `PlanOutput`    | objective, steps[]           |
-| `reviewer`     | `ReviewOutput`  | approved, feedback, issues[] |
-| `classifier`   | `GeneralOutput` | summary, keyFindings         |
-| `orchestrator` | `GeneralOutput` | summary, keyFindings         |
+| Agent          | Role                                             | Tools                                  | Output type           |
+| -------------- | ------------------------------------------------ | -------------------------------------- | --------------------- |
+| `explorer`     | Investigates codebases and discovers information | read, list, grep                       | `GeneralOutput`       |
+| `builder`      | Implements solutions using available tools       | read, write, list, grep, bash          | `GeneralOutput`       |
+| `planner`      | Creates structured plans and strategies          | read, list, grep                       | `PlanOutput`          |
+| `reviewer`     | Evaluates work and provides structured feedback  | read, list, grep                       | `ReviewOutput`        |
+| `classifier`   | Classifies tasks and routes to specialists       | delegate_agent                         | `RouteOutput`         |
+| `orchestrator` | Decomposes tasks and delegates to workers        | delegate_agent, read, list, grep, bash | `OrchestrationOutput` |
 
 ## Architecture
 
@@ -180,7 +244,8 @@ Each agent produces structured JSON output:
 │   Workflow   │  ← Public facade
 │  run/route/  │
 │ orchestrate/ │
-│   parallel   │
+│ parallel/    │
+│ chain        │
 ├──────────────┤
 │    Wire      │  ← Internal composition root
 ├──────────────┤
@@ -190,10 +255,11 @@ Each agent produces structured JSON output:
 └──────────────┘
 ```
 
-The `Workflow` class composes `Wire` internally. Each method creates the appropriate agent (dynamically for classifier/orchestrator) and executes it via `StepLoop` in an isolated or shared `Runtime`.
+The `Workflow` class composes `Wire` internally. Each method creates the appropriate
+agent (dynamically for classifiers and orchestrators) and executes it via `StepLoop`
+in an isolated `Runtime`.
 
-See the [ADRs](./adrs/) for detailed architectural decisions:
+All methods share the same execution contract — `ExecutionResult<T>` — so consumers
+can handle output consistently.
 
-- [ADR-014: Workflow SDK](./adrs/014-workflow-sdk.md) — Public facade pattern
-- [ADR-015: Tool-Based Delegation](./adrs/015-tool-delegation.md) — delegate_agent tool
-- [ADR-016: Agent Output Strategies](./adrs/016-agent-output-strategies.md) — Controlled outputs
+See the [ADRs](../../../docs/adrs/) for detailed architectural decisions.

@@ -15,8 +15,19 @@ export { Workflow } from './workflow.js'
 export type {
   WorkflowConfig,
   WorkflowResult,
+  ExecutionResult,
   RouteConfig,
   OrchestrateConfig,
-  ParallelTask,
-} from './workflow.js'
+  AgentTask,
+  ChainStepResult,
+  ChainResult,
+} from './types.js'
 export { AgentName } from '@core/agent/agent_types.js'
+export type {
+  AgentOutput,
+  PlanOutput,
+  ReviewOutput,
+  GeneralOutput,
+  RouteOutput,
+  OrchestrationOutput,
+} from '@core/agent/output/types.js'
