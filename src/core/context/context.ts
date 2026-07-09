@@ -13,11 +13,11 @@ export class Context {
     private readonly eventBus: EventBus,
   ) {}
 
-  getWindow(maxTokens: number): { messages: Message[]; tokens: number[] } {
+  async getWindow(maxTokens: number): Promise<{ messages: Message[]; tokens: number[] }> {
     const msgs = this.history.messages.slice(this.segmentStart)
     const toks = this.history.messageTokens.slice(this.segmentStart)
     const beforeTokens = this.sum(toks)
-    const result = this.contextManager.trim(msgs, toks, maxTokens)
+    const result = await this.contextManager.trim(msgs, toks, maxTokens)
     const afterTokens = this.sum(result.tokens)
     if (afterTokens < beforeTokens) {
       this.eventBus.emit(EventType.CONTEXT_TRIM, { beforeTokens, afterTokens })

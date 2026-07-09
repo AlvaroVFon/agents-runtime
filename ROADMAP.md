@@ -78,6 +78,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-018: Workflow SDK Defaults — Agents Inferred from Wire (Accepted)
 - ADR-019: Delegate Output Contracts — Structured Routing and Orchestration Results (Accepted)
 - ADR-020: Parsed Output and ExecutionResult — Type-Safe SDK Results (Accepted)
+- ADR-021: Summary Context Manager — LLM-Based Context Compression (Accepted)
 
 ## Learnings
 

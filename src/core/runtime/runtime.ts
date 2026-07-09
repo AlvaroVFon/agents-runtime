@@ -239,7 +239,7 @@ export class Runtime {
   }
 
   private async executeAgent(agent: Agent, model: Model): Promise<AgentResult> {
-    const window = this.context.getWindow(model.capabilities.contextWindow)
+    const window = await this.context.getWindow(model.capabilities.contextWindow)
     const signal = this.executionContext.abortSignal
 
     this.eventBus.emit(EventType.MODEL_REQUEST, { modelId: model.modelId }, this.eventContext)

@@ -59,7 +59,7 @@ function mockAgent(name: string): Agent {
 function mockContext(): Context {
   return {
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
-    getWindow: () => ({ messages: [], tokens: [] }),
+    getWindow: async () => ({ messages: [], tokens: [] }),
   } as unknown as Context
 }
 
