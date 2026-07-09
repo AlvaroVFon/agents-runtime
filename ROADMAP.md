@@ -77,6 +77,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-017: Agent Consolidation — Reduce to Four Pre-Registered Agents (Accepted)
 - ADR-018: Workflow SDK Defaults — Agents Inferred from Wire (Accepted)
 - ADR-019: Delegate Output Contracts — Structured Routing and Orchestration Results (Accepted)
+- ADR-020: Parsed Output and ExecutionResult — Type-Safe SDK Results (Accepted)
 
 ## Learnings
 
@@ -90,12 +91,12 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                   | Detail                                                                                                                                |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | **SDK documentation**  | Document `Workflow` agents, default flows (`route`, `orchestrate`, `parallel`), output contracts, and typed `WorkflowResult` variants |
-| 2        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)                                                              |
-| 3        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.                                                        |
-| 4        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management                                                      |
+| Priority | Task                   | Detail                                                                                                                                                                                   |
+| -------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **SDK documentation**  | ✅ SDK README updated with all methods, typed results, architecture. Pending GitHub Pages / formal doc site                                                                              |
+| 2        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)                                                                                                                 |
+| 3        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.                                                                                                           |
+| 4        | **Workflow SDK v2**    | ✅ `chain()` sequential pattern, ✅ `parsed` output with type-safe access (ADR-020), ✅ types split to `types.ts`. Remaining: custom agents API, identities exposure, context management |
 
 ## Investigations
 
@@ -109,23 +110,24 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## History
 
-| Task                                | Phase        |
-| ----------------------------------- | ------------ |
-| Execution isolation by traceId      | 18           |
-| Stable sessionId + sessionsDir root | 18 (partial) |
-| Observability (Tracing + Metrics)   | 15           |
-| Plan step complexity                | 17           |
-| Runtime paths separation            | 19           |
-| Identity system (PatternLibrary)    | 16           |
-| Output Strategy Pattern             | 13           |
-| Agentic loop pipeline               | 14           |
-| Tool contract fixes                 | 12           |
-| Guardrails                          | 11           |
-| ConfigService injection             | 10           |
-| Component Docs                      | 9            |
-| Runtime + StateMachine              | 8            |
-| Agent and Execution Loop            | 7            |
-| EventBus                            | 6            |
-| History and Context Management      | 5            |
+| Task                                  | Phase        |
+| ------------------------------------- | ------------ |
+| SDK chain() + parsed output + ADR-020 | SDK v2       |
+| Execution isolation by traceId        | 18           |
+| Stable sessionId + sessionsDir root   | 18 (partial) |
+| Observability (Tracing + Metrics)     | 15           |
+| Plan step complexity                  | 17           |
+| Runtime paths separation              | 19           |
+| Identity system (PatternLibrary)      | 16           |
+| Output Strategy Pattern               | 13           |
+| Agentic loop pipeline                 | 14           |
+| Tool contract fixes                   | 12           |
+| Guardrails                            | 11           |
+| ConfigService injection               | 10           |
+| Component Docs                        | 9            |
+| Runtime + StateMachine                | 8            |
+| Agent and Execution Loop              | 7            |
+| EventBus                              | 6            |
+| History and Context Management        | 5            |
 
 _Design decisions: `docs/adrs/` · Learnings: `docs/learnings/` · Strategy: `docs/STRATEGY.md` · History: `CHANGELOG.md`_

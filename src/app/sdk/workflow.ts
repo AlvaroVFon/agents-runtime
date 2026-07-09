@@ -4,7 +4,7 @@ import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import type { Config } from '@core/config/config_interface.js'
 import type { FilePathsOptions } from '@adapters/paths/file_paths.js'
 import { SimpleAgent } from '@core/agent/simple_agent.js'
-import { OutputKind } from '@core/agent/agent_types.js'
+import { OutputKind, AgentName } from '@core/agent/agent_types.js'
 import { OutputParser } from '@core/agent/output/parser.js'
 import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
 import { DelegateAgentTool } from '@core/tool/delegate_agent_tool.js'
@@ -12,125 +12,17 @@ import { ReadFileTool } from '@adapters/tools/system/read_file_tool.js'
 import { ListDirTool } from '@adapters/tools/system/list_dir_tool.js'
 import { GrepTool } from '@adapters/tools/system/grep_tool.js'
 import { BashTool } from '@adapters/tools/system/bash_tool.js'
-import { AgentName } from '@core/agent/agent_types.js'
-
-/**
- * Configuration options for creating a {@link Workflow}.
- *
- * All fields are optional — defaults are pulled from the project's config file
- * or environment variables.
- */
-export interface WorkflowConfig {
-  /**
-   * Override the default model ID (maps to `defaultModelId` in config).
-   * @example 'gpt-4'
-   */
-  model?: string
-
-  /**
-   * Inline provider definition for quick one-off setups.
-   */
-  provider?: {
-    type: 'ollama' | 'openai'
-    model: string
-    baseUrl?: string
-    apiKey?: string
-  }
-
-  /**
-   * Reserved for multi-provider registration. Not yet implemented.
-   * @internal
-   */
-  providers?: Array<{
-    type: 'ollama' | 'openai'
-    model: string
-    baseUrl?: string
-    apiKey?: string
-  }>
-
-  /**
-   * Path to a JSON config file.
-   */
-  configPath?: string
-
-  /**
-   * Maximum loop iterations before the runtime stops.
-   * @default 25
-   */
-  maxIterations?: number
-
-  /** @internal */
-  maxParseRetries?: number
-
-  /** @internal */
-  stopOnError?: boolean
-
-  /**
-   * Override runtime data directories.
-   */
-  paths?: {
-    /** Directory for the config file (maps to `configPath` in `FilePathsOptions`). */
-    configDir?: string
-    /** Override the sessions directory. */
-    sessionsDir?: string
-    /** Override the identities directory. */
-    identitiesDir?: string
-  }
-}
-
-/**
- * Discriminated union returned by {@link Workflow.run}, {@link Workflow.route},
- * and {@link Workflow.orchestrate}.
- *
- * - `{ ok: true }` — execution completed with a result
- * - `{ ok: false }` — execution failed with an error message
- */
-export type WorkflowResult =
-  | { ok: true; output: string; stopReason: StopReason; iterations: number; durationMs: number }
-  | { ok: false; error: string }
-
-/**
- * Configuration for the {@link Workflow.route} method.
- * Defines how tasks are classified and routed to specialist agents.
- */
-export interface RouteConfig {
-  /** Agent name that classifies the task (default: 'classifier'). */
-  classifier?: AgentName
-  /** Mapping of task categories to agent names. When omitted, all registered agents are available as target routes. */
-  routes?: Record<string, AgentName>
-  /** Fallback agent when classification doesn't match any known category (default: 'explorer'). */
-  fallback?: AgentName
-  /** Optional model override for this execution. */
-  modelId?: string
-}
-
-/**
- * Configuration for the {@link Workflow.orchestrate} method.
- * Defines how tasks are decomposed and delegated to worker agents.
- */
-export interface OrchestrateConfig {
-  /** Agent name that orchestrates the workflow (default: 'orchestrator'). */
-  orchestrator?: AgentName
-  /** List of available worker agents that subtasks can be delegated to. When omitted, all registered agents are available. */
-  workers?: AgentName[]
-  /** Maximum review cycles if using a review loop (default: 3). */
-  maxReviewCycles?: number
-  /** Optional model override for this execution. */
-  modelId?: string
-}
-
-/**
- * A single task in a parallel execution group.
- * Each task runs in its own isolated Runtime instance.
- */
-export interface ParallelTask {
-  /** The agent to execute this task */
-  agentName: AgentName
-  /** The task description */
-  task: string
-  /** Optional model override */
-  modelId?: string
-}
+import type { AgentOutput, RouteOutput, OrchestrationOutput } from '@core/agent/output/types.js'
+import type {
+  WorkflowConfig,
+  WorkflowResult,
+  RouteConfig,
+  OrchestrateConfig,
+  AgentTask,
+  ChainStepResult,
+  ChainResult,
+  OutputByAgent,
+} from './types.js'
 
 /**
  * High-level entry point for executing agent tasks.
@@ -190,20 +82,30 @@ export class Workflow {
    * Creates a fresh {@link Runtime} via `Wire.createRuntime()`, runs the
    * task through `StepLoop`, and returns a {@link WorkflowResult}.
    *
+   * The return type is inferred from the agent — for example,
+   * `wf.run(AgentName.REVIEWER, …)` returns a
+   * `WorkflowResult<ReviewOutput>` so `.parsed.issues` is type-safe.
+   *
    * @param agentName - The name of the registered agent to use.
    * @param task - The natural‑language task or instruction.
    * @param modelId - Optional model ID override. When omitted the default model is used.
-   * @returns A {@link WorkflowResult} indicating success (`ok: true`) or failure (`ok: false`).
+   * @returns A {@link WorkflowResult} whose `parsed` type matches the agent's output contract.
    */
-  async run(agentName: AgentName, task: string, modelId?: string): Promise<WorkflowResult> {
+  async run<A extends AgentName>(
+    agentName: A,
+    task: string,
+    modelId?: string,
+  ): Promise<WorkflowResult<OutputByAgent[A]>> {
     try {
       const runtime = this.wire.createRuntime()
       const loop = new StepLoop(runtime)
       const result = await loop.execute(agentName, task, modelId)
+      const parsed = parseOutput<OutputByAgent[A]>(result.output)
 
       return {
         ok: true as const,
         output: result.output,
+        parsed,
         stopReason: result.stopReason,
         iterations: result.iterations,
         durationMs: result.durationMs,
@@ -286,10 +188,12 @@ export class Workflow {
       const runtime = this.wire.createRuntime([classifier])
       const loop = new StepLoop(runtime)
       const result = await loop.execute(classifierName, task, config.modelId)
+      const parsed = parseOutput<RouteOutput>(result.output)
 
       return {
         ok: true as const,
         output: result.output,
+        parsed,
         stopReason: result.stopReason,
         iterations: result.iterations,
         durationMs: result.durationMs,
@@ -369,10 +273,12 @@ export class Workflow {
       const runtime = this.wire.createRuntime([orchestrator])
       const loop = new StepLoop(runtime)
       const result = await loop.execute(orchestratorName, task, config.modelId)
+      const parsed = parseOutput<OrchestrationOutput>(result.output)
 
       return {
         ok: true as const,
         output: result.output,
+        parsed,
         stopReason: result.stopReason,
         iterations: result.iterations,
         durationMs: result.durationMs,
@@ -401,7 +307,7 @@ export class Workflow {
    * ])
    * ```
    */
-  async parallel(tasks: ParallelTask[]): Promise<WorkflowResult> {
+  async parallel(tasks: AgentTask[]): Promise<WorkflowResult> {
     if (!tasks || tasks.length === 0) {
       return { ok: false as const, error: 'parallel() requires at least one task' }
     }
@@ -451,9 +357,115 @@ export class Workflow {
     return {
       ok: true as const,
       output: combined,
+      parsed: { reasoning: combined } as AgentOutput,
       stopReason: StopReason.COMPLETED,
       iterations: succeeded.reduce((sum, r) => sum + r.iterations, 0),
       durationMs: Math.max(...succeeded.map((r) => r.durationMs)),
     }
+  }
+
+  /**
+   * Execute a sequence of steps where each step receives the output of the
+   * previous one as context.
+   *
+   * Steps run sequentially. Step 0 receives the original task as-is; step N
+   * gets a prompt that prepends the previous step's output:
+   *
+   * ```
+   * Previous step result:
+   * ---
+   * {output from step N-1}
+   * ---
+   *
+   * Continue with the next task:
+   * {task for step N}
+   * ```
+   *
+   * Fail-fast semantics: if any step throws, the chain stops and the error
+   * is returned with the failing step index.
+   *
+   * @param steps - Ordered array of steps to execute (uses the same shape as
+   *   {@link AgentTask} — `agentName`, `task`, optional `modelId`).
+   * @returns A {@link ChainResult} with every intermediate result in `steps`.
+   *
+   * @example
+   * ```ts
+   * const result = await wf.chain([
+   *   { agentName: AgentName.EXPLORER, task: 'Analyse src/' },
+   *   { agentName: AgentName.BUILDER,  task: 'Refactor based on the analysis' },
+   *   { agentName: AgentName.REVIEWER, task: 'Review the changes' },
+   * ])
+   *
+   * if (result.ok) {
+   *   for (const step of result.steps) {
+   *     console.log(`${step.agent}: ${step.output}`)
+   *   }
+   * }
+   * ```
+   */
+  async chain(steps: AgentTask[]): Promise<ChainResult> {
+    if (!steps || steps.length === 0) {
+      return { ok: false as const, step: 0, error: 'chain() requires at least one step' }
+    }
+
+    const stepResults: ChainStepResult[] = []
+    let previousOutput = ''
+
+    for (const [i, step] of steps.entries()) {
+      const task =
+        i === 0
+          ? step.task
+          : `Previous step result:\n---\n${previousOutput}\n---\n\nContinue with the next task:\n${step.task}`
+
+      try {
+        const runtime = this.wire.createRuntime()
+        const loop = new StepLoop(runtime)
+        const result = await loop.execute(step.agentName, task, step.modelId)
+        const parsed = parseOutput(result.output)
+
+        stepResults.push({
+          agent: step.agentName,
+          task: step.task,
+          output: result.output,
+          parsed,
+          stopReason: result.stopReason,
+          iterations: result.iterations,
+          durationMs: result.durationMs,
+        })
+
+        previousOutput = result.output
+      } catch (err) {
+        return {
+          ok: false as const,
+          step: i,
+          error: err instanceof Error ? err.message : String(err),
+        }
+      }
+    }
+
+    // Guaranteed non-empty — we validated steps.length > 0 at the start.
+    const lastResult = stepResults[stepResults.length - 1]!
+
+    return {
+      ok: true as const,
+      output: previousOutput,
+      parsed: lastResult.parsed,
+      steps: stepResults,
+      stopReason: lastResult.stopReason,
+      iterations: stepResults.reduce((sum, s) => sum + s.iterations, 0),
+      durationMs: stepResults.reduce((sum, s) => sum + s.durationMs, 0),
+    }
+  }
+}
+
+/**
+ * Safely parse a JSON output string back into a structured object.
+ * Falls back to a minimal `{ reasoning }` shape when parsing fails.
+ */
+function parseOutput<T extends AgentOutput = AgentOutput>(output: string): T {
+  try {
+    return JSON.parse(output) as T
+  } catch {
+    return { reasoning: output } as unknown as T
   }
 }

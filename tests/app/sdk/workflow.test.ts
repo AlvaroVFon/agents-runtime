@@ -458,3 +458,220 @@ describe('parallel()', () => {
     assert.strictEqual(capturedModelIds[2], 'claude-3')
   })
 })
+
+describe('chain()', () => {
+  it('returns error for empty steps array', async () => {
+    const wf = new Workflow()
+    const result = await wf.chain([])
+
+    assert.strictEqual(result.ok, false)
+    if (!result.ok) {
+      assert.strictEqual(result.step, 0)
+      assert.ok(result.error)
+    }
+  })
+
+  it('works with a single step', async () => {
+    mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
+
+    const wf = new Workflow()
+    const result = await wf.chain([{ agentName: AgentName.EXPLORER, task: 'analyze' }])
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      assert.strictEqual(result.steps.length, 1)
+      const step = result.steps[0]!
+      assert.strictEqual(step.agent, AgentName.EXPLORER)
+      assert.strictEqual(step.task, 'analyze')
+      assert.strictEqual(step.output, 'mock output')
+    }
+  })
+
+  it('executes multiple steps sequentially passing context', async () => {
+    let callCount = 0
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      rt.finish = (_stopReason: StopReason, _output: string) => {
+        callCount++
+        return stubRuntimeResult({ output: `step-${callCount}-result` })
+      }
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.chain([
+      { agentName: AgentName.EXPLORER, task: 'first task' },
+      { agentName: AgentName.BUILDER, task: 'second task' },
+    ])
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      assert.strictEqual(result.steps.length, 2)
+      assert.strictEqual(result.output, 'step-2-result')
+      assert.strictEqual(result.steps[0]!.output, 'step-1-result')
+      assert.strictEqual(result.steps[1]!.output, 'step-2-result')
+      assert.strictEqual(result.durationMs, 20)
+    }
+  })
+
+  it('passes previous output as context to next step', async () => {
+    let capturedTask = ''
+    let stepIndex = 0
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      stepIndex++
+      const rt = stubRuntime()
+      rt.finish = (_stopReason: StopReason, _output: string) => {
+        return stubRuntimeResult({ output: stepIndex === 1 ? 'analysis-result' : 'build-result' })
+      }
+      const origStart = rt.start
+      rt.start = (_agentName: string, task: string) => {
+        if (stepIndex === 2) capturedTask = task
+        origStart.call(rt, _agentName, task)
+      }
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.chain([
+      { agentName: AgentName.EXPLORER, task: 'analyze' },
+      { agentName: AgentName.BUILDER, task: 'build' },
+    ])
+
+    assert.strictEqual(result.ok, true)
+    assert.ok(capturedTask.includes('analysis-result'), 'should include previous output')
+    assert.ok(capturedTask.includes('build'), 'should include the step task')
+  })
+
+  it('fail-fast on step error', async () => {
+    let callCount = 0
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      callCount++
+      if (callCount === 2) {
+        throw new Error('Step 2 exploded')
+      }
+      return stubRuntime()
+    })
+
+    const wf = new Workflow()
+    const result = await wf.chain([
+      { agentName: AgentName.EXPLORER, task: 'step 1' },
+      { agentName: AgentName.BUILDER, task: 'step 2' },
+      { agentName: AgentName.REVIEWER, task: 'step 3' },
+    ])
+
+    assert.strictEqual(result.ok, false)
+    if (!result.ok) {
+      assert.strictEqual(result.step, 1)
+      assert.ok(result.error.includes('Step 2 exploded'))
+    }
+  })
+
+  it('creates independent Runtime per step', async () => {
+    const runtimes: unknown[] = []
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      runtimes.push(rt)
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.chain([
+      { agentName: AgentName.EXPLORER, task: 'task A' },
+      { agentName: AgentName.BUILDER, task: 'task B' },
+      { agentName: AgentName.REVIEWER, task: 'task C' },
+    ])
+
+    assert.strictEqual(result.ok, true)
+    assert.strictEqual(runtimes.length, 3)
+    assert.notStrictEqual(runtimes[0], runtimes[1])
+    assert.notStrictEqual(runtimes[1], runtimes[2])
+  })
+})
+
+describe('parsed output', () => {
+  it('run() returns parsed field for reviewer agent', async () => {
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      rt.finish = () => {
+        return stubRuntimeResult({
+          output: JSON.stringify({ reasoning: 'looks good', approved: true, issues: [] }),
+        })
+      }
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.run(AgentName.REVIEWER, 'review task')
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      assert.strictEqual(result.parsed.reasoning, 'looks good')
+      const review = result.parsed as unknown as Record<string, unknown>
+      assert.strictEqual(review.approved, true)
+    }
+  })
+
+  it('route() returns parsed as RouteOutput', async () => {
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      rt.finish = () => {
+        return stubRuntimeResult({
+          output: JSON.stringify({
+            reasoning: 'routing to security',
+            category: 'security',
+            targetAgent: 'reviewer',
+            task: 'audit auth',
+            result: 'done',
+          }),
+        })
+      }
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.route('audit auth', {
+      routes: { security: AgentName.REVIEWER },
+      fallback: AgentName.EXPLORER,
+    })
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      const parsed = result.parsed as unknown as Record<string, unknown>
+      assert.strictEqual(parsed.category, 'security')
+      assert.strictEqual(parsed.targetAgent, 'reviewer')
+    }
+  })
+
+  it('chain() returns parsed field on each step result', async () => {
+    const outputs = [
+      JSON.stringify({ reasoning: 'analysis done', summary: 'found issues', keyFindings: ['bug'] }),
+      JSON.stringify({ reasoning: 'build done', summary: 'refactored', keyFindings: [] }),
+    ]
+    let idx = 0
+    mock.method(Wire.prototype, 'createRuntime', () => {
+      const rt = stubRuntime()
+      rt.finish = (_stopReason: StopReason, _output: string) => {
+        const out = outputs[idx]!
+        idx++
+        return stubRuntimeResult({ output: out })
+      }
+      return rt
+    })
+
+    const wf = new Workflow()
+    const result = await wf.chain([
+      { agentName: AgentName.EXPLORER, task: 'analyze' },
+      { agentName: AgentName.BUILDER, task: 'build' },
+    ])
+
+    assert.strictEqual(result.ok, true)
+    if (result.ok) {
+      const s0 = result.steps[0]!.parsed as unknown as Record<string, unknown>
+      const s1 = result.steps[1]!.parsed as unknown as Record<string, unknown>
+      assert.strictEqual(s0.summary, 'found issues')
+      assert.strictEqual(s1.summary, 'refactored')
+      const finalParsed = result.parsed as unknown as Record<string, unknown>
+      assert.strictEqual(finalParsed.summary, 'refactored')
+    }
+  })
+})
