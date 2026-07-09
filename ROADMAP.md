@@ -90,12 +90,12 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                         | Detail                                                                                                                                          |
-| -------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | **SDK Documentation**        | Fix stale README, document all exported types (`AgentName`, `WorkflowResult`, configs), config format, output contracts, complete JSDoc on public surface |
-| 2        | **Workflow SDK v2**          | Sequential/chain pattern (`chain()`), custom agents API, expose identities in `run()`, context management controls, structured output contracts |
-| 3        | **Core Performance Study**   | Benchmark Runtime lifecycle, ContextManager strategies (sliding window, summary, relevance), memory footprint, I/O and serialization bottlenecks |
-| 4        | **SDK Stabilization**        | Clean `exports` map, CI-ready build pipeline, security audit (surface area, `allowedTargets` in `run()`, rate limiting), integration tests, npm publish |
+| Priority | Task                       | Detail                                                                                                                                                    |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **SDK Documentation**      | Fix stale README, document all exported types (`AgentName`, `WorkflowResult`, configs), config format, output contracts, complete JSDoc on public surface |
+| 2        | **Workflow SDK v2**        | Sequential/chain pattern (`chain()`), custom agents API, expose identities in `run()`, context management controls, structured output contracts           |
+| 3        | **Core Performance Study** | Benchmark Runtime lifecycle, ContextManager strategies (sliding window, summary, relevance), memory footprint, I/O and serialization bottlenecks          |
+| 4        | **SDK Stabilization**      | Clean `exports` map, CI-ready build pipeline, security audit (surface area, `allowedTargets` in `run()`, rate limiting), integration tests, npm publish   |
 
 ## Investigations
 
