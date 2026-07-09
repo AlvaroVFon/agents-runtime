@@ -6,6 +6,7 @@ export enum ToolName {
   GREP = 'grep',
   ASSUME_IDENTITY = 'assume_identity',
   LOAD_IDENTITY_SECTION = 'load_identity_section',
+  DELEGATE_AGENT = 'delegate_agent',
 }
 
 export enum ToolDescription {

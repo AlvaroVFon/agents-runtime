@@ -1,5 +1,5 @@
 import { OutputKind } from '@core/agent/agent_types.js'
-import type { AgentResult } from '@core/agent/agent_output_types.js'
+import type { AgentResult } from '@core/agent/output/types.js'
 import type { Model } from '@core/model/model_interface.js'
 import type { Message } from '@core/types/message_types.js'
 import type { Tool } from '@core/tool/tool_interface.js'
