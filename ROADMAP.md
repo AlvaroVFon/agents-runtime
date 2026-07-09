@@ -2,7 +2,7 @@
 
 Agent runtime built from scratch in TypeScript/Node.js to learn the fundamentals of Agent Engineering.
 
-**State**: Phases 0-19 complete | **Estimate**: ~25-27 sessions
+**State**: Phases 0-19 complete | **Frontier**: SDK documentation → SDK v2 → Core performance → Stabilization
 
 ## Stack
 
@@ -90,22 +90,19 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                   | Detail                                                                                                                                |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | **SDK documentation**  | Document `Workflow` agents, default flows (`route`, `orchestrate`, `parallel`), output contracts, and typed `WorkflowResult` variants |
-| 2        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)                                                              |
-| 3        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.                                                        |
-| 4        | **Workflow SDK v2**    | Custom agents, sequential/chain pattern, identities exposure, context management                                                      |
+| Priority | Task                         | Detail                                                                                                                                          |
+| -------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **SDK Documentation**        | Fix stale README, document all exported types (`AgentName`, `WorkflowResult`, configs), config format, output contracts, complete JSDoc on public surface |
+| 2        | **Workflow SDK v2**          | Sequential/chain pattern (`chain()`), custom agents API, expose identities in `run()`, context management controls, structured output contracts |
+| 3        | **Core Performance Study**   | Benchmark Runtime lifecycle, ContextManager strategies (sliding window, summary, relevance), memory footprint, I/O and serialization bottlenecks |
+| 4        | **SDK Stabilization**        | Clean `exports` map, CI-ready build pipeline, security audit (surface area, `allowedTargets` in `run()`, rate limiting), integration tests, npm publish |
 
 ## Investigations
 
-- **ContextManager strategies**: sliding window, summary, relevance, role-aware
 - **Identity system evolution**: auto-inject into system prompt or pipeline (ADR-006)
 - **Cache evolution**: checkpointing + resume, LLM response cache (ADR-003)
-- **Library/SDK embeddability**: `exports` map, build pipeline, stable public surface. See CHANGELOG.
-- **Open orphan events**: `MODEL_ERROR` (low priority, no consumer).
-- **OTel exporter for the Tracer port**: future adapter for external observability backend.
-- **SDK formal documentation**: GitHub Pages, Docusaurus or VitePress site with API reference (from JSDoc), guides, and examples.
+- **Open orphan events**: `MODEL_ERROR` (low priority, no consumer)
+- **OTel exporter for the Tracer port**: future adapter for external observability backend
 
 ## History
 
