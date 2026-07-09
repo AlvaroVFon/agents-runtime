@@ -2,6 +2,47 @@
 
 Session-level history of completed work. For forward-looking roadmap, see `ROADMAP.md`.
 
+## Structured delegation — ROUTE/ORCHESTRATION output strategies + permission matrix
+
+Added dedicated output strategies for classifier (`OutputKind.ROUTE`) and
+orchestrator (`OutputKind.ORCHESTRATION`) with structured contracts, and
+scoped the `DelegateAgentTool` with a `allowedTargets` permission matrix.
+
+### ROUTE and ORCHESTRATION output strategies
+
+- `OutputKind.ROUTE` → `RouteOutputStrategy` — validates `category`,
+  `targetAgent`, `task`, `result`. Classifier now uses this (was `GENERAL`).
+- `OutputKind.ORCHESTRATION` → `OrchestrationOutputStrategy` — validates
+  `objective`, `subtaskResults[]`, `finalSummary`. Orchestrator now uses
+  this (was `GENERAL`).
+- `RouteOutput` and `OrchestrationOutput` types added to `types.ts`.
+- `ADR-019` created documenting the structured routing contracts.
+- `ADR-016` corrected with `ORCHESTRATION` naming and field alignment.
+
+### Delegation permission matrix
+
+- `DelegateAgentTool` constructor accepts optional `allowedTargets: AgentName[]`.
+  When non-empty, `execute()` validates the target is in the list; empty = unrestricted.
+- `Workflow.route()` scopes the classifier's delegate tool to configured
+  routes and fallback agents.
+- `Workflow.orchestrate()` scopes the orchestrator's delegate tool to
+  configured workers.
+
+### Files touched
+
+`src/core/agent/agent_types.ts`, `src/core/agent/output/types.ts`,
+`src/core/agent/output/registry.ts`,
+`src/core/agent/output/strategies/route_output_strategy.ts` (new),
+`src/core/agent/output/strategies/orchestration_output_strategy.ts` (new),
+`src/core/tool/delegate_agent_tool.ts`, `src/app/sdk/workflow.ts`,
+`docs/adrs/016-agent-output-strategies.md`,
+`docs/adrs/019-delegate-output-contracts.md` (new),
+plus 4 test files.
+
+### Test count
+
+639 (was 628). 11 new tests: route/orchestration output parsing + allowedTargets validation.
+
 ## SDK refinements — Agent consolidation, type safety, workflow defaults
 
 Consolidated the agent set from 5 to 4 pre-registered agents, removed dead
