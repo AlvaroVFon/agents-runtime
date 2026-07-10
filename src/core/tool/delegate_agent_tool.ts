@@ -1,14 +1,19 @@
 import type { Tool } from './tool_interface.js'
-import type { ToolParameters, ToolResult } from './types.js'
+import type { ToolParameters, ToolResult, ValidationResult } from './types.js'
 import type { RuntimeFactory } from './runtime_factory_interface.js'
-import { ToolName } from './tool_types.js'
+import { ToolDescription, ToolName } from './tool_types.js'
 import { StepLoop } from '@core/loop/step_loop.js'
 import { AgentName } from '@core/agent/agent_types.js'
 
+interface DelegateAgentArgs {
+  agentName: string
+  task: string
+  context: string
+}
+
 export class DelegateAgentTool implements Tool {
   readonly name = ToolName.DELEGATE_AGENT
-  readonly description =
-    "Delegate a subtask to a specialist agent. Use this when a task requires a different agent's expertise. The target agent will execute the task and return results."
+  readonly description = ToolDescription.DELEGATE_AGENT
   readonly parameters: ToolParameters = {
     properties: {
       agentName: {
@@ -33,6 +38,37 @@ export class DelegateAgentTool implements Tool {
     private readonly allowedTargets: AgentName[] = [],
   ) {}
 
+  parse(args: Record<string, unknown>): ValidationResult<DelegateAgentArgs> {
+    const agentName = args['agentName']
+    const task = args['task']
+    const context = args['context']
+
+    if (typeof agentName !== 'string' || agentName.length === 0) {
+      return { ok: false, error: '"agentName" must be a non-empty string' }
+    }
+    if (typeof task !== 'string' || task.length === 0) {
+      return { ok: false, error: '"task" must be a non-empty string' }
+    }
+
+    return {
+      ok: true,
+      args: { agentName, task, context: typeof context === 'string' ? context : '' },
+    }
+  }
+
+  safe(args: DelegateAgentArgs): ValidationResult<DelegateAgentArgs> {
+    if (
+      this.allowedTargets.length > 0 &&
+      !this.allowedTargets.includes(args.agentName as AgentName)
+    ) {
+      return {
+        ok: false,
+        error: `Agent '${args.agentName}' is not in the allowed delegation targets`,
+      }
+    }
+    return { ok: true, args }
+  }
+
   async execute(
     args: Record<string, unknown>,
     toolCallId: string,
@@ -42,27 +78,22 @@ export class DelegateAgentTool implements Tool {
       return { toolCallId, output: 'Error: Tool execution was aborted' }
     }
 
-    const agentName = args['agentName']
-    const task = args['task']
-
-    if (typeof agentName !== 'string' || agentName.length === 0) {
-      return { toolCallId, output: 'Error: "agentName" must be a non-empty string' }
+    const parsed = this.parse(args)
+    if (!parsed.ok) {
+      return { toolCallId, output: `Error: ${parsed.error}` }
     }
-    if (typeof task !== 'string' || task.length === 0) {
-      return { toolCallId, output: 'Error: "task" must be a non-empty string' }
+    const safe = this.safe(parsed.args)
+    if (!safe.ok) {
+      return { toolCallId, output: `Error: ${safe.error}` }
     }
+    return this.run(safe.args, toolCallId)
+  }
 
-    if (this.allowedTargets.length > 0 && !this.allowedTargets.includes(agentName as AgentName)) {
-      return {
-        toolCallId,
-        output: `Error: Agent '${agentName}' is not in the allowed delegation targets`,
-      }
-    }
-
+  private async run(args: DelegateAgentArgs, toolCallId: string): Promise<ToolResult> {
     try {
       const runtime = this.runtimeFactory.createRuntime()
       const loop = new StepLoop(runtime)
-      const result = await loop.execute(agentName, task)
+      const result = await loop.execute(args.agentName, args.task)
 
       return { toolCallId, output: result.output }
     } catch (err) {

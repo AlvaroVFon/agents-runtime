@@ -17,7 +17,7 @@ We needed a delegation mechanism that lets agents autonomously invoke other agen
 
 ## Decision
 
-We introduce a `delegate_agent` tool that any agent can call to invoke another agent in an isolated Runtime execution. The tool:
+We introduce a `delegate_agent` tool that routing agents can call to invoke another agent in an isolated Runtime execution. The tool:
 
 1. Receives `agentName`, `task`, and optional `context`
 2. Creates a fresh `Runtime` via `Wire.createRuntime()` with a new `ExecutionContext` (new `traceId`)
@@ -27,11 +27,29 @@ We introduce a `delegate_agent` tool that any agent can call to invoke another a
 ### Tool contract
 
 ```typescript
+interface DelegateAgentArgs {
+  agentName: string
+  task: string
+  context: string
+}
+
 class DelegateAgentTool implements Tool {
-  readonly name = 'delegate_agent'
-  readonly description = 'Delegate a subtask to a specialist agent'
+  readonly name = ToolName.DELEGATE_AGENT
+  readonly description = ToolDescription.DELEGATE_AGENT
+
+  constructor(
+    private readonly runtimeFactory: RuntimeFactory,
+    private readonly allowedTargets: AgentName[],
+  ) {}
+
+  parse(args: Record<string, unknown>): ValidationResult<DelegateAgentArgs>
+  safe(args: DelegateAgentArgs): ValidationResult<DelegateAgentArgs>
 
   async execute(args, toolCallId, signal?): Promise<ToolResult> {
+    // parse → safe → run pipeline
+  }
+
+  private async run(args: DelegateAgentArgs, toolCallId): Promise<ToolResult> {
     const runtime = this.runtimeFactory.createRuntime()
     const loop = new StepLoop(runtime)
     const result = await loop.execute(args.agentName, args.task)
@@ -40,9 +58,42 @@ class DelegateAgentTool implements Tool {
 }
 ```
 
+### Allowed targets guard
+
+The constructor accepts an `allowedTargets` array. When non-empty, `safe()` rejects delegation to any agent name not in the list. This provides a secondary defence layer beyond per-agent tool registration:
+
+```typescript
+// Wire composition root
+tools.register(
+  new DelegateAgentTool(this, [
+    AgentName.CLASSIFIER,
+    AgentName.ORCHESTRATOR,
+    AgentName.PLANNER,
+    AgentName.BUILDER,
+    AgentName.EXPLORER,
+    AgentName.REVIEWER,
+  ]),
+)
+```
+
+Every registered agent is a valid target so the classifier/orchestrator can delegate to any worker.
+
 ### Agent scoping
 
-The tool is only registered for agents that need it — `classifier` and `orchestrator`. Worker agents (explorer, builder, reviewer, planner) never receive the tool, providing a natural recursion guard.
+The tool is only registered for agents that need it — `classifier` and `orchestrator`. Worker agents (explorer, builder, reviewer, planner) never receive the tool, providing a natural recursion guard. This is enforced at the `AgentsWire` composition level:
+
+| Agent        | Has delegate_agent | Can be delegated to |
+| ------------ | :----------------: | :-----------------: |
+| CLASSIFIER   |         ✅         |         ✅          |
+| ORCHESTRATOR |         ✅         |         ✅          |
+| PLANNER      |         ❌         |         ✅          |
+| BUILDER      |         ❌         |         ✅          |
+| EXPLORER     |         ❌         |         ✅          |
+| REVIEWER     |         ❌         |         ✅          |
+
+### Pipeline: parse → safe → run
+
+The tool follows the same internal pipeline as other tools in the codebase. `parse()` coerces `Record<string, unknown>` into typed `DelegateAgentArgs` (applying the `context` default), `safe()` checks `allowedTargets`, and `run()` performs the actual I/O. This keeps `execute()` uniform across all tools and makes `parse()` and `safe()` testable in isolation.
 
 ### Runtime isolation
 
@@ -66,6 +117,7 @@ Each delegation creates a new `Runtime` via `Wire.createRuntime()`. The new Runt
 - Overhead of creating a new Runtime per delegation (acceptable for LLM-bound workloads where model calls dominate latency)
 - Tool availability depends on correct per-agent registration — a misconfigured agent could leak the tool to workers
 - Shared `providers`/`agents` instances mean provider config changes affect all delegations
+- `allowedTargets` must be kept in sync with the agent roster — adding a new agent requires updating both `AgentsWire` and the delegate tool's target list
 
 ## Alternatives Considered
 
@@ -84,10 +136,12 @@ Rejected: Adds an event-driven complexity layer. The tool pattern is synchronous
 ## Revert
 
 - Remove `DelegateAgentTool` class
-- Remove `DELEGATE_AGENT` from `ToolName` enum
+- Remove `DELEGATE_AGENT` from `ToolName` and `ToolDescription` enums
 - Remove `createRuntime()` from Wire (or keep it for parallel execution)
+- Remove `DELEGATE_AGENT` from classifier and orchestrator tool lists in `AgentsWire`
 - Classifier and orchestrator agents lose the ability to delegate
 
 ## Changelog
 
+- 2026-07-10: Refined with `allowedTargets` guard, `parse/safe/run` pipeline, and explicit agent-to-tool mapping table
 - 2026-07-08: Initial draft and acceptance
