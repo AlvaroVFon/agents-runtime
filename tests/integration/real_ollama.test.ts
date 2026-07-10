@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Wire } from '@/wire/wire.js'
 import { EventType } from '@core/events/types.js'
+import { PlanBuildReviewLoop } from '@core/loop/plan_build_review_loop.js'
 
 const ENABLED = process.env['E2E_REAL_OLLAMA'] === '1'
 const OLLAMA_MODEL = process.env['E2E_OLLAMA_MODEL']
@@ -38,9 +39,10 @@ describe('Real Ollama E2E smoke test (opt-in)', () => {
     { skip: !ENABLED },
     async () => {
       const wire = new Wire()
+      const runtime = wire.createRuntime()
       const sessionId = wire.sessionId
 
-      const loop = wire.createPipelineLoop()
+      const loop = new PlanBuildReviewLoop(runtime, wire.eventBus, 3)
       const result = await loop.execute('planner', TASK, OLLAMA_MODEL)
 
       const eventsPath = join(rootDir, 'sessions', `events`, `${sessionId}.jsonl`)

@@ -26,14 +26,6 @@ describe('Wire (top-level bootstrap)', () => {
     assert.ok(wire.config)
   })
 
-  it('createLoop() returns a StepLoop instance with an execute method', () => {
-    const wire = new Wire()
-    const loop = wire.createLoop()
-
-    assert.ok(loop)
-    assert.strictEqual(typeof loop.execute, 'function')
-  })
-
   it('honors a custom configPath when provided', () => {
     const wire = new Wire({ configPath: join(rootDir, 'missing.json') })
     assert.ok(wire.config)
