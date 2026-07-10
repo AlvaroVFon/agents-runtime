@@ -6,11 +6,11 @@ import type { RuntimeFactory } from '@core/tool/runtime_factory_interface.js'
 import type { Runtime } from '@core/runtime/runtime.js'
 import type { RuntimeResult } from '@core/runtime/runtime_interfaces.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'
-import { ToolName } from '@core/tool/tool_types.js'
+import { ToolName, ToolDescription } from '@core/tool/tool_types.js'
 import { ToolsWire } from '@/wire/tools_wire.js'
 import type { Tool } from '@core/tool/tool_interface.js'
+import type { Agent } from '@core/agent/agent_interface.js'
 import { AgentsWire } from '@/wire/agents_wire.js'
-import { ToolDescription } from '@core/tool/tool_types.js'
 import { AgentName } from '@core/agent/agent_types.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
@@ -197,9 +197,8 @@ describe('DelegateAgentTool', () => {
   })
 })
 
-describe('DelegateAgentTool — agent wiring guard', () => {
-  it('is NOT registered for explorer, builder, planner, reviewer, or general agents', () => {
-    // Build identity tools stubs that the AgentsWire needs
+describe('DelegateAgentTool — agent wiring', () => {
+  function buildWiredAgents(): Agent[] {
     const identityToolStub: Tool = {
       name: ToolName.ASSUME_IDENTITY,
       description: ToolDescription.ASSUME_IDENTITY,
@@ -217,15 +216,52 @@ describe('DelegateAgentTool — agent wiring guard', () => {
       },
     }
 
-    // Use ToolsWire for base tools, then add identity stubs
-    const tools = new ToolsWire([identityToolStub, loadIdentitySectionStub]).initialize()
-    const agents = new AgentsWire(tools).initialize()
+    const registry = new ToolsWire([identityToolStub, loadIdentitySectionStub]).initialize()
+    const mockFactory: RuntimeFactory = {
+      createRuntime: () => {
+        throw new Error('not used in this test')
+      },
+    }
+    registry.register(
+      new DelegateAgentTool(mockFactory, [
+        AgentName.CLASSIFIER,
+        AgentName.ORCHESTRATOR,
+        AgentName.PLANNER,
+        AgentName.BUILDER,
+        AgentName.EXPLORER,
+        AgentName.REVIEWER,
+      ]),
+    )
+    return new AgentsWire(registry).initialize()
+  }
 
-    for (const agent of agents) {
-      const toolNames = agent.tools.map((t) => t.name)
+  it('is registered for classifier and orchestrator', () => {
+    const agents = buildWiredAgents()
+
+    for (const name of [AgentName.CLASSIFIER, AgentName.ORCHESTRATOR]) {
+      const agent = agents.find((a) => a.name === name)
+      assert.ok(agent, `${name} agent must exist`)
       assert.ok(
-        !toolNames.includes(ToolName.DELEGATE_AGENT),
-        `Agent '${agent.name}' should NOT have delegate_agent tool`,
+        agent.tools.some((t) => t.name === ToolName.DELEGATE_AGENT),
+        `${name} should have delegate_agent`,
+      )
+    }
+  })
+
+  it('is NOT registered for worker agents (planner, builder, explorer, reviewer)', () => {
+    const agents = buildWiredAgents()
+
+    for (const name of [
+      AgentName.PLANNER,
+      AgentName.BUILDER,
+      AgentName.EXPLORER,
+      AgentName.REVIEWER,
+    ]) {
+      const agent = agents.find((a) => a.name === name)
+      assert.ok(agent, `${name} agent must exist`)
+      assert.ok(
+        !agent.tools.some((t) => t.name === ToolName.DELEGATE_AGENT),
+        `${name} should NOT have delegate_agent`,
       )
     }
   })

@@ -50,9 +50,9 @@ Validated by `OrchestrationOutputStrategy`: `objective` and `finalSummary` are r
 
 ### Registration
 
-Both strategies are registered in `OutputStrategiesRegistry` alongside the existing `PLAN`, `REVIEW`, and `GENERAL` strategies. The `Workflow.route()` and `Workflow.orchestrate()` methods in `src/app/sdk/workflow.ts` pass `OutputKind.ROUTE` and `OutputKind.ORCHESTRATION` respectively when constructing their ad-hoc agents.
+Both strategies are registered in `OutputStrategiesRegistry` alongside the existing `PLAN`, `REVIEW`, and `GENERAL` strategies.
 
-The `AGENT_OUTPUT_KIND` mapping in `agent_types.ts` is updated so that `CLASSIFIER → OutputKind.ROUTE` and `ORCHESTRATOR → OutputKind.ORCHESTRATION`.
+The `AGENT_OUTPUT_KIND` mapping in `agent_types.ts` maps `CLASSIFIER → OutputKind.ROUTE` and `ORCHESTRATOR → OutputKind.ORCHESTRATION`. Both agents are pre-registered in `AgentsWire` with their specialized output kinds and the `delegate_agent` tool. The SDK's `Workflow.route()` and `Workflow.orchestrate()` methods no longer construct ad-hoc agents — they use the registered instances directly and prepend the route/worker context to the task string.
 
 ## Consequences
 
@@ -84,11 +84,12 @@ Rejected: Optional fields defeat the purpose of validation. Consumers cannot rel
 
 - Remove `ROUTE` and `ORCHESTRATION` from `OutputKind` enum
 - Remove `RouteOutput` and `OrchestrationOutput` types from `types.ts`
-- Delete `RouteOutputStrategy` and `OrchestrationOutputStrategy`
+- Delete `RouteOutputStrategy` and `OrchestrateOutputStrategy`
 - Remove their registration from `OutputStrategiesRegistry`
-- Revert `Workflow.route()` and `Workflow.orchestrate()` back to `OutputKind.GENERAL`
+- Remove CLASSIFIER and ORCHESTRATOR from `AgentsWire`
 - Revert `AGENT_OUTPUT_KIND[CLASSIFIER]` and `AGENT_OUTPUT_KIND[ORCHESTRATOR]` to `OutputKind.GENERAL`
 
 ## Changelog
 
+- 2026-07-10: Updated registration — agents are now pre-registered in `AgentsWire`; SDK uses them directly instead of constructing ad-hoc agents
 - 2026-07-09: Initial draft and acceptance
