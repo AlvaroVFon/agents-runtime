@@ -3,15 +3,7 @@ import { StepLoop } from '@core/loop/step_loop.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import type { Config } from '@core/config/config_interface.js'
 import type { FilePathsOptions } from '@adapters/paths/file_paths.js'
-import { SimpleAgent } from '@core/agent/simple_agent.js'
-import { OutputKind, AgentName } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output/parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
-import { DelegateAgentTool } from '@core/tool/delegate_agent_tool.js'
-import { ReadFileTool } from '@adapters/tools/system/read_file_tool.js'
-import { ListDirTool } from '@adapters/tools/system/list_dir_tool.js'
-import { GrepTool } from '@adapters/tools/system/grep_tool.js'
-import { BashTool } from '@adapters/tools/system/bash_tool.js'
+import { AgentName } from '@core/agent/agent_types.js'
 import type { AgentOutput, RouteOutput, OrchestrationOutput } from '@core/agent/output/types.js'
 import type {
   WorkflowConfig,
@@ -121,8 +113,9 @@ export class Workflow {
   /**
    * Classifies a task and routes it to the appropriate specialist agent.
    *
-   * Uses a classifier agent (runtime-created) with delegate_agent tool to
-   * analyze the task and dispatch it to the matching agent defined in routes.
+   * Uses the registered CLASSIFIER agent to analyze the task and dispatch it
+   * to the matching agent defined in routes. The available routes and fallback
+   * are included in the task prompt.
    *
    * @param task - The task to classify and route.
    * @param config - Route configuration with classifier, routes mapping, and fallback.
@@ -152,42 +145,23 @@ export class Workflow {
     }
 
     const classifierName = config.classifier ?? AgentName.CLASSIFIER
-
     const formattedRoutes = Object.entries(routes)
       .map(([category, agent]) => `"${category}" → ${agent}`)
       .join('\n')
 
-    const system = [
-      'You are a classifier agent that analyzes tasks and routes them to the most appropriate specialist agent.',
-      '',
+    const taskWithRoutes = [
       'Available routes:',
       formattedRoutes,
       '',
-      `If the task doesn't clearly match any route, use delegate_agent to delegate to the fallback agent: ${fallback}`,
+      `If the task doesn't clearly match any route, delegate to the fallback agent: ${fallback}.`,
       '',
-      'When you have classified the task, call the delegate_agent tool with:',
-      '- agentName: the target agent name',
-      '- task: the original task to delegate',
+      `Task: ${task}`,
     ].join('\n')
 
     try {
-      const outputStrategies = new OutputStrategiesRegistry()
-      const outputParser = new OutputParser(outputStrategies)
-      const allowedTargets = [...new Set([...Object.values(routes), fallback])] as AgentName[]
-      const delegateTool = new DelegateAgentTool(this.wire, allowedTargets)
-
-      const classifier = new SimpleAgent(
-        classifierName,
-        system,
-        'Task classifier agent that routes tasks to specialist agents',
-        [delegateTool],
-        OutputKind.ROUTE,
-        outputParser,
-      )
-
-      const runtime = this.wire.createRuntime([classifier])
+      const runtime = this.wire.createRuntime()
       const loop = new StepLoop(runtime)
-      const result = await loop.execute(classifierName, task, config.modelId)
+      const result = await loop.execute(classifierName, taskWithRoutes, config.modelId)
       const parsed = parseOutput<RouteOutput>(result.output)
 
       return {
@@ -209,10 +183,9 @@ export class Workflow {
   /**
    * Decomposes a complex task into subtasks and delegates them to worker agents.
    *
-   * Uses an orchestrator agent (runtime-created) with delegate_agent tool to
-   * plan, delegate, and synthesize results from specialist workers. The
-   * orchestrator also has access to system tools (read_file, list_dir, grep,
-   * bash) for planning and exploration.
+   * Uses the registered ORCHESTRATOR agent to plan, delegate, and synthesize
+   * results from specialist workers. The available workers are included in the
+   * task prompt so the orchestrator knows which agents to delegate to.
    *
    * @param task - The complex task to orchestrate across workers.
    * @param config - Orchestrate configuration with orchestrator agent and workers list.
@@ -238,41 +211,22 @@ export class Workflow {
     }
 
     const orchestratorName = config.orchestrator ?? AgentName.ORCHESTRATOR
-
     const formattedWorkers = workers.map((w) => `- ${w}`).join('\n')
 
-    const system = [
-      'You are an orchestrator agent that breaks complex tasks into subtasks and delegates them to specialist agents.',
-      '',
+    const taskWithWorkers = [
       'Available workers:',
       formattedWorkers,
       '',
-      'For each subtask:',
-      '1. Decide which worker is best suited',
-      "2. Call delegate_agent with the subtask and that worker's name",
-      '3. Wait for the result',
-      '4. Proceed to the next subtask',
-      '',
+      'For each subtask, call delegate_agent with the subtask and the most suitable worker.',
       'After all subtasks are complete, synthesize the results into a final output.',
+      '',
+      `Task: ${task}`,
     ].join('\n')
 
     try {
-      const outputStrategies = new OutputStrategiesRegistry()
-      const outputParser = new OutputParser(outputStrategies)
-      const delegateTool = new DelegateAgentTool(this.wire, workers)
-
-      const orchestrator = new SimpleAgent(
-        orchestratorName,
-        system,
-        'Orchestrator agent that plans and coordinates multi-step workflows',
-        [delegateTool, new ReadFileTool(), new ListDirTool(), new GrepTool(), new BashTool()],
-        OutputKind.ORCHESTRATION,
-        outputParser,
-      )
-
-      const runtime = this.wire.createRuntime([orchestrator])
+      const runtime = this.wire.createRuntime()
       const loop = new StepLoop(runtime)
-      const result = await loop.execute(orchestratorName, task, config.modelId)
+      const result = await loop.execute(orchestratorName, taskWithWorkers, config.modelId)
       const parsed = parseOutput<OrchestrationOutput>(result.output)
 
       return {

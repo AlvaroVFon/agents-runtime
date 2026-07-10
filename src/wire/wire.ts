@@ -17,6 +17,7 @@ import { SessionWire } from '@/wire/session_wire.js'
 import { HistoryWire } from '@/wire/history_wire.js'
 import { IdentitiesWire } from '@/wire/identities_wire.js'
 import { DelegateAgentTool } from '@core/tool/delegate_agent_tool.js'
+import { AgentName } from '@core/agent/agent_types.js'
 import type { EventBus } from '@core/events/event_bus_interface.js'
 import type { RuntimeFactory } from '@core/tool/runtime_factory_interface.js'
 import type { Agent } from '@core/agent/agent_interface.js'
@@ -71,9 +72,15 @@ export class Wire implements RuntimeFactory {
       identityContext,
     } = new IdentitiesWire(this.config, this.paths).initialize()
     const tools = new ToolsWire(identityTools).initialize()
+    tools.register(
+      new DelegateAgentTool(this, [
+        AgentName.PLANNER,
+        AgentName.BUILDER,
+        AgentName.EXPLORER,
+        AgentName.REVIEWER,
+      ]),
+    )
     const providers = new ProvidersWire(this.config).initialize()
-
-    tools.register(new DelegateAgentTool(this))
 
     const agents = new AgentsWire(tools, catalog, identityContext).initialize()
     const logger = new ConsoleLogger('eventbus')

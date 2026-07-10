@@ -16,11 +16,11 @@ app/
 
 The CLI provides three commands:
 
-| Command | Purpose |
-|---------|---------|
-| `run` | Execute a one-shot task with a single agent (default) |
-| `pipeline` | Run the plan → build → review pipeline |
-| `inspect` | Post-mortem session inspection (events, metrics) |
+| Command    | Purpose                                               |
+| ---------- | ----------------------------------------------------- |
+| `run`      | Execute a one-shot task with a single agent (default) |
+| `pipeline` | Run the plan → build → review pipeline                |
+| `inspect`  | Post-mortem session inspection (events, metrics)      |
 
 See [`cli/README.md`](cli/README.md) for full CLI documentation,
 environment variables, command signatures, and path resolution rules.

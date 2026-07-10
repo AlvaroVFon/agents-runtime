@@ -19,4 +19,5 @@ export enum ToolDescription {
   PUSH_IDENTITY = "Push a reasoning identity onto the stack. The identity becomes active and its reasoning frameworks are injected into the system prompt. Call with {name: '<identity>'} to push. Call with {} to list available identities.",
   POP_IDENTITY = 'Pop the active reasoning identity from the stack. Returns to the previous identity, or to base reasoning if none remain.',
   LOAD_IDENTITY_SECTION = "Load a specific section of an identity (e.g. 'principles', 'anti-patterns', 'examples'). Returns the markdown content of all files in that section. Use this to dive deeper into the assumed identity when a specific problem maps to that section.",
+  DELEGATE_AGENT = "Delegate a subtask to a specialist agent. Use this when a task requires a different agent's expertise. The target agent will execute the task and return results.",
 }

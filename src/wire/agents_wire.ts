@@ -24,25 +24,55 @@ export class AgentsWire {
   initialize(): Agent[] {
     return this.agents
       .register(
+        this.createAgent(
+          AgentName.CLASSIFIER,
+          AgentSystem.CLASSIFIER,
+          AgentDescription.CLASSIFIER,
+          [
+            this.tools.get(ToolName.DELEGATE_AGENT),
+            this.tools.get(ToolName.PUSH_IDENTITY),
+            this.tools.get(ToolName.POP_IDENTITY),
+            this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
+            this.tools.get(ToolName.READ_FILE),
+            this.tools.get(ToolName.LIST_DIR),
+            this.tools.get(ToolName.GREP),
+          ],
+        ),
+      )
+      .register(
+        this.createAgent(
+          AgentName.ORCHESTRATOR,
+          AgentSystem.ORCHESTRATOR,
+          AgentDescription.ORCHESTRATOR,
+          [
+            this.tools.get(ToolName.DELEGATE_AGENT),
+            this.tools.get(ToolName.POP_IDENTITY),
+            this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
+            this.tools.get(ToolName.READ_FILE),
+            this.tools.get(ToolName.LIST_DIR),
+            this.tools.get(ToolName.GREP),
+          ],
+        ),
+      )
+      .register(
         this.createAgent(AgentName.PLANNER, AgentSystem.PLANNER, AgentDescription.PLANNER, [
-          this.tools.get(ToolName.READ_FILE),
-          this.tools.get(ToolName.LIST_DIR),
-          this.tools.get(ToolName.GREP),
           this.tools.get(ToolName.PUSH_IDENTITY),
           this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
+          this.tools.get(ToolName.READ_FILE),
+          this.tools.get(ToolName.LIST_DIR),
+          this.tools.get(ToolName.GREP),
         ]),
       )
       .register(
         this.createAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, [
+          this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
           this.tools.get(ToolName.WRITE_FILE),
           this.tools.get(ToolName.BASH),
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.GREP),
           this.tools.get(ToolName.LIST_DIR),
-          this.tools.get(ToolName.PUSH_IDENTITY),
-          this.tools.get(ToolName.POP_IDENTITY),
-          this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
       .register(

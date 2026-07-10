@@ -34,11 +34,11 @@ The schema is JSON-typed — every `identity.json` is validated at startup
 
 ## Seed identities
 
-| Identity | Role affinity | Purpose |
-|----------|--------------|---------|
-| `senior-debugger` | builder | Hypothesis-driven isolation and root cause analysis |
-| `system-architect` | builder, planner | Tradeoff analysis and structural decision-making |
-| `security-reviewer` | reviewer | Threat modeling and vulnerability assessment |
+| Identity            | Role affinity    | Purpose                                             |
+| ------------------- | ---------------- | --------------------------------------------------- |
+| `senior-debugger`   | builder          | Hypothesis-driven isolation and root cause analysis |
+| `system-architect`  | builder, planner | Tradeoff analysis and structural decision-making    |
+| `security-reviewer` | reviewer         | Threat modeling and vulnerability assessment        |
 
 ## Authoring a new identity
 

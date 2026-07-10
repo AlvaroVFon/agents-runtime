@@ -6,8 +6,6 @@ import { Wire } from '@/wire/wire.js'
 import { Runtime } from '@core/runtime/runtime.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'
 import type { RuntimeResult } from '@core/runtime/runtime_interfaces.js'
-import type { Tool } from '@core/tool/tool_interface.js'
-import type { Agent } from '@core/agent/agent_interface.js'
 import { AgentName } from '@core/agent/agent_types.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
@@ -159,7 +157,7 @@ describe('Workflow', () => {
       }
     })
 
-    it('passes task context to the runtime', async () => {
+    it('passes task context to the runtime with route info prepended', async () => {
       let capturedTask = ''
       mock.method(Wire.prototype, 'createRuntime', () => {
         const rt = stubRuntime()
@@ -177,7 +175,9 @@ describe('Workflow', () => {
         fallback: AgentName.EXPLORER,
       })
 
-      assert.strictEqual(capturedTask, 'my-test-context-task')
+      assert.ok(capturedTask.includes('Available routes:'))
+      assert.ok(capturedTask.includes('"feature" → builder'))
+      assert.ok(capturedTask.includes('my-test-context-task'))
     })
 
     it('uses classifier agent name from config', async () => {
@@ -324,31 +324,6 @@ describe('Workflow', () => {
       if (!result.ok) {
         assert.ok(result.error.includes('Orchestrate execution failed'))
       }
-    })
-
-    it('creates orchestrator with delegate_agent and system tools', async () => {
-      let capturedTools: Tool[] = []
-      mock.method(Wire.prototype, 'createRuntime', function (_extraAgents?: Agent[]) {
-        if (_extraAgents && _extraAgents.length > 0) {
-          const agent = _extraAgents[0]
-          if (agent) {
-            capturedTools = agent.tools
-          }
-        }
-        return stubRuntime()
-      })
-
-      const wf = new Workflow()
-      await wf.orchestrate('task', {
-        workers: [AgentName.EXPLORER, AgentName.BUILDER],
-      })
-
-      const toolNames = capturedTools.map((t) => t.name)
-      assert.ok(toolNames.includes('delegate_agent'), 'should have delegate_agent tool')
-      assert.ok(toolNames.includes('read_file'), 'should have read_file tool')
-      assert.ok(toolNames.includes('list_dir'), 'should have list_dir tool')
-      assert.ok(toolNames.includes('grep'), 'should have grep tool')
-      assert.ok(toolNames.includes('bash'), 'should have bash tool')
     })
   })
 })
