@@ -36,8 +36,12 @@ export class DelegateAgentTool implements Tool {
   async execute(
     args: Record<string, unknown>,
     toolCallId: string,
-    _signal?: AbortSignal,
+    signal?: AbortSignal,
   ): Promise<ToolResult> {
+    if (signal?.aborted) {
+      return { toolCallId, output: 'Error: Tool execution was aborted' }
+    }
+
     const agentName = args['agentName']
     const task = args['task']
 
