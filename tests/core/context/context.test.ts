@@ -23,25 +23,25 @@ class InMemoryHistory implements History {
 }
 
 describe('Context', () => {
-  it('getWindow returns trimmed messages', () => {
+  it('getWindow returns trimmed messages', async () => {
     const history = new InMemoryHistory()
     history.add({ role: Role.USER, content: 'a' }, 10)
     history.add({ role: Role.USER, content: 'b' }, 20)
     const ctx = new Context(history, new SlidingWindowContextManager(), makeEventBus())
 
-    const window = ctx.getWindow(25)
+    const window = await ctx.getWindow(25)
 
     assert.strictEqual(window.messages.length, 1)
     assert.strictEqual(window.messages[0]!.content, 'b')
   })
 
-  it('getWindow returns all messages when under budget', () => {
+  it('getWindow returns all messages when under budget', async () => {
     const history = new InMemoryHistory()
     history.add({ role: Role.USER, content: 'a' }, 5)
     history.add({ role: Role.USER, content: 'b' }, 5)
     const ctx = new Context(history, new SlidingWindowContextManager(), makeEventBus())
 
-    const window = ctx.getWindow(100)
+    const window = await ctx.getWindow(100)
 
     assert.strictEqual(window.messages.length, 2)
   })

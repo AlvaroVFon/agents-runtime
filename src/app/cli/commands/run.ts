@@ -2,6 +2,7 @@ import { Command } from 'commander'
 import { AgentName } from '@core/agent/agent_types.js'
 import { Wire } from '@/wire/wire.js'
 import { ResultFormatter } from '@/app/cli/formatters.js'
+import { StepLoop } from '@core/loop/step_loop.js'
 
 const DEFAULT_TASK =
   'Review src/ for code smells and anti-patterns. ' +
@@ -28,6 +29,7 @@ export class RunCommand {
     options: Record<string, unknown>,
   ): Promise<void> {
     const wire = new Wire()
+    const runtime = wire.createRuntime()
 
     const agent = this.resolveAgent(options['agent'] as string | undefined)
     const model =
@@ -36,7 +38,7 @@ export class RunCommand {
       wire.config.get('defaultModelId')
     const task = taskArg ?? process.env['TASK'] ?? DEFAULT_TASK
 
-    const loop = wire.createLoop()
+    const loop = new StepLoop(runtime)
     process.stdout.write(this.formatter.runHeader(agent, model, task))
 
     const result = await loop.execute(agent, task, model)

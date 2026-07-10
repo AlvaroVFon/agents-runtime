@@ -64,7 +64,7 @@ function makeAgent(name: string): Agent {
 function makeContext(): Context {
   return {
     contextManager: { trim: () => ({ messages: [], tokens: [] }) },
-    getWindow: () => ({ messages: [], tokens: [] }),
+    getWindow: async () => ({ messages: [], tokens: [] }),
   } as unknown as Context
 }
 

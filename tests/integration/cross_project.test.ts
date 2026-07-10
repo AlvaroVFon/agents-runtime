@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { Wire } from '@/wire/wire.js'
+import { StepLoop } from '@core/loop/step_loop.js'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..')
 
@@ -79,8 +80,9 @@ describe('Cross-project execution (CLI launched from outside the package repo)',
   it('does not write any runtime file inside the foreign project', () => {
     process.chdir(foreignDir)
     const wire = new Wire()
+    const runtime = wire.createRuntime()
 
-    wire.createLoop()
+    new StepLoop(runtime)
 
     const foreignEntries = readdirSync(foreignDir)
     assert.deepStrictEqual(

@@ -7,6 +7,7 @@ export enum ToolName {
   PUSH_IDENTITY = 'push_identity',
   POP_IDENTITY = 'pop_identity',
   LOAD_IDENTITY_SECTION = 'load_identity_section',
+  DELEGATE_AGENT = 'delegate_agent',
 }
 
 export enum ToolDescription {

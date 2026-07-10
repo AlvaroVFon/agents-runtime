@@ -73,7 +73,15 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-011: Tracing and Metrics — Bus-Addons, Not Bus-Replacements (Accepted)
 - ADR-012: Stable sessionId and unified sessionsDir root (Accepted)
 - ADR-013: Agent Result — Hide parse complexity from Runtime (Accepted)
-- ADR-015: Identity Ownership — Agent-Level Stack with Wire-Level Wiring (Accepted)
+- ADR-014: Workflow SDK — Public Facade over Internal Wire (Accepted)
+- ADR-015: Tool-Based Agent Delegation — delegate_agent Tool (Accepted)
+- ADR-016: Agent Output Strategies — Controlled Predictable Outputs (Accepted)
+- ADR-017: Agent Consolidation — Reduce to Four Pre-Registered Agents (Accepted)
+- ADR-018: Workflow SDK Defaults — Agents Inferred from Wire (Accepted)
+- ADR-019: Delegate Output Contracts — Structured Routing and Orchestration Results (Accepted)
+- ADR-020: Parsed Output and ExecutionResult — Type-Safe SDK Results (Accepted)
+- ADR-021: Summary Context Manager — LLM-Based Context Compression (Accepted)
+- ADR-022: Identity Ownership — Agent-Level Stack with Wire-Level Wiring (Accepted)
 
 ## Learnings
 
@@ -87,10 +95,12 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 
 ## Next
 
-| Priority | Task                   | Detail                                                                                |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------- |
-| 1        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Wire`, `RuntimeConfig`, types) |
-| 2        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.        |
+| Priority | Task                   | Detail                                                                                                                                                                                   |
+| -------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | **SDK documentation**  | ✅ SDK README updated with all methods, typed results, architecture. Pending GitHub Pages / formal doc site                                                                              |
+| 2        | **SDK embeddability**  | `exports` map, build pipeline, stable public surface (`Workflow`, types)                                                                                                                 |
+| 3        | **Phase 18 follow-up** | Accept optional `sessionId` in `WireConfig`. `Wire.replaySession(id)` factory.                                                                                                           |
+| 4        | **Workflow SDK v2**    | ✅ `chain()` sequential pattern, ✅ `parsed` output with type-safe access (ADR-020), ✅ types split to `types.ts`. Remaining: custom agents API, identities exposure, context management |
 
 ## Investigations
 
@@ -99,27 +109,29 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - **Library/SDK embeddability**: `exports` map, build pipeline, stable public surface. See CHANGELOG.
 - **Open orphan events**: `MODEL_ERROR` (low priority, no consumer).
 - **OTel exporter for the Tracer port**: future adapter for external observability backend.
+- **SDK formal documentation**: GitHub Pages, Docusaurus or VitePress site with API reference (from JSDoc), guides, and examples.
 
 ## History
 
-| Task                                 | Phase        |
-| ------------------------------------ | ------------ |
-| ADR-015 — Agent-owned identity stack | 16           |
-| Execution isolation by traceId       | 18           |
-| Stable sessionId + sessionsDir root  | 18 (partial) |
-| Observability (Tracing + Metrics)    | 15           |
-| Plan step complexity                 | 17           |
-| Runtime paths separation             | 19           |
-| Identity system (PatternLibrary)     | 16           |
-| Output Strategy Pattern              | 13           |
-| Agentic loop pipeline                | 14           |
-| Tool contract fixes                  | 12           |
-| Guardrails                           | 11           |
-| ConfigService injection              | 10           |
-| Component Docs                       | 9            |
-| Runtime + StateMachine               | 8            |
-| Agent and Execution Loop             | 7            |
-| EventBus                             | 6            |
-| History and Context Management       | 5            |
+| Task                                  | Phase        |
+| ------------------------------------- | ------------ |
+| SDK chain() + parsed output + ADR-020 | SDK v2       |
+| Execution isolation by traceId        | 18           |
+| Stable sessionId + sessionsDir root   | 18 (partial) |
+| Observability (Tracing + Metrics)     | 15           |
+| Plan step complexity                  | 17           |
+| Runtime paths separation              | 19           |
+| Identity system (PatternLibrary)      | 16           |
+| Output Strategy Pattern               | 13           |
+| Agentic loop pipeline                 | 14           |
+| Tool contract fixes                   | 12           |
+| Guardrails                            | 11           |
+| ConfigService injection               | 10           |
+| Component Docs                        | 9            |
+| Runtime + StateMachine                | 8            |
+| Agent and Execution Loop              | 7            |
+| EventBus                              | 6            |
+| History and Context Management        | 5            |
+| ADR-015 — Agent-owned identity stack  | 16           |
 
 _Design decisions: `docs/adrs/` · Learnings: `docs/learnings/` · Strategy: `docs/STRATEGY.md` · History: `CHANGELOG.md`_

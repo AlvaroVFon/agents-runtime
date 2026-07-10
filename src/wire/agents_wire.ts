@@ -2,10 +2,10 @@ import { SimpleAgent } from '@core/agent/simple_agent.js'
 import type { Agent } from '@core/agent/agent_interface.js'
 import { AgentDescription, AgentName, AgentSystem } from '@core/agent/agent_types.js'
 import { AGENT_OUTPUT_KIND } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
+import { OutputParser } from '@core/agent/output/parser.js'
+import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
 import { AgentsRegistry } from '@core/agent/agents_registry.js'
-import { SystemPromptBuilder } from '@core/agent/system_prompt.builder.js'
+import { SystemPromptBuilder } from '@core/agent/system/builder.js'
 import { ToolName } from '@core/tool/tool_types.js'
 import type { ToolRegistry } from '@core/tool/tool_registry.js'
 import { IdentityContext } from '@core/identities/identity_context.js'
@@ -38,6 +38,8 @@ export class AgentsWire {
           this.tools.get(ToolName.WRITE_FILE),
           this.tools.get(ToolName.BASH),
           this.tools.get(ToolName.READ_FILE),
+          this.tools.get(ToolName.GREP),
+          this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.PUSH_IDENTITY),
           this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
@@ -48,18 +50,6 @@ export class AgentsWire {
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.PUSH_IDENTITY),
-          this.tools.get(ToolName.POP_IDENTITY),
-          this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
-        ]),
-      )
-      .register(
-        this.createAgent(AgentName.GENERAL, AgentSystem.GENERAL, AgentDescription.GENERAL, [
-          this.tools.get(ToolName.READ_FILE),
-          this.tools.get(ToolName.WRITE_FILE),
-          this.tools.get(ToolName.LIST_DIR),
-          this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.BASH),
           this.tools.get(ToolName.PUSH_IDENTITY),
           this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),

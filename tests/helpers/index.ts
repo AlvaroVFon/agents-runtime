@@ -1,7 +1,7 @@
 import type { Agent } from '@core/agent/agent_interface.js'
 import { OutputKind } from '@core/agent/agent_types.js'
-import { OutputParser } from '@core/agent/output_parser.js'
-import { OutputStrategiesRegistry } from '@core/agent/output_strategies_registry.js'
+import { OutputParser } from '@core/agent/output/parser.js'
+import { OutputStrategiesRegistry } from '@core/agent/output/registry.js'
 import type { Context } from '@core/context/context.js'
 import type { EventBus } from '@core/events/event_bus_interface.js'
 import type { History } from '@core/history/history_interface.js'
@@ -76,9 +76,12 @@ export function makeAgent(
 export function makeContext(history: History, eventBus: EventBus): Context {
   return {
     contextManager: {
-      trim: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
+      trim: async (_msgs: Message[], _tokens: number[], _max: number) => ({
+        messages: history.messages.slice() as Message[],
+        tokens: [],
+      }),
     },
-    getWindow: () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
+    getWindow: async () => ({ messages: history.messages.slice() as Message[], tokens: [] }),
     eventBus,
   } as unknown as Context
 }

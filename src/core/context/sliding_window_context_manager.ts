@@ -4,11 +4,11 @@ import type { ContextManager } from '@core/context/context_manager.js'
 type Entry = { msg: Message; tokens: number }
 
 export class SlidingWindowContextManager implements ContextManager {
-  trim(
+  async trim(
     messages: readonly Message[],
     tokens: readonly number[],
     maxTokens: number,
-  ): { messages: Message[]; tokens: number[] } {
+  ): Promise<{ messages: Message[]; tokens: number[] }> {
     if (messages.length === 0) return { messages: [], tokens: [] }
     if (tokens.length !== messages.length) {
       throw new Error('messages and tokens arrays must have the same length')

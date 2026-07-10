@@ -45,8 +45,12 @@ export class PushIdentityTool implements Tool {
   async execute(
     args: Record<string, unknown>,
     toolCallId: string,
-    _signal?: AbortSignal,
+    signal?: AbortSignal,
   ): Promise<ToolResult> {
+    if (signal?.aborted) {
+      return { toolCallId, output: 'Error: Tool execution was aborted' }
+    }
+
     const parsed = this.parse(args)
     if (!parsed.ok) {
       return { toolCallId, output: `Error: ${parsed.error}` }

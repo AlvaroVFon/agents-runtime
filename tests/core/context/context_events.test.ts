@@ -47,28 +47,28 @@ describe('Context CONTEXT_TRIM event', () => {
     emitted = []
   })
 
-  it('does NOT emit CONTEXT_TRIM when the context has no messages', () => {
+  it('does NOT emit CONTEXT_TRIM when the context has no messages', async () => {
     const bus = makeCapturingEventBus()
     const context = new Context(history, new SlidingWindowContextManager(), bus)
 
-    context.getWindow(1000)
+    await context.getWindow(1000)
 
     assert.deepStrictEqual(emitted, [])
   })
 
-  it('does NOT emit CONTEXT_TRIM when no trim is needed (budget is large enough)', () => {
+  it('does NOT emit CONTEXT_TRIM when no trim is needed (budget is large enough)', async () => {
     const bus = makeCapturingEventBus()
     const context = new Context(history, new SlidingWindowContextManager(), bus)
 
     history.add(userMsg('hello', 5).msg, 5)
     history.add(userMsg('world', 5).msg, 5)
 
-    context.getWindow(1000)
+    await context.getWindow(1000)
 
     assert.deepStrictEqual(emitted, [], 'no trim should mean no event')
   })
 
-  it('emits CONTEXT_TRIM when the trim actually reduces tokens', () => {
+  it('emits CONTEXT_TRIM when the trim actually reduces tokens', async () => {
     const bus = makeCapturingEventBus()
     const context = new Context(history, new SlidingWindowContextManager(), bus)
 
@@ -76,7 +76,7 @@ describe('Context CONTEXT_TRIM event', () => {
       history.add(userMsg(`msg-${i}`, 100).msg, 100)
     }
 
-    context.getWindow(500)
+    await context.getWindow(500)
 
     const trimEvent = emitted.find((e) => e.type === EventType.CONTEXT_TRIM)
     assert.ok(trimEvent, 'CONTEXT_TRIM should be emitted when tokens are reduced')
@@ -86,7 +86,7 @@ describe('Context CONTEXT_TRIM event', () => {
     assert.ok(payload.afterTokens <= 500, 'after should fit within budget')
   })
 
-  it('emits CONTEXT_TRIM with correct before/after', () => {
+  it('emits CONTEXT_TRIM with correct before/after', async () => {
     const bus = makeCapturingEventBus()
     const context = new Context(history, new SlidingWindowContextManager(), bus)
 
@@ -94,7 +94,7 @@ describe('Context CONTEXT_TRIM event', () => {
       history.add(userMsg(`msg-${i}`, 100).msg, 100)
     }
 
-    context.getWindow(2000)
+    await context.getWindow(2000)
     const trimEvent = emitted.find((e) => e.type === EventType.CONTEXT_TRIM)
     assert.ok(trimEvent)
     const payload = trimEvent.payload as { beforeTokens: number; afterTokens: number }
@@ -103,7 +103,7 @@ describe('Context CONTEXT_TRIM event', () => {
     assert.ok(payload.afterTokens < payload.beforeTokens, 'after should be less than before')
   })
 
-  it('trims correctly even when the EventBus does not capture (silent bus is fine)', () => {
+  it('trims correctly even when the EventBus does not capture (silent bus is fine)', async () => {
     const bus = makeEventBus()
     const context = new Context(history, new SlidingWindowContextManager(), bus)
 
@@ -111,12 +111,12 @@ describe('Context CONTEXT_TRIM event', () => {
       history.add(userMsg(`msg-${i}`, 100).msg, 100)
     }
 
-    const result = context.getWindow(500)
+    const result = await context.getWindow(500)
     assert.ok(result.messages.length > 0, 'trim should still happen')
     assert.ok(result.tokens.length > 0, 'trim should still return tokens')
   })
 
-  it('keeps the system message even when trim happens', () => {
+  it('keeps the system message even when trim happens', async () => {
     const bus = makeCapturingEventBus()
     const context = new Context(history, new SlidingWindowContextManager(), bus)
 
@@ -125,7 +125,7 @@ describe('Context CONTEXT_TRIM event', () => {
       history.add(userMsg(`msg-${i}`, 100).msg, 100)
     }
 
-    const result = context.getWindow(500)
+    const result = await context.getWindow(500)
     const systemMsgs = result.messages.filter((m) => m.role === Role.SYSTEM)
     assert.deepStrictEqual(systemMsgs.length, 1, 'system message should be preserved')
     assert.deepStrictEqual(systemMsgs[0]?.content, 'system prompt')

@@ -5,5 +5,5 @@ export interface ContextManager {
     messages: readonly Message[],
     tokens: readonly number[],
     maxTokens: number,
-  ): { messages: Message[]; tokens: number[] }
+  ): Promise<{ messages: Message[]; tokens: number[] }>
 }

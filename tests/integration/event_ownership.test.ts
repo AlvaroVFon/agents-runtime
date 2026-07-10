@@ -132,7 +132,7 @@ function makeContext(history: History, eventBus: EventBus): Context {
     contextManager: {
       trim: () => ({ messages: [...history.messages], tokens: [] }),
     },
-    getWindow: () => ({ messages: [...history.messages], tokens: [] }),
+    getWindow: async () => ({ messages: [...history.messages], tokens: [] }),
     eventBus,
   } as unknown as Context
 }
