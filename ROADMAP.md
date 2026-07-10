@@ -57,6 +57,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | OutputParser        | PlanOutput, ReviewOutput types. System prompt forces JSON. Parser validates.                           |
 | PatternLibrary      | Library of reasoning profiles (Identities). See ADR-006                                                |
 | RuntimePaths        | Separates "package home" (config, identities, sessions, logs) from "project target" (cwd). See ADR-009 |
+| IdentityContext     | Runtime identity stack with dynamic system prompt injection. See ADR-015                               |
 
 ## ADRs
 
@@ -64,7 +65,8 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-002: Provider Adapters Use Official SDKs (Accepted)
 - ADR-003: Tool Result Cache for Read-Only Tools (Proposed)
 - ADR-005: Tool Contract — Minimal Interface, Self-Contained Tool (Accepted)
-- ADR-006: Identities — Swappable Reasoning Profiles (Accepted)
+- ADR-006: Identities — Swappable Reasoning Profiles (Superseded by ADR-014)
+- ADR-014: Identity Stack — Pushdown Identities with Dynamic System Prompt Injection (Superseded by ADR-015)
 - ADR-007: Output Strategy — Polymorphic Validation via Strategy (Accepted)
 - ADR-009: Runtime Home and Project Target — Separated Path Resolution (Accepted)
 - ADR-010: Event Ownership — Strict Per-Layer Emission Matrix (Accepted)
@@ -79,6 +81,7 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 - ADR-019: Delegate Output Contracts — Structured Routing and Orchestration Results (Accepted)
 - ADR-020: Parsed Output and ExecutionResult — Type-Safe SDK Results (Accepted)
 - ADR-021: Summary Context Manager — LLM-Based Context Compression (Accepted)
+- ADR-022: Identity Ownership — Agent-Level Stack with Wire-Level Wiring (Accepted)
 
 ## Learnings
 
@@ -102,7 +105,6 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 ## Investigations
 
 - **ContextManager strategies**: sliding window, summary, relevance, role-aware
-- **Identity system evolution**: auto-inject into system prompt or pipeline (ADR-006)
 - **Cache evolution**: checkpointing + resume, LLM response cache (ADR-003)
 - **Library/SDK embeddability**: `exports` map, build pipeline, stable public surface. See CHANGELOG.
 - **Open orphan events**: `MODEL_ERROR` (low priority, no consumer).
@@ -130,5 +132,6 @@ TypeScript 6.x (strict) · Node.js 26+ · Ollama/OpenAI-compatible · Node test 
 | Agent and Execution Loop              | 7            |
 | EventBus                              | 6            |
 | History and Context Management        | 5            |
+| ADR-015 — Agent-owned identity stack  | 16           |
 
 _Design decisions: `docs/adrs/` · Learnings: `docs/learnings/` · Strategy: `docs/STRATEGY.md` · History: `CHANGELOG.md`_

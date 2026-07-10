@@ -12,6 +12,7 @@ import type { Tool } from '@core/tool/tool_interface.js'
 import type { Agent } from '@core/agent/agent_interface.js'
 import { AgentsWire } from '@/wire/agents_wire.js'
 import { AgentName } from '@core/agent/agent_types.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
   return {
@@ -199,9 +200,17 @@ describe('DelegateAgentTool', () => {
 
 describe('DelegateAgentTool — agent wiring', () => {
   function buildWiredAgents(): Agent[] {
-    const identityToolStub: Tool = {
-      name: ToolName.ASSUME_IDENTITY,
-      description: ToolDescription.ASSUME_IDENTITY,
+    const pushIdentityStub: Tool = {
+      name: ToolName.PUSH_IDENTITY,
+      description: ToolDescription.PUSH_IDENTITY,
+      parameters: { properties: {} },
+      async execute(_args: Record<string, unknown>, toolCallId: string) {
+        return { toolCallId, output: '' }
+      },
+    }
+    const popIdentityStub: Tool = {
+      name: ToolName.POP_IDENTITY,
+      description: ToolDescription.POP_IDENTITY,
       parameters: { properties: {} },
       async execute(_args: Record<string, unknown>, toolCallId: string) {
         return { toolCallId, output: '' }
@@ -216,7 +225,11 @@ describe('DelegateAgentTool — agent wiring', () => {
       },
     }
 
-    const registry = new ToolsWire([identityToolStub, loadIdentitySectionStub]).initialize()
+    const registry = new ToolsWire([
+      pushIdentityStub,
+      popIdentityStub,
+      loadIdentitySectionStub,
+    ]).initialize()
     const mockFactory: RuntimeFactory = {
       createRuntime: () => {
         throw new Error('not used in this test')
@@ -232,7 +245,7 @@ describe('DelegateAgentTool — agent wiring', () => {
         AgentName.REVIEWER,
       ]),
     )
-    return new AgentsWire(registry).initialize()
+    return new AgentsWire(registry, '', new IdentityContext()).initialize()
   }
 
   it('is registered for classifier and orchestrator', () => {

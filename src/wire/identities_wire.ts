@@ -2,16 +2,19 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Tool } from '@core/tool/tool_interface.js'
 import type { RuntimePaths } from '@core/paths/runtime_paths_interface.js'
-import { AssumeIdentityTool } from '@core/tool/assume_identity_tool.js'
+import { PushIdentityTool } from '@core/tool/push_identity_tool.js'
+import { PopIdentityTool } from '@core/tool/pop_identity_tool.js'
 import { LoadIdentitySectionTool } from '@core/tool/load_identity_section_tool.js'
 import { FileIdentityRegistry } from '@adapters/identities/file_identity_registry.js'
 import type { IdentityRegistry } from '@core/identities/identity_registry_interface.js'
 import type { ConfigService } from '@core/config/config_interface.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 
 export interface IdentitiesArtifacts {
   registry: IdentityRegistry
   tools: Tool[]
   catalog: string
+  identityContext: IdentityContext
 }
 
 export class IdentitiesWire {
@@ -25,9 +28,14 @@ export class IdentitiesWire {
     const identitiesDir =
       configured && configured !== this.paths.identitiesDir ? configured : this.paths.identitiesDir
     const registry = new FileIdentityRegistry(identitiesDir)
-    const tools: Tool[] = [new AssumeIdentityTool(registry), new LoadIdentitySectionTool(registry)]
+    const context = new IdentityContext()
+    const tools: Tool[] = [
+      new PushIdentityTool(registry, context),
+      new PopIdentityTool(context),
+      new LoadIdentitySectionTool(registry),
+    ]
     const catalog = this.buildCatalogSync(identitiesDir)
-    return { registry, tools, catalog }
+    return { registry, tools, catalog, identityContext: context }
   }
 
   private buildCatalogSync(identitiesDir: string): string {
@@ -62,8 +70,8 @@ export class IdentitiesWire {
     if (entries.length === 0) return ''
 
     return (
-      '\n\nYou have access to specialized reasoning identities via `assume_identity`. ' +
-      'When a task matches a domain, assume the relevant identity:\n' +
+      '\n\nYou have access to specialized reasoning identities via `push_identity`. ' +
+      'When a task matches a domain, push the relevant identity:\n' +
       entries.join('\n')
     )
   }

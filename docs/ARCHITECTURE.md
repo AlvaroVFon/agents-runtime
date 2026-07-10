@@ -206,7 +206,7 @@ flowchart TB
     subgraph Bootstrap
         Wire[IdentitiesWire]
         Reg[FileIdentityRegistry]
-        Tools[assume_identity<br/>load_identity_section]
+        IC[IdentityContext]
         Cat[buildCatalogSync]
     end
 
@@ -221,18 +221,23 @@ flowchart TB
     end
 
     Wire --> Reg
+    Wire --> IC
     Reg --> FS
     Wire --> Cat
-    Wire --> Tools
     Cat -->|taglines| Sys
-    Tools -->|available to| Agent
 
-    Agent -->|call assume_identity| Tools
-    Tools -->|load profile| Reg
+    Agent -->|call push_identity{name}| Push[push_identity]
+    Push -->|load profile| Reg
+    Push -->|push onto| IC
     Reg -->|identity.json + section list| Agent
+    IC -->|active identity| Agent
 
-    Agent -->|call load_identity_section| Tools
-    Tools -->|load section| Reg
+    Agent -->|call pop_identity| Pop[pop_identity]
+    Pop -->|pop from| IC
+    IC -->|reverted stack| Agent
+
+    Agent -->|call load_identity_section{name,section}| LIS[load_identity_section]
+    LIS -->|load section| Reg
     Reg -->|markdown content| Agent
 ```
 

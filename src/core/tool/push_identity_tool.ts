@@ -2,25 +2,29 @@ import type { Tool } from '@core/tool/tool_interface.js'
 import type { ToolParameters, ToolResult, ValidationResult } from '@core/tool/types.js'
 import { ToolDescription, ToolName } from '@core/tool/tool_types.js'
 import type { IdentityRegistry } from '@core/identities/identity_registry_interface.js'
+import type { IdentityContext } from '@core/identities/identity_context.js'
 
-type AssumeIdentityArgs = { mode: 'catalog' } | { mode: 'profile'; name: string }
+type PushIdentityArgs = { mode: 'catalog' } | { mode: 'profile'; name: string }
 
-export class AssumeIdentityTool implements Tool {
-  readonly name = ToolName.ASSUME_IDENTITY
-  readonly description = ToolDescription.ASSUME_IDENTITY
+export class PushIdentityTool implements Tool {
+  readonly name = ToolName.PUSH_IDENTITY
+  readonly description = ToolDescription.PUSH_IDENTITY
   readonly parameters: ToolParameters = {
     properties: {
       name: {
         type: 'string',
         description:
-          "Name of the identity to assume (e.g. 'senior-debugger'). Omit to list available identities.",
+          "Name of the identity to push (e.g. 'senior-debugger'). Omit to list available identities.",
       },
     },
   }
 
-  constructor(private readonly registry: IdentityRegistry) {}
+  constructor(
+    private readonly registry: IdentityRegistry,
+    private readonly context: IdentityContext,
+  ) {}
 
-  parse(args: Record<string, unknown>): ValidationResult<AssumeIdentityArgs> {
+  parse(args: Record<string, unknown>): ValidationResult<PushIdentityArgs> {
     const name = args['name']
     if (name === undefined) {
       return { ok: true, args: { mode: 'catalog' } }
@@ -34,7 +38,7 @@ export class AssumeIdentityTool implements Tool {
     return { ok: true, args: { mode: 'profile', name } }
   }
 
-  safe(args: AssumeIdentityArgs): ValidationResult<AssumeIdentityArgs> {
+  safe(args: PushIdentityArgs): ValidationResult<PushIdentityArgs> {
     return { ok: true, args }
   }
 
@@ -58,10 +62,12 @@ export class AssumeIdentityTool implements Tool {
     return this.run(safe.args, toolCallId)
   }
 
-  private async run(args: AssumeIdentityArgs, toolCallId: string): Promise<ToolResult> {
+  private async run(args: PushIdentityArgs, toolCallId: string): Promise<ToolResult> {
     try {
       const output =
-        args.mode === 'catalog' ? await this.formatCatalog() : await this.formatProfile(args.name)
+        args.mode === 'catalog'
+          ? await this.formatCatalog()
+          : await this.pushAndFormatProfile(args.name)
       return { toolCallId, output }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
@@ -86,23 +92,22 @@ export class AssumeIdentityTool implements Tool {
       '',
       ...entries,
       '',
-      '→ Call `assume_identity` with name="<one of the above>" to load a profile.',
+      '→ Call `push_identity` with name="<one of the above>" to push a profile onto the stack.',
     ].join('\n')
   }
 
-  private async formatProfile(name: string): Promise<string> {
+  private async pushAndFormatProfile(name: string): Promise<string> {
     const manifest = await this.registry.get(name)
     const sections = await this.registry.listSections(name)
 
-    const lines: string[] = [
-      `# Identity: ${manifest.name}`,
-      '',
-      `> ${manifest.tagline}`,
-      '',
-      `**Description**: ${manifest.description}`,
-      `**Role affinity**: ${manifest.roleAffinity.join(', ')}`,
-      '',
-    ]
+    this.context.push({
+      name: manifest.name,
+      tagline: manifest.tagline,
+      description: manifest.description,
+      roleAffinity: manifest.roleAffinity,
+    })
+
+    const lines: string[] = [`✓ Pushed **${manifest.name}** — ${manifest.tagline}`, '']
 
     if (sections.length > 0) {
       lines.push('## Available sections', '')

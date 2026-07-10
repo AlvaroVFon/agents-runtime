@@ -9,6 +9,7 @@ import { DefaultConfigService } from '@adapters/config/config_service.js'
 import { FilePaths } from '@adapters/paths/file_paths.js'
 import { AgentName } from '@core/agent/agent_types.js'
 import { ToolName } from '@core/tool/tool_types.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 import type { RuntimeFactory } from '@core/tool/runtime_factory_interface.js'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -46,7 +47,8 @@ describe('AgentsWire (composition root path)', () => {
   })
 
   it('registers all six agents', () => {
-    const wire = new AgentsWire(tools)
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
     const agents = wire.initialize()
 
     const names = agents.map((a) => a.name).sort()
@@ -62,7 +64,8 @@ describe('AgentsWire (composition root path)', () => {
 
   it('appends the identity catalog to each agent system prompt when provided', () => {
     const catalog = '\n\n[CATALOG-MARKER] You have identities.'
-    const wire = new AgentsWire(tools, catalog)
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, catalog, identityContext)
     const agents = wire.initialize()
 
     for (const agent of agents) {
@@ -74,41 +77,45 @@ describe('AgentsWire (composition root path)', () => {
   })
 
   it('gives the builder agent full access (read, write, list, grep, bash)', () => {
-    const wire = new AgentsWire(tools)
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
     const agents = wire.initialize()
     const builder = agents.find((a) => a.name === AgentName.BUILDER)
     assert.ok(builder, 'builder agent must exist')
 
     const toolNames = builder.tools.map((t) => t.name).sort()
     assert.deepStrictEqual(toolNames, [
-      ToolName.ASSUME_IDENTITY,
       ToolName.BASH,
       ToolName.GREP,
       ToolName.LIST_DIR,
       ToolName.LOAD_IDENTITY_SECTION,
+      ToolName.PUSH_IDENTITY,
       ToolName.READ_FILE,
       ToolName.WRITE_FILE,
     ])
   })
 
   it('scopes the reviewer agent to read-only tools (no write/bash)', () => {
-    const wire = new AgentsWire(tools)
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
     const agents = wire.initialize()
     const reviewer = agents.find((a) => a.name === AgentName.REVIEWER)
     assert.ok(reviewer, 'reviewer agent must exist')
 
     const toolNames = reviewer.tools.map((t) => t.name).sort()
     assert.deepStrictEqual(toolNames, [
-      ToolName.ASSUME_IDENTITY,
       ToolName.GREP,
       ToolName.LIST_DIR,
       ToolName.LOAD_IDENTITY_SECTION,
+      ToolName.POP_IDENTITY,
+      ToolName.PUSH_IDENTITY,
       ToolName.READ_FILE,
     ])
   })
 
   it('gives classifier and orchestrator the delegate_agent tool', () => {
-    const wire = new AgentsWire(tools)
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
     const agents = wire.initialize()
 
     for (const name of [AgentName.CLASSIFIER, AgentName.ORCHESTRATOR]) {
@@ -122,7 +129,8 @@ describe('AgentsWire (composition root path)', () => {
   })
 
   it('excludes delegate_agent from worker agents (planner, builder, explorer, reviewer)', () => {
-    const wire = new AgentsWire(tools)
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
     const agents = wire.initialize()
 
     for (const name of [
@@ -140,20 +148,78 @@ describe('AgentsWire (composition root path)', () => {
     }
   })
 
-  it('attaches identity tools to every agent (assume_identity + load_identity_section)', () => {
-    const wire = new AgentsWire(tools)
+  it('gives classifier and orchestrator the delegate_agent tool', () => {
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
     const agents = wire.initialize()
+
+    for (const name of [AgentName.CLASSIFIER, AgentName.ORCHESTRATOR]) {
+      const agent = agents.find((a) => a.name === name)
+      assert.ok(agent, `${name} agent must exist`)
+      assert.ok(
+        agent.tools.some((t) => t.name === ToolName.DELEGATE_AGENT),
+        `${name} should have delegate_agent`,
+      )
+    }
+  })
+
+  it('excludes delegate_agent from worker agents (planner, builder, explorer, reviewer)', () => {
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
+    const agents = wire.initialize()
+
+    for (const name of [
+      AgentName.PLANNER,
+      AgentName.BUILDER,
+      AgentName.EXPLORER,
+      AgentName.REVIEWER,
+    ]) {
+      const agent = agents.find((a) => a.name === name)
+      assert.ok(agent, `${name} agent must exist`)
+      assert.ok(
+        !agent.tools.some((t) => t.name === ToolName.DELEGATE_AGENT),
+        `${name} should NOT have delegate_agent`,
+      )
+    }
+  })
+
+  it('attaches identity tools to agents (load_identity_section on all; push/pop per role)', () => {
+    const identityContext = new IdentityContext()
+    const wire = new AgentsWire(tools, '', identityContext)
+    const agents = wire.initialize()
+
+    const identityToolsByAgent: Partial<Record<AgentName, ToolName[]>> = {
+      [AgentName.CLASSIFIER]: [
+        ToolName.PUSH_IDENTITY,
+        ToolName.POP_IDENTITY,
+        ToolName.LOAD_IDENTITY_SECTION,
+      ],
+      [AgentName.ORCHESTRATOR]: [ToolName.POP_IDENTITY, ToolName.LOAD_IDENTITY_SECTION],
+      [AgentName.PLANNER]: [
+        ToolName.PUSH_IDENTITY,
+        ToolName.POP_IDENTITY,
+        ToolName.LOAD_IDENTITY_SECTION,
+      ],
+      [AgentName.BUILDER]: [ToolName.PUSH_IDENTITY, ToolName.LOAD_IDENTITY_SECTION],
+      [AgentName.EXPLORER]: [
+        ToolName.PUSH_IDENTITY,
+        ToolName.POP_IDENTITY,
+        ToolName.LOAD_IDENTITY_SECTION,
+      ],
+      [AgentName.REVIEWER]: [
+        ToolName.PUSH_IDENTITY,
+        ToolName.POP_IDENTITY,
+        ToolName.LOAD_IDENTITY_SECTION,
+      ],
+    }
 
     for (const agent of agents) {
       const toolNames = agent.tools.map((t) => t.name)
-      assert.ok(
-        toolNames.includes(ToolName.ASSUME_IDENTITY),
-        `agent ${agent.name} should have assume_identity`,
-      )
-      assert.ok(
-        toolNames.includes(ToolName.LOAD_IDENTITY_SECTION),
-        `agent ${agent.name} should have load_identity_section`,
-      )
+      const expected = identityToolsByAgent[agent.name as AgentName]
+      assert.ok(expected, `agent ${agent.name} should be in the identity tools map`)
+      for (const tool of expected) {
+        assert.ok(toolNames.includes(tool), `agent ${agent.name} should have ${tool}`)
+      }
     }
   })
 })

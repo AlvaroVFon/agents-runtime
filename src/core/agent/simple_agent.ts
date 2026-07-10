@@ -5,6 +5,7 @@ import { OutputParser } from '@core/agent/output/parser.js'
 import type { Model } from '@core/model/model_interface.js'
 import { Role, type Message } from '@core/types/message_types.js'
 import type { Tool } from '@core/tool/tool_interface.js'
+import { IdentityContext } from '@core/identities/identity_context.js'
 
 export class SimpleAgent implements Agent {
   constructor(
@@ -14,11 +15,12 @@ export class SimpleAgent implements Agent {
     public readonly tools: Tool[],
     public readonly outputKind: OutputKind,
     private readonly outputParser: OutputParser,
+    private readonly identityContext: IdentityContext,
   ) {}
 
   async execute(messages: Message[], model: Model, signal?: AbortSignal): Promise<AgentResult> {
     const response = await model.chat(
-      [{ role: Role.SYSTEM, content: this.system }, ...messages],
+      [{ role: Role.SYSTEM, content: this.buildSystemContent() }, ...messages],
       signal ? { signal } : undefined,
     )
 
@@ -32,5 +34,12 @@ export class SimpleAgent implements Agent {
     }
 
     return { kind: 'parse_error', feedback: parseResult.feedback, response }
+  }
+
+  private buildSystemContent(): string {
+    if (this.identityContext.isEmpty) {
+      return this.system
+    }
+    return `${this.system}\n\n${this.identityContext.buildIdentityBlock()}`
   }
 }
