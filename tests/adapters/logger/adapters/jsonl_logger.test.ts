@@ -170,6 +170,28 @@ describe('JsonlLogger', () => {
     })
   })
 
+  describe('silent mode', () => {
+    it('does not create a file when silent', async () => {
+      const log = new JsonlLogger({ filePath, silent: true })
+      log.debug('debug')
+      log.info('info')
+      log.warn('warn')
+      log.error('error')
+      await log.close()
+
+      assert.strictEqual(existsSync(filePath), false)
+    })
+
+    it('propagates silent to child loggers', async () => {
+      const parent = new JsonlLogger({ filePath, silent: true })
+      const child = parent.child('sub') as JsonlLogger
+      child.info('msg')
+      await child.close()
+
+      assert.strictEqual(existsSync(filePath), false)
+    })
+  })
+
   describe('close()', () => {
     it('does not throw when called twice', async () => {
       const log = new JsonlLogger({ filePath })

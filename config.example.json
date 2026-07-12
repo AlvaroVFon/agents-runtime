@@ -8,5 +8,9 @@
   "bashMaxTimeout": 300000,
   "bashMaxBuffer": 1048576,
   "eventStoreMax": 1000,
-  "eventBusMaxListeners": 100
+  "eventBusMaxListeners": 100,
+  "logger": {
+    "console": { "silent": false },
+    "jsonl": { "silent": false }
+  }
 }

@@ -72,4 +72,20 @@ describe('DefaultConfigService', () => {
     const cs = new DefaultConfigService(PATHS, { openaiApiKey: '' })
     assert.strictEqual(cs.get('openaiApiKey'), '')
   })
+
+  it('loads logger config from file', () => {
+    const path = join(tmpdir(), `config_logger_test_${Date.now()}.json`)
+    writeFileSync(
+      path,
+      JSON.stringify({ logger: { console: { silent: true }, jsonl: { silent: false } } }),
+    )
+
+    const cs = new DefaultConfigService(PATHS, undefined, path)
+    const lc = cs.get('logger')
+    assert.ok(lc !== undefined)
+    assert.strictEqual(lc?.console?.silent, true)
+    assert.strictEqual(lc?.jsonl?.silent, false)
+
+    unlinkSync(path)
+  })
 })

@@ -7,6 +7,7 @@ import type {
   RouteOutput,
   OrchestrationOutput,
 } from '@core/agent/output/types.js'
+import type { Config } from '@core/config/config_interface.js'
 import { AgentName } from '@core/agent/agent_types.js'
 
 /**
@@ -36,10 +37,15 @@ export type OutputByAgent = {
  *
  * All fields are optional — defaults are pulled from the project's config file
  * or environment variables.
+ *
+ * Extends {@link Config} so any config key (e.g. `openaiApiKey`, `sessionsDir`,
+ * `logger`) can be overridden directly. The recommended path for sensitive
+ * values is still `.env` or a JSON config file — this is a convenience for
+ * programmatic control.
  */
-export interface WorkflowConfig {
+export interface WorkflowConfig extends Partial<Config> {
   /**
-   * Override the default model ID (maps to `defaultModelId` in config).
+   * Shorthand for `defaultModelId`. When both are set, `model` wins.
    * @example 'gpt-4'
    */
   model?: string
@@ -69,12 +75,6 @@ export interface WorkflowConfig {
    * Path to a JSON config file.
    */
   configPath?: string
-
-  /**
-   * Maximum loop iterations before the runtime stops.
-   * @default 25
-   */
-  maxIterations?: number
 
   /** @internal */
   maxParseRetries?: number

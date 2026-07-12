@@ -87,6 +87,51 @@ describe('ConsoleLogger', () => {
     assert.match(message as string, /\[root\]/)
   })
 
+  describe('silent mode', () => {
+    it('does not call any console method', () => {
+      mock.method(console, 'debug')
+      mock.method(console, 'info')
+      mock.method(console, 'warn')
+      mock.method(console, 'error')
+      const log = new ConsoleLogger('test', true)
+
+      log.debug('debug')
+      log.info('info')
+      log.warn('warn')
+      log.error('error')
+
+      assert.strictEqual(
+        (console.debug as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
+        0,
+      )
+      assert.strictEqual(
+        (console.info as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
+        0,
+      )
+      assert.strictEqual(
+        (console.warn as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
+        0,
+      )
+      assert.strictEqual(
+        (console.error as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
+        0,
+      )
+    })
+
+    it('propagates silent to child loggers', () => {
+      mock.method(console, 'info')
+      const parent = new ConsoleLogger('parent', true)
+      const child = parent.child('child')
+
+      child.info('msg')
+
+      assert.strictEqual(
+        (console.info as unknown as { mock: { calls: unknown[] } }).mock.calls.length,
+        0,
+      )
+    })
+  })
+
   describe('child()', () => {
     it('creates scoped logger with nested module', () => {
       mock.method(console, 'info')
