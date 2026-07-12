@@ -16,17 +16,20 @@ export interface JsonlLoggerOptions {
   sessionId?: string
   module?: string
   logsDir?: string
+  silent?: boolean
 }
 
 export class JsonlLogger implements Logger {
   private readonly filePath: string
   private readonly module: string
   private readonly sessionId: string | undefined
+  private readonly silent: boolean
   private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(options?: JsonlLoggerOptions) {
     this.module = options?.module ?? 'root'
     this.sessionId = options?.sessionId
+    this.silent = options?.silent ?? false
 
     if (options?.filePath) {
       this.filePath = resolve(options.filePath)
@@ -60,6 +63,7 @@ export class JsonlLogger implements Logger {
       filePath: this.filePath,
       ...(this.sessionId !== undefined && { sessionId: this.sessionId }),
       module: `${this.module}:${module}`,
+      silent: this.silent,
     })
   }
 
@@ -75,6 +79,7 @@ export class JsonlLogger implements Logger {
   }
 
   private write(level: LogLevel, message: string, args: unknown[]): void {
+    if (this.silent) return
     const entry: JsonlLogEntry = {
       timestamp: new Date().toISOString(),
       level: level.toUpperCase(),

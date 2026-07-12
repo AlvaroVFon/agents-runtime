@@ -83,14 +83,17 @@ export class Wire implements RuntimeFactory {
     const providers = new ProvidersWire(this.config).initialize()
 
     const agents = new AgentsWire(tools, catalog, identityContext).initialize()
-    const logger = new ConsoleLogger('eventbus')
+    const loggerCfg = this.config.get('logger')
+    const eventBusLogger = new ConsoleLogger('eventbus', loggerCfg?.console?.silent)
     const eventStore = new FileEventStore(`${sessionDir}/events`, this.sessionId)
-    const eventBusWire = new EventBusWire(logger, eventStore, this.sessionId, sessionDir)
+    const eventBusWire = new EventBusWire(eventBusLogger, eventStore, this.sessionId, sessionDir)
     this.eventBus = eventBusWire.initialize()
+    const historyLogger = new ConsoleLogger('history', loggerCfg?.console?.silent)
     const { context, history } = new HistoryWire(
       this.sessionId,
       this.paths,
       this.eventBus,
+      historyLogger,
     ).initialize()
 
     const runtimeConfig: RuntimeConfig = {

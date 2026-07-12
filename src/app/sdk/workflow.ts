@@ -57,9 +57,21 @@ export class Workflow {
       wireConfig.paths = paths
     }
 
-    const overrides: Partial<Config> = {}
-    if (config?.model) overrides.defaultModelId = config.model
-    if (config?.maxIterations != null) overrides.maxIterations = config.maxIterations
+    const {
+      model,
+      provider: _provider,
+      providers: _providers,
+      configPath: _configPath,
+      paths: _paths,
+      maxParseRetries: _maxParseRetries,
+      stopOnError: _stopOnError,
+      ...rest
+    } = config ?? {}
+
+    const overrides: Partial<Config> = {
+      ...rest,
+      ...(model ? { defaultModelId: model } : {}),
+    }
 
     if (Object.keys(overrides).length > 0) {
       wireConfig.overrides = overrides
