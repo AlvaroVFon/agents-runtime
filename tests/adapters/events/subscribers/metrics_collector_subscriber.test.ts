@@ -60,8 +60,18 @@ describe('MetricsCollector', () => {
   })
 
   it('increments tool.calls and tool.errors', () => {
-    bus.emit(EventType.TOOL_COMPLETE, { toolName: 'bash', durationMs: 300 })
-    bus.emit(EventType.TOOL_COMPLETE, { toolName: 'read', durationMs: 700 })
+    bus.emit(EventType.TOOL_COMPLETE, {
+      toolName: 'bash',
+      durationMs: 300,
+      outputChars: 1200,
+      outputTokens: 300,
+    })
+    bus.emit(EventType.TOOL_COMPLETE, {
+      toolName: 'read',
+      durationMs: 700,
+      outputChars: 4800,
+      outputTokens: 1200,
+    })
     bus.emit(EventType.TOOL_ERROR, { toolName: 'bash', error: new Error('fail') })
 
     const snap = metrics.snapshot()
@@ -74,6 +84,19 @@ describe('MetricsCollector', () => {
     )
     assert.ok(errs)
     if (errs && errs.type === 'counter') assert.strictEqual(errs.value, 1)
+
+    const bashChars = snap.find(
+      (s) => s.name === 'tool.output_chars' && s.type === 'counter' && s.labels.toolName === 'bash',
+    )
+    assert.ok(bashChars)
+    if (bashChars && bashChars.type === 'counter') assert.strictEqual(bashChars.value, 1200)
+
+    const readTokens = snap.find(
+      (s) =>
+        s.name === 'tool.output_tokens' && s.type === 'counter' && s.labels.toolName === 'read',
+    )
+    assert.ok(readTokens)
+    if (readTokens && readTokens.type === 'counter') assert.strictEqual(readTokens.value, 1200)
   })
 
   it('counts agent steps and switches', () => {
@@ -145,7 +168,12 @@ describe('MetricsCollector', () => {
       durationMs: 1000,
       usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
     })
-    bus.emit(EventType.TOOL_COMPLETE, { toolName: 'bash', durationMs: 500 })
+    bus.emit(EventType.TOOL_COMPLETE, {
+      toolName: 'bash',
+      durationMs: 500,
+      outputChars: 400,
+      outputTokens: 100,
+    })
     bus.emit(EventType.RUNTIME_STOP)
 
     const text = testLoggerCalls.info.map((args) => args.map((a) => String(a)).join(' ')).join('\n')

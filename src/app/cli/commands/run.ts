@@ -4,9 +4,7 @@ import { Wire } from '@/wire/wire.js'
 import { ResultFormatter } from '@/app/cli/formatters.js'
 import { StepLoop } from '@core/loop/step_loop.js'
 
-const DEFAULT_TASK =
-  'Review src/ for code smells and anti-patterns. ' +
-  'Use the senior-reviewer identity. Provide a markdown report with severity-ranked findings.'
+const DEFAULT_TASK = 'Review the latest changes in the codebase.'
 
 export class RunCommand {
   private readonly formatter = new ResultFormatter()

@@ -55,6 +55,8 @@ export class MetricsCollector {
         const p = e.payload as EventPayloads[typeof EventType.TOOL_COMPLETE]
         metrics.counter('tool.calls', { toolName: p.toolName }).inc()
         metrics.histogram('tool.latency_ms', { toolName: p.toolName }).record(p.durationMs)
+        metrics.counter('tool.output_chars', { toolName: p.toolName }).inc(p.outputChars)
+        metrics.counter('tool.output_tokens', { toolName: p.toolName }).inc(p.outputTokens)
       })
       .on(EventType.TOOL_ERROR, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.TOOL_ERROR]
@@ -72,6 +74,8 @@ export class MetricsCollector {
     const toolCalls = sumCounters(snap, 'tool.calls')
     const toolLatency = sumHistograms(snap, 'tool.latency_ms')
     const toolErrors = sumCounters(snap, 'tool.errors')
+    const toolOutputChars = sumCounters(snap, 'tool.output_chars')
+    const toolOutputTokens = sumCounters(snap, 'tool.output_tokens')
     const agentSwitches = sumCounters(snap, 'agent.switches')
     const workflowSteps = sumCounters(snap, 'workflow.steps')
     const agentSteps = sumCounters(snap, 'agent.steps')
@@ -85,8 +89,36 @@ export class MetricsCollector {
       ` Model:   ${modelCalls} calls, avg ${formatSeconds(modelLatency.avg)}, ${tokensPrompt + tokensCompletion} tokens ($${costUsd.toFixed(4)})`,
     )
     logger.info(
-      ` Tools:   ${toolCalls} calls, avg ${formatSeconds(toolLatency.avg)}, ${toolErrors} errors`,
+      ` Tools:   ${toolCalls} calls, avg ${formatSeconds(toolLatency.avg)}, ${toolErrors} errors | ${formatBytes(toolOutputChars)} out | ${toolOutputTokens} tok out`,
     )
+
+    const toolNames = [
+      ...new Set(snap.filter((m) => m.name === 'tool.calls').map((m) => m.labels.toolName)),
+    ]
+    for (const name of toolNames) {
+      if (!name) continue
+      const calls = snap.find(
+        (m) => m.name === 'tool.calls' && m.type === 'counter' && m.labels.toolName === name,
+      )
+      const lat = snap.find(
+        (m) => m.name === 'tool.latency_ms' && m.type === 'histogram' && m.labels.toolName === name,
+      )
+      const chars = snap.find(
+        (m) => m.name === 'tool.output_chars' && m.type === 'counter' && m.labels.toolName === name,
+      )
+      const toks = snap.find(
+        (m) =>
+          m.name === 'tool.output_tokens' && m.type === 'counter' && m.labels.toolName === name,
+      )
+      const callCount = calls && calls.type === 'counter' ? calls.value : 0
+      const avgLat = lat && lat.type === 'histogram' && lat.count > 0 ? lat.avg : 0
+      const charCount = chars && chars.type === 'counter' ? chars.value : 0
+      const tokCount = toks && toks.type === 'counter' ? toks.value : 0
+      logger.info(
+        `  ${name.padEnd(12)} ${String(callCount).padStart(4)} calls, avg ${formatMs(avgLat).padStart(5)} | ${formatBytes(charCount).padStart(8)} out | ${String(tokCount).padStart(6)} tok`,
+      )
+    }
+
     logger.info(` Agents:  ${agentSwitches} switches, ${workflowSteps} workflow steps`)
     logger.info('═══════════════════════════════════')
   }
@@ -128,4 +160,17 @@ function sumHistograms(
 function formatSeconds(ms: number): string {
   if (ms <= 0) return '-'
   return `${(ms / 1000).toFixed(1)}s`
+}
+
+function formatMs(ms: number): string {
+  if (ms <= 0) return '-'
+  if (ms < 1000) return `${ms.toFixed(0)}ms`
+  return `${(ms / 1000).toFixed(1)}s`
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '0'
+  if (bytes < 1024) return `${bytes}B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
 }

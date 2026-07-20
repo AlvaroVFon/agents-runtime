@@ -53,6 +53,7 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
+    "analyze:metrics": "tsx docs/performance/analyze_metrics.ts",
     "build": "rm -Rf ./dist && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "prepare": "husky"
   },

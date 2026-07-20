@@ -369,6 +369,8 @@ export class Runtime {
         {
           toolName: tc.name,
           durationMs: Date.now() - toolStart,
+          outputChars: result.output.length,
+          outputTokens: Math.ceil(result.output.length / 4),
         },
         this.eventContext,
       )

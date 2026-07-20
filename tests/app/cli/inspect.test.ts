@@ -72,12 +72,12 @@ describe('inspect — buildSummary', () => {
     const events: Event[] = [
       makeEvent(
         EventType.TOOL_COMPLETE,
-        { toolName: 'bash', durationMs: 100 },
+        { toolName: 'bash', durationMs: 100, outputChars: 400, outputTokens: 100 },
         { timestamp: '2026-06-30T19:00:00.000Z' },
       ),
       makeEvent(
         EventType.TOOL_COMPLETE,
-        { toolName: 'bash', durationMs: 300 },
+        { toolName: 'bash', durationMs: 300, outputChars: 400, outputTokens: 100 },
         { timestamp: '2026-06-30T19:00:01.000Z' },
       ),
       makeEvent(

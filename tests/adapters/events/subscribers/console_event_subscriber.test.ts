@@ -198,7 +198,12 @@ describe('ConsoleEventSubscriber', () => {
   it('logs tool:complete with tool name and duration', () => {
     buildSubscriber()
 
-    bus.emit(EventType.TOOL_COMPLETE, { toolName: 'bash', durationMs: 567 })
+    bus.emit(EventType.TOOL_COMPLETE, {
+      toolName: 'bash',
+      durationMs: 567,
+      outputChars: 800,
+      outputTokens: 200,
+    })
 
     const msg = firstInfo()
     assert.ok(msg.includes('tool:complete'))
