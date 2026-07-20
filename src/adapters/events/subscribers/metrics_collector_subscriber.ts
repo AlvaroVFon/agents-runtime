@@ -16,14 +16,12 @@ export interface MetricsCollectorOptions {
 
 export class MetricsCollector {
   private startTime: number | null = null
-  private currentTraceId: string | null = null
   private readonly registry: EventHandlerRegistry
 
   constructor(private readonly options: MetricsCollectorOptions) {
     const { bus, metrics, logger } = this.options
     this.registry = new EventHandlerRegistry()
-      .on(EventType.RUNTIME_START, (e) => {
-        this.currentTraceId = e.metadata.traceId
+      .on(EventType.RUNTIME_START, () => {
         this.startTime = Date.now()
         metrics.counter('runtime.started').inc()
       })
@@ -126,8 +124,7 @@ export class MetricsCollector {
   private async flush(): Promise<void> {
     const { sessionId, sessionsDir, metrics } = this.options
     if (!sessionId || !sessionsDir) return
-    const traceId = this.currentTraceId ?? 'unknown'
-    const path = join(sessionsDir, 'metrics', `${sessionId}-${traceId}.jsonl`)
+    const path = join(sessionsDir, 'metrics', `${sessionId}.jsonl`)
     await metrics.flush(path).catch((err: unknown) => {
       this.options.logger.error('[MetricsCollector] flush failed:', err)
     })

@@ -1,5 +1,6 @@
 import type { Ollama, ModelResponse as OllamaModelResponse, ShowResponse } from 'ollama'
 import type { TokenEstimator } from '@core/estimator/token_estimator_interface.js'
+import { knownCapabilities } from '@core/model/known_capabilities.js'
 import type { Model } from '@core/model/model_interface.js'
 import type { ModelCapabilities, ModelInfo } from '@core/model/types.js'
 import type { GetModelConfig, Provider } from '@core/provider/provider_interface.js'
@@ -15,7 +16,7 @@ export class OllamaProvider implements Provider {
 
   async getModel(modelId: string, config: GetModelConfig): Promise<Model> {
     const info = await this.client.show({ model: modelId })
-    const capabilities = this.parseCapabilities(info)
+    const capabilities = this.parseCapabilities(info, modelId)
     return new OllamaModel(modelId, this.client, capabilities, config.tools, this.tokenEstimator)
   }
 
@@ -33,23 +34,23 @@ export class OllamaProvider implements Provider {
     }
   }
 
-  private parseCapabilities(info: ShowResponse): ModelCapabilities {
+  private parseCapabilities(info: ShowResponse, modelId: string): ModelCapabilities {
     return {
       toolCalling: info.capabilities?.includes('tools') ?? false,
       streaming: true,
       maxTokens: 2048,
-      contextWindow: this.parseContextWindow(info),
+      contextWindow: this.parseContextWindow(info, modelId),
     }
   }
 
-  private parseContextWindow(info: ShowResponse): number {
+  private parseContextWindow(info: ShowResponse, modelId: string): number {
     const fromModelInfo = this.findContextLength(info)
     if (fromModelInfo) return fromModelInfo
 
     const fromModelfile = this.parseNumCtxFromModelfile(info.parameters)
     if (fromModelfile) return fromModelfile
 
-    return 4096
+    return knownCapabilities(modelId).contextWindow
   }
 
   private findContextLength(info: ShowResponse): number {
