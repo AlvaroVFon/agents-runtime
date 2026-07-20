@@ -163,7 +163,7 @@ describe('OllamaProvider', () => {
 
       assert.strictEqual(model.capabilities.toolCalling, false)
       assert.strictEqual(model.capabilities.maxTokens, 2048)
-      assert.strictEqual(model.capabilities.contextWindow, 128_000)
+      assert.strictEqual(model.capabilities.contextWindow, 1_000_000)
     })
   })
 })
