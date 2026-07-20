@@ -53,7 +53,12 @@ export interface EventPayloads extends Record<string, unknown> {
   }
   [EventType.MODEL_ERROR]: { modelId: string; error: Error }
   [EventType.TOOL_START]: { toolName: string; args: Record<string, unknown> }
-  [EventType.TOOL_COMPLETE]: { toolName: string; durationMs: number }
+  [EventType.TOOL_COMPLETE]: {
+    toolName: string
+    durationMs: number
+    outputChars: number
+    outputTokens: number
+  }
   [EventType.TOOL_ERROR]: { toolName: string; error: Error }
   [EventType.AGENT_START]: { sessionId: string; agentName: string; task: string }
   [EventType.AGENT_STEP]: { step: number; action: string; agentName: string }
