@@ -86,14 +86,19 @@ export class DelegateAgentTool implements Tool {
     if (!safe.ok) {
       return { toolCallId, output: `Error: ${safe.error}` }
     }
-    return this.run(safe.args, toolCallId)
+    return this.run(safe.args, toolCallId, signal)
   }
 
-  private async run(args: DelegateAgentArgs, toolCallId: string): Promise<ToolResult> {
+  private async run(
+    args: DelegateAgentArgs,
+    toolCallId: string,
+    signal?: AbortSignal,
+  ): Promise<ToolResult> {
     try {
-      const runtime = this.runtimeFactory.createRuntime()
+      const task = args.context ? `${args.context}\n\n${args.task}` : args.task
+      const runtime = this.runtimeFactory.createRuntime(undefined, signal)
       const loop = new StepLoop(runtime)
-      const result = await loop.execute(args.agentName, args.task)
+      const result = await loop.execute(args.agentName, task)
 
       return { toolCallId, output: result.output }
     } catch (err) {
