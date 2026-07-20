@@ -30,9 +30,6 @@ export class AgentsWire {
           AgentDescription.CLASSIFIER,
           [
             this.tools.get(ToolName.DELEGATE_AGENT),
-            this.tools.get(ToolName.PUSH_IDENTITY),
-            this.tools.get(ToolName.POP_IDENTITY),
-            this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
             this.tools.get(ToolName.READ_FILE),
             this.tools.get(ToolName.LIST_DIR),
             this.tools.get(ToolName.GREP),
@@ -46,8 +43,6 @@ export class AgentsWire {
           AgentDescription.ORCHESTRATOR,
           [
             this.tools.get(ToolName.DELEGATE_AGENT),
-            this.tools.get(ToolName.POP_IDENTITY),
-            this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
             this.tools.get(ToolName.READ_FILE),
             this.tools.get(ToolName.LIST_DIR),
             this.tools.get(ToolName.GREP),
@@ -67,6 +62,7 @@ export class AgentsWire {
       .register(
         this.createAgent(AgentName.BUILDER, AgentSystem.BUILDER, AgentDescription.BUILDER, [
           this.tools.get(ToolName.PUSH_IDENTITY),
+          this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
           this.tools.get(ToolName.WRITE_FILE),
           this.tools.get(ToolName.BASH),
@@ -80,19 +76,16 @@ export class AgentsWire {
           this.tools.get(ToolName.LIST_DIR),
           this.tools.get(ToolName.READ_FILE),
           this.tools.get(ToolName.GREP),
-          this.tools.get(ToolName.PUSH_IDENTITY),
-          this.tools.get(ToolName.POP_IDENTITY),
-          this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
         ]),
       )
       .register(
         this.createAgent(AgentName.REVIEWER, AgentSystem.REVIEWER, AgentDescription.REVIEWER, [
-          this.tools.get(ToolName.READ_FILE),
-          this.tools.get(ToolName.LIST_DIR),
-          this.tools.get(ToolName.GREP),
           this.tools.get(ToolName.PUSH_IDENTITY),
           this.tools.get(ToolName.POP_IDENTITY),
           this.tools.get(ToolName.LOAD_IDENTITY_SECTION),
+          this.tools.get(ToolName.READ_FILE),
+          this.tools.get(ToolName.LIST_DIR),
+          this.tools.get(ToolName.GREP),
         ]),
       )
       .getAll()

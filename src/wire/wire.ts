@@ -18,10 +18,11 @@ import { HistoryWire } from '@/wire/history_wire.js'
 import { IdentitiesWire } from '@/wire/identities_wire.js'
 import { DelegateAgentTool } from '@core/tool/delegate_agent_tool.js'
 import { AgentName } from '@core/agent/agent_types.js'
+import { Context } from '@core/context/context.js'
+import { SlidingWindowContextManager } from '@core/context/sliding_window_context_manager.js'
 import type { EventBus } from '@core/events/event_bus_interface.js'
 import type { RuntimeFactory } from '@core/tool/runtime_factory_interface.js'
 import type { Agent } from '@core/agent/agent_interface.js'
-import type { Context } from '@core/context/context.js'
 import type { History } from '@core/history/history_interface.js'
 import type { Provider } from '@core/provider/provider_interface.js'
 import type { ToolRegistry } from '@core/tool/tool_registry.js'
@@ -124,13 +125,14 @@ export class Wire implements RuntimeFactory {
     return this.agents
   }
 
-  createRuntime(extraAgents?: Agent[]): Runtime {
+  createRuntime(extraAgents?: Agent[], abortSignal?: AbortSignal): Runtime {
     const allAgents = extraAgents ? [...this.agents, ...extraAgents] : this.agents
-    const ctx = new ExecutionContext(this.runtimeConfig, this.sessionId)
+    const ctx = new ExecutionContext(this.runtimeConfig, undefined, abortSignal)
+    const context = new Context(this.history, new SlidingWindowContextManager(), this.eventBus)
     return new Runtime(
       this.providers,
       allAgents,
-      this.context,
+      context,
       this.history,
       this.eventBus,
       this.runtimeConfig,
