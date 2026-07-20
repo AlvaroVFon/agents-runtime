@@ -63,36 +63,22 @@ describe('JsonlHistory', () => {
     assert.strictEqual(history.length, 2)
   })
 
-  it('beginExecution does not clear accumulated messages', () => {
-    const paths = freshPaths()
-    const history = new JsonlHistory(noopLogger, paths, 'test-session')
-
-    history.add({ role: Role.USER, content: 'first' }, 10)
-    assert.strictEqual(history.length, 1)
-
-    history.beginExecution('trace-new')
-    assert.strictEqual(history.length, 1, 'should retain messages after beginExecution')
-    assert.strictEqual(history.messages[0]?.content, 'first')
-  })
-
-  it('all messages across traces write to a single session file', async () => {
+  it('all messages from a single session land in the same file', async () => {
     const paths = freshPaths()
     const history = new JsonlHistory(noopLogger, paths, 'single-file-session')
 
-    history.add({ role: Role.USER, content: 'before' }, 5)
-    history.beginExecution('trace-1')
-    history.add({ role: Role.ASSISTANT, content: 'during-t1' }, 10)
-    history.beginExecution('trace-2')
-    history.add({ role: Role.ASSISTANT, content: 'during-t2' }, 15)
+    history.add({ role: Role.USER, content: 'first' }, 5)
+    history.add({ role: Role.ASSISTANT, content: 'second' }, 10)
+    history.add({ role: Role.USER, content: 'third' }, 15)
     await history.close()
 
     const expected = resolve(paths.sessionsDir, 'history', 'single-file-session.jsonl')
     const content = await readFile(expected, 'utf-8')
     const lines = content.trim().split('\n')
     assert.strictEqual(lines.length, 3)
-    assert.ok(JSON.parse(lines[0]!).msg.content === 'before')
-    assert.ok(JSON.parse(lines[1]!).msg.content === 'during-t1')
-    assert.ok(JSON.parse(lines[2]!).msg.content === 'during-t2')
+    assert.strictEqual(JSON.parse(lines[0]!).msg.content, 'first')
+    assert.strictEqual(JSON.parse(lines[1]!).msg.content, 'second')
+    assert.strictEqual(JSON.parse(lines[2]!).msg.content, 'third')
 
     await unlink(expected).catch(() => {})
   })

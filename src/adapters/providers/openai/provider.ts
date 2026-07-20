@@ -1,11 +1,11 @@
 import OpenAI from 'openai'
 import type { Model } from '@core/model/model_interface.js'
+import { knownCapabilities } from '@core/model/known_capabilities.js'
 import type { ModelCapabilities, ModelInfo } from '@core/model/types.js'
 import type { GetModelConfig, Provider } from '@core/provider/provider_interface.js'
 import { HealthStatus, type ProviderHealth } from '@core/provider/types.js'
 import type { TokenEstimator } from '@core/estimator/token_estimator_interface.js'
 import { OpenAIModel } from './model.js'
-import { getCapabilitiesFallback } from './model_capabilities.js'
 
 export class OpenAIProvider implements Provider {
   constructor(
@@ -53,6 +53,6 @@ export class OpenAIProvider implements Provider {
       // ignore
     }
 
-    return getCapabilitiesFallback(modelId)
+    return knownCapabilities(modelId)
   }
 }
