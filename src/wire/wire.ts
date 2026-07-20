@@ -20,6 +20,7 @@ import { DelegateAgentTool } from '@core/tool/delegate_agent_tool.js'
 import { AgentName } from '@core/agent/agent_types.js'
 import { Context } from '@core/context/context.js'
 import { SlidingWindowContextManager } from '@core/context/sliding_window_context_manager.js'
+import { MemoryHistory } from '@adapters/history/memory_history.js'
 import type { EventBus } from '@core/events/event_bus_interface.js'
 import type { RuntimeFactory } from '@core/tool/runtime_factory_interface.js'
 import type { Agent } from '@core/agent/agent_interface.js'
@@ -127,13 +128,14 @@ export class Wire implements RuntimeFactory {
 
   createRuntime(extraAgents?: Agent[], abortSignal?: AbortSignal): Runtime {
     const allAgents = extraAgents ? [...this.agents, ...extraAgents] : this.agents
-    const ctx = new ExecutionContext(this.runtimeConfig, undefined, abortSignal)
-    const context = new Context(this.history, new SlidingWindowContextManager(), this.eventBus)
+    const ctx = new ExecutionContext(this.runtimeConfig, this.sessionId, abortSignal)
+    const history = new MemoryHistory()
+    const context = new Context(history, new SlidingWindowContextManager(), this.eventBus)
     return new Runtime(
       this.providers,
       allAgents,
       context,
-      this.history,
+      history,
       this.eventBus,
       this.runtimeConfig,
       ctx,
