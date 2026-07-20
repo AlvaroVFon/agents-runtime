@@ -44,10 +44,19 @@ export class MetricsCollector {
         metrics.histogram('model.latency_ms', { modelId: p.modelId }).record(p.durationMs)
         metrics.counter('tokens.prompt', { modelId: p.modelId }).inc(p.usage.promptTokens)
         metrics.counter('tokens.completion', { modelId: p.modelId }).inc(p.usage.completionTokens)
+        metrics.histogram('message.tokens', { role: 'assistant' }).record(p.usage.completionTokens)
         const cost = priceFor(p.modelId, p.usage)
         if (cost.priced) {
           metrics.counter('cost.usd', { modelId: p.modelId }).inc(cost.totalUsd)
         }
+      })
+      .on(EventType.CONTEXT_TRIM, (e) => {
+        const p = e.payload as EventPayloads[typeof EventType.CONTEXT_TRIM]
+        metrics.counter('context.trim_count').inc()
+        metrics.counter('context.trim_savings').inc(p.beforeTokens - p.afterTokens)
+        metrics
+          .histogram('context.trim_ratio')
+          .record(p.beforeTokens > 0 ? p.afterTokens / p.beforeTokens : 1)
       })
       .on(EventType.TOOL_COMPLETE, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.TOOL_COMPLETE]
@@ -55,6 +64,7 @@ export class MetricsCollector {
         metrics.histogram('tool.latency_ms', { toolName: p.toolName }).record(p.durationMs)
         metrics.counter('tool.output_chars', { toolName: p.toolName }).inc(p.outputChars)
         metrics.counter('tool.output_tokens', { toolName: p.toolName }).inc(p.outputTokens)
+        metrics.histogram('message.tokens', { role: 'tool' }).record(p.outputTokens)
       })
       .on(EventType.TOOL_ERROR, (e) => {
         const p = e.payload as EventPayloads[typeof EventType.TOOL_ERROR]
@@ -74,6 +84,8 @@ export class MetricsCollector {
     const toolErrors = sumCounters(snap, 'tool.errors')
     const toolOutputChars = sumCounters(snap, 'tool.output_chars')
     const toolOutputTokens = sumCounters(snap, 'tool.output_tokens')
+    const contextTrims = sumCounters(snap, 'context.trim_count')
+    const contextSavings = sumCounters(snap, 'context.trim_savings')
     const agentSwitches = sumCounters(snap, 'agent.switches')
     const workflowSteps = sumCounters(snap, 'workflow.steps')
     const agentSteps = sumCounters(snap, 'agent.steps')
@@ -117,6 +129,25 @@ export class MetricsCollector {
       )
     }
 
+    if (contextTrims > 0) {
+      logger.info(
+        ` Context: ${contextTrims} trims, ${formatNumber(contextSavings)} tok saved (${contextTrims === 1 ? 'once' : contextTrims + ' times'})`,
+      )
+    }
+
+    const msgAssistant = sumHistograms(snap, 'message.tokens', { role: 'assistant' })
+    const msgTool = sumHistograms(snap, 'message.tokens', { role: 'tool' })
+    if (msgAssistant.count + msgTool.count > 0) {
+      const parts: string[] = []
+      if (msgAssistant.count > 0)
+        parts.push(
+          `asst avg ${formatNumber(Math.round(msgAssistant.avg))} tok ×${msgAssistant.count}`,
+        )
+      if (msgTool.count > 0)
+        parts.push(`tool avg ${formatNumber(Math.round(msgTool.avg))} tok ×${msgTool.count}`)
+      logger.info(` Messages: ${parts.join(', ')}`)
+    }
+
     logger.info(` Agents:  ${agentSwitches} switches, ${workflowSteps} workflow steps`)
     logger.info('═══════════════════════════════════')
   }
@@ -142,14 +173,18 @@ function sumCounters(snap: MetricSnapshot[], name: string): number {
 function sumHistograms(
   snap: MetricSnapshot[],
   name: string,
+  labels?: Record<string, string>,
 ): { count: number; avg: number; sum: number } {
   let count = 0
   let sum = 0
   for (const m of snap) {
-    if (m.type === 'histogram' && m.name === name) {
-      count += m.count
-      sum += m.sum
+    if (m.type !== 'histogram' || m.name !== name) continue
+    if (labels) {
+      const l = m.labels
+      if (!Object.entries(labels).every(([k, v]) => l[k] === v)) continue
     }
+    count += m.count
+    sum += m.sum
   }
   return { count, avg: count > 0 ? sum / count : 0, sum }
 }
@@ -163,6 +198,10 @@ function formatMs(ms: number): string {
   if (ms <= 0) return '-'
   if (ms < 1000) return `${ms.toFixed(0)}ms`
   return `${(ms / 1000).toFixed(1)}s`
+}
+
+function formatNumber(n: number): string {
+  return n.toLocaleString('en-US')
 }
 
 function formatBytes(bytes: number): string {
