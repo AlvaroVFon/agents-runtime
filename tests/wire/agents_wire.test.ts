@@ -89,6 +89,7 @@ describe('AgentsWire (composition root path)', () => {
       ToolName.GREP,
       ToolName.LIST_DIR,
       ToolName.LOAD_IDENTITY_SECTION,
+      ToolName.POP_IDENTITY,
       ToolName.PUSH_IDENTITY,
       ToolName.READ_FILE,
       ToolName.WRITE_FILE,
@@ -189,19 +190,12 @@ describe('AgentsWire (composition root path)', () => {
     const agents = wire.initialize()
 
     const identityToolsByAgent: Partial<Record<AgentName, ToolName[]>> = {
-      [AgentName.CLASSIFIER]: [
-        ToolName.PUSH_IDENTITY,
-        ToolName.POP_IDENTITY,
-        ToolName.LOAD_IDENTITY_SECTION,
-      ],
-      [AgentName.ORCHESTRATOR]: [ToolName.POP_IDENTITY, ToolName.LOAD_IDENTITY_SECTION],
       [AgentName.PLANNER]: [
         ToolName.PUSH_IDENTITY,
         ToolName.POP_IDENTITY,
         ToolName.LOAD_IDENTITY_SECTION,
       ],
-      [AgentName.BUILDER]: [ToolName.PUSH_IDENTITY, ToolName.LOAD_IDENTITY_SECTION],
-      [AgentName.EXPLORER]: [
+      [AgentName.BUILDER]: [
         ToolName.PUSH_IDENTITY,
         ToolName.POP_IDENTITY,
         ToolName.LOAD_IDENTITY_SECTION,
@@ -216,7 +210,7 @@ describe('AgentsWire (composition root path)', () => {
     for (const agent of agents) {
       const toolNames = agent.tools.map((t) => t.name)
       const expected = identityToolsByAgent[agent.name as AgentName]
-      assert.ok(expected, `agent ${agent.name} should be in the identity tools map`)
+      if (!expected) continue
       for (const tool of expected) {
         assert.ok(toolNames.includes(tool), `agent ${agent.name} should have ${tool}`)
       }

@@ -1,14 +1,13 @@
 #!/usr/bin/env pnpm tsx
 /**
- * analyze_metrics.ts — Tool output analysis from metrics JSONL files.
+ * analyze_metrics.ts — Context consumption analysis for agent sessions.
  *
  * Usage:
  *   pnpm analyze:metrics                              # analyze all sessions/metrics/*.jsonl
- *   pnpm analyze:metrics sessions/metrics/<file>.jsonl # analyze one file
+ *   pnpm analyze:metrics sessions/metrics/<file>.jsonl # analyze one metrics file
  *   pnpm analyze:metrics --verbose                     # detailed output
- *
- * Reads metrics JSONL files produced by InMemoryMetrics.flush() and
- * generates a report identifying which tools produce the most context output.
+ *   pnpm analyze:metrics --history                     # analyze history files instead
+ *   pnpm analyze:metrics --history --verbose           # detailed history analysis
  */
 
 import { readFileSync, readdirSync } from 'node:fs'
@@ -250,41 +249,164 @@ function analyze(entries: Entry[], verbose: boolean): void {
   }
 }
 
+// ── History file analysis ──────────────────────────────────────────────────
+
+interface HistoryEntry {
+  ts: string
+  tokens: number
+  msg: { role: string; content: string; toolCallId?: string }
+}
+
+interface RoleStats {
+  count: number
+  totalTokens: number
+  minTokens: number
+  maxTokens: number
+}
+
+function parseHistoryFile(filePath: string): HistoryEntry[] {
+  const content = readFileSync(filePath, 'utf-8')
+  const lines = content.trim().split('\n').filter(Boolean)
+  return lines.map((line) => JSON.parse(line) as HistoryEntry)
+}
+
+function analyzeHistory(entries: HistoryEntry[], verbose: boolean): void {
+  const roles = new Map<string, RoleStats>()
+  const steps: { idx: number; role: string; tokens: number; running: number }[] = []
+  let runningTotal = 0
+
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i]!
+    runningTotal += e.tokens
+
+    let stats = roles.get(e.msg.role)
+    if (!stats) {
+      stats = { count: 0, totalTokens: 0, minTokens: Infinity, maxTokens: 0 }
+      roles.set(e.msg.role, stats)
+    }
+    stats.count++
+    stats.totalTokens += e.tokens
+    if (e.tokens < stats.minTokens) stats.minTokens = e.tokens
+    if (e.tokens > stats.maxTokens) stats.maxTokens = e.tokens
+
+    if (verbose) {
+      steps.push({ idx: i + 1, role: e.msg.role, tokens: e.tokens, running: runningTotal })
+    }
+  }
+
+  console.log(`\n  ${header('History Composition Analysis')}`)
+  console.log()
+
+  if (entries.length === 0) {
+    console.log('  No messages in history.')
+    console.log()
+    return
+  }
+
+  console.log(`  Total messages: ${formatNumber(entries.length)}`)
+  console.log(`  Total tokens:   ${formatNumber(runningTotal)}`)
+  console.log()
+
+  const totalTokens = runningTotal
+  console.log(
+    `  ${'Role'.padEnd(12)} ${'Count'.padStart(6)} ${'Tokens'.padStart(10)} ${'%'.padStart(7)} ${'Avg'.padStart(8)} ${'Min'.padStart(8)} ${'Max'.padStart(8)}`,
+  )
+  console.log(
+    `  ${'─'.repeat(12)} ${'─'.repeat(6)} ${'─'.repeat(10)} ${'─'.repeat(7)} ${'─'.repeat(8)} ${'─'.repeat(8)} ${'─'.repeat(8)}`,
+  )
+
+  const roleOrder = ['system', 'user', 'assistant', 'tool']
+  for (const role of roleOrder) {
+    const stats = roles.get(role)
+    if (!stats) continue
+    const pct = totalTokens > 0 ? (stats.totalTokens / totalTokens) * 100 : 0
+    console.log(
+      `  ${role.padEnd(12)} ${String(stats.count).padStart(6)} ${formatNumber(stats.totalTokens).padStart(10)} ${pct.toFixed(1).padStart(6)}% ${formatNumber(Math.round(stats.totalTokens / stats.count)).padStart(8)} ${formatNumber(Math.round(stats.minTokens === Infinity ? 0 : stats.minTokens)).padStart(8)} ${formatNumber(Math.round(stats.maxTokens)).padStart(8)}`,
+    )
+  }
+  console.log()
+
+  // Token Efficiency Ratio
+  const toolTokens = roles.get('tool')?.totalTokens ?? 0
+  const ter = totalTokens > 0 ? toolTokens / totalTokens : 0
+  console.log(`  Token Efficiency Ratio: ${(ter * 100).toFixed(1)}% of context is tool output`)
+  if (ter > 0.6) {
+    console.log('  ⚠️  TER > 60% — tool outputs dominate. Consider truncation.')
+  } else if (ter > 0.4) {
+    console.log('  ⚡ TER > 40% — significant tool output. Monitor.')
+  } else {
+    console.log('  ✅ TER within acceptable range.')
+  }
+  console.log()
+
+  // Timeline
+  if (verbose && steps.length > 0) {
+    console.log(`  ${header('Timeline (every 5th message)')}`)
+    console.log()
+    console.log(
+      `  ${'#'.padStart(4)} ${'Role'.padEnd(12)} ${'Tokens'.padStart(8)} ${'Running'.padStart(10)}`,
+    )
+    console.log(`  ${'─'.repeat(4)} ${'─'.repeat(12)} ${'─'.repeat(8)} ${'─'.repeat(10)}`)
+
+    const every = Math.max(1, Math.floor(steps.length / 20))
+    for (let i = 0; i < steps.length; i += every) {
+      const s = steps[i]!
+      console.log(
+        `  ${String(s.idx).padStart(4)} ${s.role.padEnd(12)} ${formatNumber(s.tokens).padStart(8)} ${formatBytes(s.running).padStart(10)}`,
+      )
+    }
+
+    // Last entry
+    const last = steps[steps.length - 1]!
+    if (last.idx % every !== 0) {
+      console.log(
+        `  ${String(last.idx).padStart(4)} ${last.role.padEnd(12)} ${formatNumber(last.tokens).padStart(8)} ${formatBytes(last.running).padStart(10)}`,
+      )
+    }
+    console.log()
+  }
+}
+
 // Main
 function main(): void {
   const args = process.argv.slice(2)
   let verbose = false
+  let historyMode = false
   let filePath: string | undefined
 
   for (const arg of args) {
     if (arg === '--verbose' || arg === '-v') {
       verbose = true
+    } else if (arg === '--history') {
+      historyMode = true
     } else if (!arg.startsWith('-')) {
       filePath = arg
     }
   }
+
+  const defaultDir = historyMode ? 'sessions/history' : 'sessions/metrics'
 
   // Resolve files to analyze
   const files: string[] = []
   if (filePath) {
     files.push(filePath)
   } else {
-    const metricsDir = resolve('sessions/metrics')
+    const dir = resolve(defaultDir)
     try {
-      const entries = readdirSync(metricsDir, { withFileTypes: true })
+      const entries = readdirSync(dir, { withFileTypes: true })
       for (const entry of entries) {
         if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-          files.push(resolve(metricsDir, entry.name))
+          files.push(resolve(dir, entry.name))
         }
       }
     } catch {
-      console.error(`No arguments provided and "${metricsDir}/" does not exist or is not readable.`)
-      console.error('Usage: pnpm analyze:metrics [--verbose] [<metrics-file.jsonl>]')
+      console.error(`No arguments provided and "${dir}/" does not exist or is not readable.`)
+      console.error(`Usage: pnpm analyze:metrics [--history] [--verbose] [<file.jsonl>]`)
       process.exit(1)
     }
 
     if (files.length === 0) {
-      console.log(`No .jsonl files found in "${metricsDir}/".`)
+      console.log(`No .jsonl files found in "${dir}/".`)
       process.exit(0)
     }
   }
@@ -292,14 +414,6 @@ function main(): void {
   // Analyze each file
   for (let i = 0; i < files.length; i++) {
     const f = files[i]!
-    let entries: Entry[]
-    try {
-      entries = parseMetricsFile(f)
-    } catch (err) {
-      console.error(`Error reading "${f}":`, err instanceof Error ? err.message : String(err))
-      if (files.length === 1) process.exit(1)
-      continue
-    }
 
     if (files.length > 1) {
       console.log(`\n${'═'.repeat(80)}`)
@@ -307,7 +421,27 @@ function main(): void {
       console.log(`${'═'.repeat(80)}`)
     }
 
-    analyze(entries, verbose)
+    if (historyMode) {
+      let entries: HistoryEntry[]
+      try {
+        entries = parseHistoryFile(f)
+      } catch (err) {
+        console.error(`Error reading "${f}":`, err instanceof Error ? err.message : String(err))
+        if (files.length === 1) process.exit(1)
+        continue
+      }
+      analyzeHistory(entries, verbose)
+    } else {
+      let entries: Entry[]
+      try {
+        entries = parseMetricsFile(f)
+      } catch (err) {
+        console.error(`Error reading "${f}":`, err instanceof Error ? err.message : String(err))
+        if (files.length === 1) process.exit(1)
+        continue
+      }
+      analyze(entries, verbose)
+    }
   }
 }
 

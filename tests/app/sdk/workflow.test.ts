@@ -10,7 +10,7 @@ import { AgentName } from '@core/agent/agent_types.js'
 
 function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResult {
   return {
-    output: 'mock output',
+    output: JSON.stringify({ reasoning: 'mock output' }),
     stopReason: StopReason.COMPLETED,
     iterations: 1,
     toolCallsExecuted: 0,
@@ -22,6 +22,7 @@ function stubRuntimeResult(overrides: Partial<RuntimeResult> = {}): RuntimeResul
 
 function stubRuntime(): Runtime {
   const finishResult = stubRuntimeResult()
+  const jsonOutput = JSON.stringify({ reasoning: 'mock output' })
   return {
     start(_agentName: string, _task: string, _modelId?: string): void {},
     async step() {
@@ -30,7 +31,7 @@ function stubRuntime(): Runtime {
         stopReason: StopReason.COMPLETED,
         iteration: 1,
         response: {
-          content: 'mock output',
+          content: jsonOutput,
           usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
           finishReason: 'stop' as const,
           modelId: 'test',
@@ -76,7 +77,7 @@ describe('Workflow', () => {
 
     assert.strictEqual(result.ok, true)
     if (result.ok) {
-      assert.strictEqual(result.output, 'mock output')
+      assert.ok(result.output.includes('mock output'))
       assert.strictEqual(result.stopReason, StopReason.COMPLETED)
       assert.strictEqual(result.iterations, 1)
       assert.strictEqual(result.durationMs, 10)
@@ -137,7 +138,7 @@ describe('Workflow', () => {
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
-        assert.strictEqual(result.output, 'mock output')
+        assert.ok(result.output.includes('mock output'))
       }
     })
 
@@ -152,7 +153,7 @@ describe('Workflow', () => {
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
-        assert.strictEqual(result.output, 'mock output')
+        assert.ok(result.output.includes('mock output'))
         assert.strictEqual(result.stopReason, StopReason.COMPLETED)
       }
     })
@@ -239,7 +240,7 @@ describe('Workflow', () => {
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
-        assert.strictEqual(result.output, 'mock output')
+        assert.ok(result.output.includes('mock output'))
       }
     })
 
@@ -253,13 +254,13 @@ describe('Workflow', () => {
 
       assert.strictEqual(result.ok, true)
       if (result.ok) {
-        assert.strictEqual(result.output, 'mock output')
+        assert.ok(result.output.includes('mock output'))
         assert.strictEqual(result.stopReason, StopReason.COMPLETED)
       }
     })
 
     it('returns synthesized result output', async () => {
-      const customOutput = 'Synthesized result from workers'
+      const customOutput = JSON.stringify({ reasoning: 'Synthesized result from workers' })
       mock.method(Wire.prototype, 'createRuntime', () => stubRuntime())
 
       const rt = stubRuntime()
@@ -458,7 +459,7 @@ describe('chain()', () => {
       const step = result.steps[0]!
       assert.strictEqual(step.agent, AgentName.EXPLORER)
       assert.strictEqual(step.task, 'analyze')
-      assert.strictEqual(step.output, 'mock output')
+      assert.ok(step.output.includes('mock output'))
     }
   })
 
@@ -468,7 +469,9 @@ describe('chain()', () => {
       const rt = stubRuntime()
       rt.finish = (_stopReason: StopReason, _output: string) => {
         callCount++
-        return stubRuntimeResult({ output: `step-${callCount}-result` })
+        return stubRuntimeResult({
+          output: JSON.stringify({ reasoning: `step-${callCount}-result` }),
+        })
       }
       return rt
     })
@@ -482,9 +485,9 @@ describe('chain()', () => {
     assert.strictEqual(result.ok, true)
     if (result.ok) {
       assert.strictEqual(result.steps.length, 2)
-      assert.strictEqual(result.output, 'step-2-result')
-      assert.strictEqual(result.steps[0]!.output, 'step-1-result')
-      assert.strictEqual(result.steps[1]!.output, 'step-2-result')
+      assert.ok(result.output.includes('step-2-result'))
+      assert.ok(result.steps[0]!.output.includes('step-1-result'))
+      assert.ok(result.steps[1]!.output.includes('step-2-result'))
       assert.strictEqual(result.durationMs, 20)
     }
   })
@@ -496,7 +499,11 @@ describe('chain()', () => {
       stepIndex++
       const rt = stubRuntime()
       rt.finish = (_stopReason: StopReason, _output: string) => {
-        return stubRuntimeResult({ output: stepIndex === 1 ? 'analysis-result' : 'build-result' })
+        return stubRuntimeResult({
+          output: JSON.stringify({
+            reasoning: stepIndex === 1 ? 'analysis-result' : 'build-result',
+          }),
+        })
       }
       const origStart = rt.start
       rt.start = (_agentName: string, task: string) => {

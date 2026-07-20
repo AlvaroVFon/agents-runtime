@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { Wire, type WireConfig } from '@/wire/wire.js'
 import { StepLoop } from '@core/loop/step_loop.js'
 import { StopReason } from '@core/runtime/runtime_interfaces.js'
@@ -51,7 +52,7 @@ export class Workflow {
 
     if (config?.paths?.configDir ?? config?.paths?.sessionsDir ?? config?.paths?.identitiesDir) {
       const paths: FilePathsOptions = {}
-      if (config.paths?.configDir) paths.configPath = config.paths.configDir
+      if (config.paths?.configDir) paths.configPath = join(config.paths.configDir, 'config.json')
       if (config.paths?.sessionsDir) paths.sessionsDir = config.paths.sessionsDir
       if (config.paths?.identitiesDir) paths.identitiesDir = config.paths.identitiesDir
       wireConfig.paths = paths
@@ -146,7 +147,7 @@ export class Workflow {
    * })
    * ```
    */
-  async route(task: string, config: RouteConfig = {}): Promise<WorkflowResult> {
+  async route(task: string, config: RouteConfig = {}): Promise<WorkflowResult<RouteOutput>> {
     const agents = this.wire.agentsList
     const routes =
       config.routes ?? Object.fromEntries(agents.map((a) => [a.name, a.name as AgentName]))
@@ -215,7 +216,10 @@ export class Workflow {
    * })
    * ```
    */
-  async orchestrate(task: string, config: OrchestrateConfig = {}): Promise<WorkflowResult> {
+  async orchestrate(
+    task: string,
+    config: OrchestrateConfig = {},
+  ): Promise<WorkflowResult<OrchestrationOutput>> {
     const workers = config.workers ?? this.wire.agentsList.map((a) => a.name as AgentName)
 
     if (workers.length === 0) {
@@ -281,16 +285,18 @@ export class Workflow {
     const controller = new AbortController()
     const taskPromises = tasks.map(async (task) => {
       if (controller.signal.aborted) {
-        return { ok: false as const, error: 'Cancelled due to prior failure' } as WorkflowResult
+        return { ok: false as const, error: 'Cancelled due to prior failure' }
       }
 
       try {
-        const runtime = this.wire.createRuntime()
+        const runtime = this.wire.createRuntime(undefined, controller.signal)
         const loop = new StepLoop(runtime)
         const result = await loop.execute(task.agentName, task.task, task.modelId)
+        const parsed = parseOutput(result.output)
         return {
           ok: true as const,
           output: result.output,
+          parsed,
           stopReason: result.stopReason,
           iterations: result.iterations,
           durationMs: result.durationMs,
@@ -311,13 +317,7 @@ export class Workflow {
       return failed
     }
 
-    const succeeded = results as Array<{
-      ok: true
-      output: string
-      stopReason: StopReason
-      iterations: number
-      durationMs: number
-    }>
+    const succeeded = results.filter((r) => r.ok)
     const combined = succeeded.map((r, i) => 'Task ' + (i + 1) + ': ' + r.output).join('\n')
 
     return {
@@ -432,6 +432,6 @@ function parseOutput<T extends AgentOutput = AgentOutput>(output: string): T {
   try {
     return JSON.parse(output) as T
   } catch {
-    return { reasoning: output } as unknown as T
+    throw new Error(`Failed to parse agent output as JSON: ${output.slice(0, 200)}`)
   }
 }

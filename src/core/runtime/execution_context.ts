@@ -10,12 +10,18 @@ export class ExecutionContext {
   traceId: string
   readonly sessionId: string
 
-  constructor(config: RuntimeConfig, sessionId?: string) {
+  constructor(config: RuntimeConfig, sessionId?: string, externalSignal?: AbortSignal) {
     this.abortController = new AbortController()
     this.abortSignal = this.abortController.signal
     this.config = config
     this.traceId = randomUUID()
     this.sessionId = sessionId ?? randomUUID()
+
+    if (externalSignal && externalSignal.aborted) {
+      this.abortController.abort()
+    } else if (externalSignal) {
+      externalSignal.addEventListener('abort', () => this.abortController.abort(), { once: true })
+    }
   }
 
   reset(config: RuntimeConfig): void {
@@ -30,6 +36,6 @@ export class ExecutionContext {
   }
 
   get isCancelled(): boolean {
-    return this.abortController.signal.aborted
+    return this.abortSignal.aborted
   }
 }
