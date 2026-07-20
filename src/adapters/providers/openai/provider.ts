@@ -1,11 +1,11 @@
 import OpenAI from 'openai'
 import type { Model } from '@core/model/model_interface.js'
-import type { ModelCapabilities, ModelInfo } from '@core/model/types.js'
+import { knownCapabilities } from '@core/model/known_capabilities.js'
+import type { ModelInfo } from '@core/model/types.js'
 import type { GetModelConfig, Provider } from '@core/provider/provider_interface.js'
 import { HealthStatus, type ProviderHealth } from '@core/provider/types.js'
 import type { TokenEstimator } from '@core/estimator/token_estimator_interface.js'
 import { OpenAIModel } from './model.js'
-import { getCapabilitiesFallback } from './model_capabilities.js'
 
 export class OpenAIProvider implements Provider {
   constructor(
@@ -15,8 +15,13 @@ export class OpenAIProvider implements Provider {
   ) {}
 
   async getModel(modelId: string, config: GetModelConfig): Promise<Model> {
-    const capabilities = await this.fetchCapabilities(modelId)
-    return new OpenAIModel(modelId, this.client, capabilities, config.tools, this.tokenEstimator)
+    return new OpenAIModel(
+      modelId,
+      this.client,
+      knownCapabilities(modelId),
+      config.tools,
+      this.tokenEstimator,
+    )
   }
 
   async listModels(): Promise<ModelInfo[]> {
@@ -24,12 +29,7 @@ export class OpenAIProvider implements Provider {
     return response.data.map((m) => ({
       modelId: m.id,
       providerId: this.providerId,
-      capabilities: {
-        toolCalling: false,
-        streaming: true,
-        maxTokens: 0,
-        contextWindow: 0,
-      },
+      capabilities: knownCapabilities(m.id),
       metadata: { ownedBy: m.owned_by, created: m.created },
     }))
   }
@@ -44,15 +44,5 @@ export class OpenAIProvider implements Provider {
         message: error instanceof Error ? error.message : 'Unknown error',
       }
     }
-  }
-
-  private async fetchCapabilities(modelId: string): Promise<ModelCapabilities> {
-    try {
-      await this.client.models.retrieve(modelId)
-    } catch {
-      // ignore
-    }
-
-    return getCapabilitiesFallback(modelId)
   }
 }

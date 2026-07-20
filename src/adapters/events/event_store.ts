@@ -7,13 +7,12 @@ import type { EventStore } from '@core/events/event_store_interface.js'
 export class FileEventStore implements EventStore {
   private readonly baseDir: string
   private readonly sessionId: string
-  private readonly streams: Map<string, ReturnType<typeof createWriteStream>>
+  private stream: ReturnType<typeof createWriteStream> | undefined
   private count: number = 0
 
   constructor(baseDir: string, sessionId: string) {
     this.baseDir = resolve(baseDir)
     this.sessionId = sessionId
-    this.streams = new Map()
   }
 
   get size(): number {
@@ -21,32 +20,24 @@ export class FileEventStore implements EventStore {
   }
 
   push(event: Event): void {
-    const traceId = event.metadata.traceId ?? 'no-trace'
-    const key = `${this.sessionId}-${traceId}`
-    const filePath = this.filePathFor(key)
-
-    let stream = this.streams.get(key)
-    if (!stream) {
-      this.ensureDir()
-      stream = createWriteStream(filePath, { flags: 'a' })
-      this.streams.set(key, stream)
-    }
+    this.ensureStream()
     const line = JSON.stringify(event, FileEventStore.errorSerializer) + '\n'
-    stream.write(line)
-
+    this.stream!.write(line)
     this.count++
   }
 
   async close(): Promise<void> {
-    for (const [, stream] of this.streams) {
-      stream.end()
-      await finished(stream)
-    }
-    this.streams.clear()
+    if (!this.stream) return
+    this.stream.end()
+    await finished(this.stream)
+    this.stream = undefined
   }
 
-  private filePathFor(key: string): string {
-    return join(this.baseDir, `${key}.jsonl`)
+  private ensureStream(): void {
+    if (this.stream) return
+    this.ensureDir()
+    const filePath = join(this.baseDir, `${this.sessionId}.jsonl`)
+    this.stream = createWriteStream(filePath, { flags: 'a' })
   }
 
   private ensureDir(): void {

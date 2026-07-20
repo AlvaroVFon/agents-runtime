@@ -16,7 +16,6 @@ interface JsonlHistoryEntry {
 export class JsonlHistory implements History {
   private readonly messages_: Message[] = []
   private readonly tokens_: number[] = []
-  private traceId_: string | null = null
   private stream: ReturnType<typeof createWriteStream> | undefined
 
   constructor(
@@ -35,14 +34,6 @@ export class JsonlHistory implements History {
 
   get length(): number {
     return this.messages_.length
-  }
-
-  beginExecution(traceId: string): void {
-    this.messages_.length = 0
-    this.tokens_.length = 0
-    this.stream?.end()
-    this.stream = undefined
-    this.traceId_ = traceId
   }
 
   endExecution(): void {
@@ -74,9 +65,7 @@ export class JsonlHistory implements History {
 
   private getOrCreateStream(): ReturnType<typeof createWriteStream> {
     if (!this.stream) {
-      const filePath = this.traceId_
-        ? resolve(this.paths.sessionsDir, 'history', `${this.sessionId}-${this.traceId_}.jsonl`)
-        : resolve(this.paths.sessionsDir, 'history', `${this.sessionId}.jsonl`)
+      const filePath = resolve(this.paths.sessionsDir, 'history', `${this.sessionId}.jsonl`)
       this.ensureDir(filePath)
       this.stream = createWriteStream(filePath, { flags: 'a' })
       this.stream.on('error', (err) => {

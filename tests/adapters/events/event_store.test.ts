@@ -31,7 +31,7 @@ describe('FileEventStore', () => {
     baseDir = mkdtempSync(join(tmpdir(), 'event_store_test_'))
     sessionId = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`
     store = new FileEventStore(join(baseDir, 'events'), sessionId)
-    eventPath = join(baseDir, 'events', `${sessionId}-trace-1.jsonl`)
+    eventPath = join(baseDir, 'events', `${sessionId}.jsonl`)
   })
 
   afterEach(async () => {
