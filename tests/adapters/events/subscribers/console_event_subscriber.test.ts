@@ -8,6 +8,13 @@ import type { Logger } from '@core/logger/logger_interface.js'
 
 type LogCall = { level: 'debug' | 'info' | 'warn' | 'error'; message: string }
 
+const ESC = '\x1b'
+const ANSI_RE = new RegExp(`${ESC}\\[[0-9;]*m`, 'g')
+
+function stripAnsi(s: string): string {
+  return s.replace(ANSI_RE, '')
+}
+
 function makeMockLogger(): { logger: Logger; calls: LogCall[] } {
   const calls: LogCall[] = []
   const record = (level: LogCall['level']) => (message: string) => {
@@ -33,7 +40,7 @@ describe('ConsoleEventSubscriber', () => {
   }
 
   function infoCalls(): string[] {
-    return calls.filter((c) => c.level === 'info').map((c) => c.message)
+    return calls.filter((c) => c.level === 'info').map((c) => stripAnsi(c.message))
   }
 
   function firstInfo(): string {
