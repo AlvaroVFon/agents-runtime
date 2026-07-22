@@ -2,6 +2,7 @@ import { EventBusAdapter } from '@adapters/events/event_bus.js'
 import { ConsoleEventSubscriber } from '@adapters/events/subscribers/console_event_subscriber.js'
 import { MetricsCollector } from '@adapters/events/subscribers/metrics_collector_subscriber.js'
 import { InMemoryMetrics } from '@adapters/metrics/in_memory_metrics.js'
+import { AutoColorizer } from '@core/logger/auto_colorizer.js'
 import type { EventStore } from '@core/events/event_store_interface.js'
 import type { Logger } from '@core/logger/logger_interface.js'
 
@@ -31,7 +32,8 @@ export class EventBusWire {
   }
 
   private wireSubscribers(bus: EventBusAdapter): void {
-    new ConsoleEventSubscriber(bus, this.logger)
+    const colorizer = AutoColorizer.resolve()
+    new ConsoleEventSubscriber(bus, this.logger, colorizer)
     const options: ConstructorParameters<typeof MetricsCollector>[0] = {
       bus,
       metrics: this.metrics,
