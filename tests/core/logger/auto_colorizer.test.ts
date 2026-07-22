@@ -3,7 +3,6 @@ import assert from 'node:assert'
 
 import { AutoColorizer } from '@core/logger/auto_colorizer.js'
 import { AnsiColorizer } from '@adapters/logger/adapters/ansi_colorizer.js'
-import { NoopColorizer } from '@adapters/logger/adapters/noop_colorizer.js'
 
 type Tty = boolean | undefined
 interface Snapshot {
@@ -62,17 +61,17 @@ describe('AutoColorizer.resolve()', () => {
     assert.strictEqual(c.enabled, true)
   })
 
-  it('force: false returns a NoopColorizer regardless of env', () => {
+  it('force: false returns a disabled AnsiColorizer regardless of env', () => {
     withEnv({ env: { FORCE_COLOR: '1' }, tty: true })
     const c = AutoColorizer.resolve({ force: false })
-    assert.ok(c instanceof NoopColorizer)
+    assert.ok(c instanceof AnsiColorizer)
     assert.strictEqual(c.enabled, false)
   })
 
-  it('NO_COLOR set returns NoopColorizer even when isTTY is true', () => {
+  it('NO_COLOR set returns a disabled AnsiColorizer even when isTTY is true', () => {
     withEnv({ env: { NO_COLOR: '1' }, tty: true })
     const c = AutoColorizer.resolve()
-    assert.ok(c instanceof NoopColorizer)
+    assert.ok(c instanceof AnsiColorizer)
     assert.strictEqual(c.enabled, false)
   })
 
@@ -83,17 +82,17 @@ describe('AutoColorizer.resolve()', () => {
     assert.strictEqual(c.enabled, true)
   })
 
-  it('CI=true returns NoopColorizer when isTTY is true', () => {
+  it('CI=true returns a disabled AnsiColorizer when isTTY is true', () => {
     withEnv({ env: { CI: 'true' }, tty: true })
     const c = AutoColorizer.resolve()
-    assert.ok(c instanceof NoopColorizer)
+    assert.ok(c instanceof AnsiColorizer)
     assert.strictEqual(c.enabled, false)
   })
 
-  it('NODE_ENV=test returns NoopColorizer even when isTTY is true', () => {
+  it('NODE_ENV=test returns a disabled AnsiColorizer even when isTTY is true', () => {
     withEnv({ env: { NODE_ENV: 'test' }, tty: true })
     const c = AutoColorizer.resolve()
-    assert.ok(c instanceof NoopColorizer)
+    assert.ok(c instanceof AnsiColorizer)
     assert.strictEqual(c.enabled, false)
   })
 
@@ -107,13 +106,13 @@ describe('AutoColorizer.resolve()', () => {
     assert.strictEqual(c.enabled, true)
   })
 
-  it('isTTY falsy with no env signals returns NoopColorizer', () => {
+  it('isTTY falsy with no env signals returns a disabled AnsiColorizer', () => {
     withEnv({
       env: { NO_COLOR: undefined, FORCE_COLOR: undefined, CI: undefined, NODE_ENV: undefined },
       tty: false,
     })
     const c = AutoColorizer.resolve()
-    assert.ok(c instanceof NoopColorizer)
+    assert.ok(c instanceof AnsiColorizer)
     assert.strictEqual(c.enabled, false)
   })
 })
