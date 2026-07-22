@@ -1,5 +1,5 @@
 import type { Agent } from '@core/agent/agent_interface.js'
-import type { AgentResult } from '@core/agent/output/types.js'
+import type { AgentOutput, AgentResult } from '@core/agent/output/types.js'
 import type { Context } from '@core/context/context.js'
 import type { EventBus, EventContext } from '@core/events/event_bus_interface.js'
 import { EventType } from '@core/events/types.js'
@@ -22,7 +22,7 @@ import { ExecutionContext } from './execution_context.js'
 
 export class Runtime {
   private readonly stateMachine = new RuntimeStateMachine()
-  private _parsedOutput: string | null = null
+  private _lastAgentOutput: AgentOutput | null = null
 
   constructor(
     private readonly providers: Provider[],
@@ -58,7 +58,6 @@ export class Runtime {
       this.eventContext,
     )
 
-    this.history.beginExecution?.(this.executionContext.traceId)
     this.context.segmentStart = this.history.length
     this.history.add({ role: Role.USER, content: task })
   }
@@ -100,10 +99,11 @@ export class Runtime {
   }
 
   finish(stopReason: StopReason = StopReason.COMPLETED, output = ''): RuntimeResult {
-    if (this.stateMachine.getState().status !== RuntimeStatus.RUNNING) {
+    const status = this.stateMachine.getState().status
+    if (status !== RuntimeStatus.RUNNING && status !== RuntimeStatus.ERROR) {
       throw new Error('Runtime is not running')
     }
-    const finalOutput = this._parsedOutput ?? output
+    const finalOutput = this._lastAgentOutput ? JSON.stringify(this._lastAgentOutput) : output
     return this.finishInternal(stopReason, finalOutput)
   }
 
@@ -114,6 +114,11 @@ export class Runtime {
     }
     this.executionContext.cancel()
     return this.finishInternal(StopReason.CANCELLED, '')
+  }
+
+  reset(): void {
+    this.stateMachine.reset()
+    this.executionContext.reset(this.config)
   }
 
   private finishInternal(stopReason: StopReason, output: string): RuntimeResult {
@@ -136,6 +141,14 @@ export class Runtime {
     const prevStatus = this.stateMachine.getState().status
     this.stateMachine.setIdle()
     this.emitStatusTransition(prevStatus)
+
+    if (stopReason === StopReason.ERROR) {
+      this.eventBus.emit(
+        EventType.RUNTIME_ERROR,
+        { error: new Error(`Step finished with ${stopReason}`) },
+        this.eventContext,
+      )
+    }
 
     this.eventBus.emit(EventType.RUNTIME_STOP, {}, this.eventContext)
     const durationMs = finalState.startTime !== null ? Date.now() - finalState.startTime : 0
@@ -178,7 +191,7 @@ export class Runtime {
   }
 
   get parsedOutput(): string | null {
-    return this._parsedOutput
+    return this._lastAgentOutput ? JSON.stringify(this._lastAgentOutput) : null
   }
 
   get sessionId(): string {
@@ -270,12 +283,12 @@ export class Runtime {
   }
 
   private recordAssistantResponse(response: ModelResponse): void {
-    const assistantMsg = {
+    const assistantMsg: Message = {
       role: Role.ASSISTANT,
       content: response.content,
       ...(response.toolCalls ? { toolCalls: response.toolCalls } : {}),
     }
-    this.history.add(assistantMsg as Message, response.usage.totalTokens)
+    this.history.add(assistantMsg, response.usage.totalTokens)
 
     this.stateMachine.accumulateUsage(
       response.usage.promptTokens,
@@ -306,7 +319,7 @@ export class Runtime {
     }
 
     if (agentResult.kind === 'output') {
-      this._parsedOutput = JSON.stringify(agentResult.output)
+      this._lastAgentOutput = agentResult.output
       return { toolResults: [], shouldContinue: false, stopReason: StopReason.COMPLETED }
     }
 
@@ -344,7 +357,7 @@ export class Runtime {
         role: Role.TOOL,
         toolCallId: tr.toolCallId,
         content: tr.output,
-      } as Message)
+      } satisfies Message)
     }
 
     return results

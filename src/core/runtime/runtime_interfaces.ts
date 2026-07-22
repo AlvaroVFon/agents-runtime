@@ -14,8 +14,6 @@ export enum StopReason {
   MAX_TOKENS = 'max_tokens',
   CANCELLED = 'cancelled',
   ERROR = 'error',
-  NO_AGENT = 'no_agent',
-  NO_PROVIDER = 'no_provider',
 }
 
 export interface StepResult {
