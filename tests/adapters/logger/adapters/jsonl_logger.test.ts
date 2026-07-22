@@ -200,6 +200,24 @@ describe('JsonlLogger', () => {
       await log.close() // second call should be harmless
     })
   })
+
+  describe('ANSI output (regression pin)', () => {
+    it('never emits ANSI escape', async () => {
+      const log = new JsonlLogger({ filePath })
+      log.debug('d-msg')
+      log.info('i-msg')
+      log.warn('w-msg')
+      log.error('e-msg')
+      await log.close()
+
+      const lines = readFileSync(filePath, 'utf-8').trim().split('\n')
+      assert.strictEqual(lines.length, 4)
+      const ESC = String.fromCharCode(0x1b)
+      for (const line of lines) {
+        assert.ok(!line.includes(ESC), `line must not contain ANSI ESC: ${line}`)
+      }
+    })
+  })
 })
 
 function parseLastLine(filePath: string): Record<string, unknown> {

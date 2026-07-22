@@ -1,12 +1,16 @@
 import type { Logger, LogLevel } from '@core/logger/logger_interface.js'
+import type { Colorizer } from '@core/logger/colorizer_interface.js'
+import { AutoColorizer } from '@core/logger/auto_colorizer.js'
 
 export class ConsoleLogger implements Logger {
   private readonly module: string
   private readonly silent: boolean
+  private readonly colorizer: Colorizer
 
-  constructor(module?: string, silent?: boolean) {
+  constructor(module?: string, silent?: boolean, colorizer?: Colorizer) {
     this.module = module ?? 'root'
     this.silent = silent ?? false
+    this.colorizer = colorizer ?? AutoColorizer.resolve()
   }
 
   debug(message: string, ...args: unknown[]): void {
@@ -30,11 +34,13 @@ export class ConsoleLogger implements Logger {
   }
 
   child(module: string): Logger {
-    return new ConsoleLogger(`${this.module}:${module}`, this.silent)
+    return new ConsoleLogger(`${this.module}:${module}`, this.silent, this.colorizer)
   }
 
   private format(level: LogLevel, message: string): string {
-    const timestamp = new Date().toISOString()
-    return `[${timestamp}] [${level.toUpperCase()}] [${this.module}] ${message}`
+    const ts = this.colorizer.dim(`[${new Date().toISOString()}]`)
+    const lvl = this.colorizer.level(`[${level.toUpperCase()}]`, level)
+    const mod = this.colorizer.module(`[${this.module}]`)
+    return `${ts} ${lvl} ${mod} ${message}`
   }
 }
