@@ -170,8 +170,8 @@ describe('ConsoleLogger', () => {
       assert.strictEqual(call.mock.calls.length, 1)
       const message = call.mock.calls[0]!.arguments[0] as string
       const ESC = String.fromCharCode(0x1b)
-      assert.ok(message.includes(`${ESC}[36m[INFO]${ESC}[0m`))
-      assert.ok(message.includes(`${ESC}[2m${ESC}[35m[agent]${ESC}[0m`))
+      assert.ok(message.includes(`${ESC}[38;5;80m[INFO]${ESC}[0m`))
+      assert.ok(message.includes(`${ESC}[2m${ESC}[38;5;147m[agent]${ESC}[0m`))
     })
   })
 })
