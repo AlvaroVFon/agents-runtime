@@ -2,6 +2,7 @@ import { describe, it, afterEach, mock } from 'node:test'
 import assert from 'node:assert'
 
 import { ConsoleLogger } from '@adapters/logger/adapters/console_logger.js'
+import { AnsiColorizer } from '@adapters/logger/adapters/ansi_colorizer.js'
 
 describe('ConsoleLogger', () => {
   afterEach(() => {
@@ -153,6 +154,24 @@ describe('ConsoleLogger', () => {
 
       assert.ok(typeof child.info === 'function')
       assert.ok(typeof child.debug === 'function')
+    })
+  })
+
+  describe('colorizer', () => {
+    it('wraps segments in ANSI when colorizer is enabled', () => {
+      mock.method(console, 'info')
+      const log = new ConsoleLogger('agent', false, new AnsiColorizer(true))
+
+      log.info('hello')
+
+      const call = console.info as unknown as {
+        mock: { calls: { arguments: unknown[] }[] }
+      }
+      assert.strictEqual(call.mock.calls.length, 1)
+      const message = call.mock.calls[0]!.arguments[0] as string
+      const ESC = String.fromCharCode(0x1b)
+      assert.ok(message.includes(`${ESC}[36m[INFO]${ESC}[0m`))
+      assert.ok(message.includes(`${ESC}[2m${ESC}[35m[agent]${ESC}[0m`))
     })
   })
 })
