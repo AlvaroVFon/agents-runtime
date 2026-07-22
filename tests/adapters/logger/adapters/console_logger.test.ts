@@ -11,7 +11,7 @@ describe('ConsoleLogger', () => {
 
   it('logs debug with correct format', () => {
     mock.method(console, 'debug')
-    const log = new ConsoleLogger('test')
+    const log = new ConsoleLogger('test', false, new AnsiColorizer(false))
 
     log.debug('hello')
 
@@ -25,7 +25,7 @@ describe('ConsoleLogger', () => {
 
   it('logs info with correct format', () => {
     mock.method(console, 'info')
-    const log = new ConsoleLogger('test')
+    const log = new ConsoleLogger('test', false, new AnsiColorizer(false))
 
     log.info('hello')
 
@@ -38,7 +38,7 @@ describe('ConsoleLogger', () => {
 
   it('logs warn with correct format', () => {
     mock.method(console, 'warn')
-    const log = new ConsoleLogger('test')
+    const log = new ConsoleLogger('test', false, new AnsiColorizer(false))
 
     log.warn('hello')
 
@@ -51,7 +51,7 @@ describe('ConsoleLogger', () => {
 
   it('logs error with correct format', () => {
     mock.method(console, 'error')
-    const log = new ConsoleLogger('test')
+    const log = new ConsoleLogger('test', false, new AnsiColorizer(false))
 
     log.error('hello')
 
@@ -64,7 +64,7 @@ describe('ConsoleLogger', () => {
 
   it('passes extra args to console', () => {
     mock.method(console, 'info')
-    const log = new ConsoleLogger('test')
+    const log = new ConsoleLogger('test', false, new AnsiColorizer(false))
 
     log.info('count', 42, { key: 'value' })
 
@@ -77,7 +77,7 @@ describe('ConsoleLogger', () => {
 
   it('uses root module by default', () => {
     mock.method(console, 'info')
-    const log = new ConsoleLogger()
+    const log = new ConsoleLogger('root', false, new AnsiColorizer(false))
 
     log.info('msg')
 
