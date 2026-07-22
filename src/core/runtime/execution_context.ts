@@ -1,11 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { RuntimeConfig } from './runtime_interfaces.js'
 
-type _AbortSignal = AbortSignal
-
 export class ExecutionContext {
   private abortController: AbortController
-  abortSignal: _AbortSignal
+  abortSignal: AbortSignal
   private config: RuntimeConfig
   traceId: string
   readonly sessionId: string

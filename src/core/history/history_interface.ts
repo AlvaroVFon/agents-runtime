@@ -6,6 +6,5 @@ export interface History {
   readonly length: number
 
   add(message: Message, tokens?: number): void
-  beginExecution?(traceId: string): void
   endExecution?(): void
 }

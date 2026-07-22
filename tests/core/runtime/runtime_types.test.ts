@@ -17,10 +17,8 @@ describe('Runtime types', () => {
       StopReason.MAX_ITERATIONS,
       StopReason.CANCELLED,
       StopReason.ERROR,
-      StopReason.NO_AGENT,
-      StopReason.NO_PROVIDER,
     ]
-    assert.strictEqual(reasons.length, 6)
+    assert.strictEqual(reasons.length, 4)
   })
 
   it('RuntimeConfig defaults are correct', () => {
