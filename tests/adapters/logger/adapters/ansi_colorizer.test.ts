@@ -15,34 +15,34 @@ describe('AnsiColorizer', () => {
   })
 
   describe('enabled=true', () => {
-    it('wraps info level in cyan', () => {
+    it('wraps info level in soft cyan', () => {
       const c = new AnsiColorizer(true)
       const out = c.level('[INFO]', 'info')
-      assert.strictEqual(out, `${ESC}[36m[INFO]${RESET}`)
+      assert.strictEqual(out, `${ESC}[38;5;80m[INFO]${RESET}`)
     })
 
-    it('wraps warn level in yellow', () => {
+    it('wraps warn level in soft gold', () => {
       const c = new AnsiColorizer(true)
       const out = c.level('[WARN]', 'warn')
-      assert.strictEqual(out, `${ESC}[33m[WARN]${RESET}`)
+      assert.strictEqual(out, `${ESC}[38;5;221m[WARN]${RESET}`)
     })
 
-    it('wraps error level in red', () => {
+    it('wraps error level in soft coral', () => {
       const c = new AnsiColorizer(true)
       const out = c.level('[ERROR]', 'error')
-      assert.strictEqual(out, `${ESC}[31m[ERROR]${RESET}`)
+      assert.strictEqual(out, `${ESC}[38;5;203m[ERROR]${RESET}`)
     })
 
-    it('wraps debug level in bright black (gray)', () => {
+    it('wraps debug level in muted gray', () => {
       const c = new AnsiColorizer(true)
       const out = c.level('[DEBUG]', 'debug')
-      assert.strictEqual(out, `${ESC}[90m[DEBUG]${RESET}`)
+      assert.strictEqual(out, `${ESC}[38;5;244m[DEBUG]${RESET}`)
     })
 
-    it('wraps module in dim + magenta', () => {
+    it('wraps module in dim + soft lavender', () => {
       const c = new AnsiColorizer(true)
       const out = c.module('[agent:step]')
-      assert.strictEqual(out, `${ESC}[2m${ESC}[35m[agent:step]${RESET}`)
+      assert.strictEqual(out, `${ESC}[2m${ESC}[38;5;147m[agent:step]${RESET}`)
     })
 
     it('wraps dim (timestamp) in dim only', () => {
@@ -53,32 +53,44 @@ describe('AnsiColorizer', () => {
 
     it('wraps callType with specific colors per family', () => {
       const c = new AnsiColorizer(true)
-      assert.strictEqual(c.callType('runtime', 'runtime'), `${ESC}[1;37mruntime${RESET}`)
-      assert.strictEqual(c.callType('agent', 'agent'), `${ESC}[32magent${RESET}`)
-      assert.strictEqual(c.callType('workflow', 'workflow'), `${ESC}[34mworkflow${RESET}`)
-      assert.strictEqual(c.callType('model', 'model'), `${ESC}[35mmodel${RESET}`)
-      assert.strictEqual(c.callType('tool', 'tool'), `${ESC}[36mtool${RESET}`)
-      assert.strictEqual(c.callType('state', 'state'), `${ESC}[33mstate${RESET}`)
-      assert.strictEqual(c.callType('context', 'context'), `${ESC}[90mcontext${RESET}`)
+      assert.strictEqual(c.callType('runtime', 'runtime'), `${ESC}[38;5;252mruntime${RESET}`)
+      assert.strictEqual(c.callType('agent', 'agent'), `${ESC}[38;5;114magent${RESET}`)
+      assert.strictEqual(c.callType('workflow', 'workflow'), `${ESC}[38;5;110mworkflow${RESET}`)
+      assert.strictEqual(c.callType('model', 'model'), `${ESC}[38;5;183mmodel${RESET}`)
+      assert.strictEqual(c.callType('tool', 'tool'), `${ESC}[38;5;117mtool${RESET}`)
+      assert.strictEqual(c.callType('state', 'state'), `${ESC}[38;5;222mstate${RESET}`)
+      assert.strictEqual(c.callType('context', 'context'), `${ESC}[38;5;248mcontext${RESET}`)
       assert.strictEqual(c.callType('unknown', 'unknown'), `${ESC}[37munknown${RESET}`)
     })
 
     it('wraps eventAction with color based on terminal action', () => {
       const c = new AnsiColorizer(true)
-      assert.strictEqual(c.eventAction(':start', 'start'), `${ESC}[32m:start${RESET}`)
-      assert.strictEqual(c.eventAction(':error', 'error'), `${ESC}[31m:error${RESET}`)
-      assert.strictEqual(c.eventAction(':step', 'step'), `${ESC}[34m:step${RESET}`)
-      assert.strictEqual(c.eventAction('step:start', 'step:start'), `${ESC}[32mstep:start${RESET}`)
-      assert.strictEqual(c.eventAction(':request', 'request'), `${ESC}[34m:request${RESET}`)
-      assert.strictEqual(c.eventAction(':response', 'response'), `${ESC}[36m:response${RESET}`)
-      assert.strictEqual(c.eventAction(':switch', 'switch'), `${ESC}[33m:switch${RESET}`)
-      assert.strictEqual(c.eventAction(':change', 'change'), `${ESC}[33m:change${RESET}`)
-      assert.strictEqual(c.eventAction(':snapshot', 'snapshot'), `${ESC}[2m:snapshot${RESET}`)
-      assert.strictEqual(c.eventAction(':trim', 'trim'), `${ESC}[2m:trim${RESET}`)
-      assert.strictEqual(c.eventAction(':status', 'status'), `${ESC}[2m:status${RESET}`)
-      assert.strictEqual(c.eventAction(':complete', 'complete'), `${ESC}[32m:complete${RESET}`)
-      assert.strictEqual(c.eventAction(':done', 'done'), `${ESC}[32m:done${RESET}`)
-      assert.strictEqual(c.eventAction(':stop', 'stop'), `${ESC}[32m:stop${RESET}`)
+      assert.strictEqual(c.eventAction(':start', 'start'), `${ESC}[38;5;114m:start${RESET}`)
+      assert.strictEqual(c.eventAction(':error', 'error'), `${ESC}[38;5;203m:error${RESET}`)
+      assert.strictEqual(c.eventAction(':step', 'step'), `${ESC}[38;5;110m:step${RESET}`)
+      assert.strictEqual(
+        c.eventAction('step:start', 'step:start'),
+        `${ESC}[38;5;114mstep:start${RESET}`,
+      )
+      assert.strictEqual(c.eventAction(':request', 'request'), `${ESC}[38;5;110m:request${RESET}`)
+      assert.strictEqual(
+        c.eventAction(':response', 'response'),
+        `${ESC}[38;5;117m:response${RESET}`,
+      )
+      assert.strictEqual(c.eventAction(':switch', 'switch'), `${ESC}[38;5;222m:switch${RESET}`)
+      assert.strictEqual(c.eventAction(':change', 'change'), `${ESC}[38;5;222m:change${RESET}`)
+      assert.strictEqual(
+        c.eventAction(':snapshot', 'snapshot'),
+        `${ESC}[38;5;248m:snapshot${RESET}`,
+      )
+      assert.strictEqual(c.eventAction(':trim', 'trim'), `${ESC}[38;5;248m:trim${RESET}`)
+      assert.strictEqual(c.eventAction(':status', 'status'), `${ESC}[38;5;248m:status${RESET}`)
+      assert.strictEqual(
+        c.eventAction(':complete', 'complete'),
+        `${ESC}[38;5;114m:complete${RESET}`,
+      )
+      assert.strictEqual(c.eventAction(':done', 'done'), `${ESC}[38;5;114m:done${RESET}`)
+      assert.strictEqual(c.eventAction(':stop', 'stop'), `${ESC}[38;5;114m:stop${RESET}`)
       assert.strictEqual(c.eventAction(':unknown', 'unknown'), `${RESET}:unknown${RESET}`)
     })
 

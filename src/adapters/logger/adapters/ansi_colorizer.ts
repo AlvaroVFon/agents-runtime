@@ -3,36 +3,36 @@ import type { Colorizer, EventFamily } from '@core/logger/colorizer_interface.js
 
 const RESET = '\x1b[0m'
 const DIM = '\x1b[2m'
-const DEBUG = '\x1b[90m'
-const INFO = '\x1b[36m'
-const WARN = '\x1b[33m'
-const ERROR = '\x1b[31m'
-const MODULE = '\x1b[35m'
+const DEBUG = '\x1b[38;5;244m'
+const INFO = '\x1b[38;5;80m'
+const WARN = '\x1b[38;5;221m'
+const ERROR = '\x1b[38;5;203m'
+const MODULE = '\x1b[38;5;147m'
 
 const CALL_TYPE_COLORS: Record<string, string> = {
-  runtime: '\x1b[1;37m',
-  agent: '\x1b[32m',
-  workflow: '\x1b[34m',
-  model: '\x1b[35m',
-  tool: '\x1b[36m',
-  state: '\x1b[33m',
-  context: '\x1b[90m',
+  runtime: '\x1b[38;5;252m',
+  agent: '\x1b[38;5;114m',
+  workflow: '\x1b[38;5;110m',
+  model: '\x1b[38;5;183m',
+  tool: '\x1b[38;5;117m',
+  state: '\x1b[38;5;222m',
+  context: '\x1b[38;5;248m',
 }
 
 const ACTION_COLORS: Record<string, string> = {
-  start: '\x1b[32m',
-  stop: '\x1b[32m',
-  complete: '\x1b[32m',
-  done: '\x1b[32m',
-  error: '\x1b[31m',
-  step: '\x1b[34m',
-  request: '\x1b[34m',
-  response: '\x1b[36m',
-  switch: '\x1b[33m',
-  change: '\x1b[33m',
-  snapshot: '\x1b[2m',
-  trim: '\x1b[2m',
-  status: '\x1b[2m',
+  start: '\x1b[38;5;114m',
+  stop: '\x1b[38;5;114m',
+  complete: '\x1b[38;5;114m',
+  done: '\x1b[38;5;114m',
+  error: '\x1b[38;5;203m',
+  step: '\x1b[38;5;110m',
+  request: '\x1b[38;5;110m',
+  response: '\x1b[38;5;117m',
+  switch: '\x1b[38;5;222m',
+  change: '\x1b[38;5;222m',
+  snapshot: '\x1b[38;5;248m',
+  trim: '\x1b[38;5;248m',
+  status: '\x1b[38;5;248m',
 }
 
 export class AnsiColorizer implements Colorizer {

@@ -13,7 +13,7 @@ interface Snapshot {
 let snapshot: Snapshot | undefined
 
 function withEnv(overrides: { env?: Record<string, string | undefined>; tty?: Tty }): void {
-  snapshot ??= {
+  snapshot = {
     env: {
       NO_COLOR: process.env.NO_COLOR,
       FORCE_COLOR: process.env.FORCE_COLOR,
