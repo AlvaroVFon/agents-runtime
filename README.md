@@ -1,6 +1,9 @@
-# agent-runtime
+# agents-runtime
 
 > Learn agent engineering by building from primitives — not by wrapping LangChain.
+
+[![CI](https://github.com/AlvaroVFon/agents-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/AlvaroVFon/agents-runtime/actions/workflows/ci.yml)
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](LICENSE)
 
 A pedagogical agent runtime built from scratch in TypeScript. Hexagonal
 architecture, swappable LLM providers, tool system, observable execution
@@ -8,6 +11,10 @@ via an EventBus, and a **swappable reasoning profile (Identity) layer**
 that the agent discovers and assumes autonomously.
 
 <!-- TODO: add a demo GIF. Record with: asciinema rec demo.cast; agg demo.cast demo.gif -->
+
+> **Status:** active development. The runtime, tool system, identities and test suite are
+> usable today; the Workflow SDK and some observability tooling are still in progress.
+> The roadmap is public in [ROADMAP.md](ROADMAP.md).
 
 ## Why this exists
 
@@ -75,8 +82,8 @@ for how to author new ones.
 Requires Node.js 26+ and pnpm 11+.
 
 ```bash
-git clone https://github.com/AlvaroVFon/agent-runtime.git
-cd agent-runtime
+git clone https://github.com/AlvaroVFon/agents-runtime.git
+cd agents-runtime
 pnpm install
 
 # Configure at least one provider (Ollama or OpenAI-compatible)
